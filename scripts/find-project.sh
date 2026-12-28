@@ -13,9 +13,12 @@ key=$CLOUDFLARE_API_TOKEN
 case "$key" in
   *[[:space:]]*) kind="text with a space or a new line in it, so more than the key was pasted" ;;
   cfut_*|cfat_*) kind="an API token" ;;
+  *cfut_*|*cfat_*) kind="an API token with extra characters before it" ;;
+  *[*•.…]*) kind="hidden dots or stars, or a shortened key, instead of the key" ;;
   cfk_*) kind="the Global API Key, which is the wrong one" ;;
   *) if [[ "$key" =~ ^[0-9a-f-]{32,37}$ ]]; then kind="an ID or an old Global API Key, not an API token"; else kind="something without the usual start of a Cloudflare API token (cfut_ or cfat_)"; fi ;;
 esac
+kind="$kind (${#key} characters, a new key has about 53)"
 echo "The saved secret looks like: $kind"
 
 reply=$(curl -sS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
