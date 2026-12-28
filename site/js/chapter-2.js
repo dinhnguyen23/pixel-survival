@@ -245,7 +245,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==='demo'){draw
   else fishlemon();
   g.restore()},b.k==='seek'?'#b01626':'#0b0610');
  nums=nums.filter(n=>(n.t-=1/60)>0);g.textAlign='center';g.font=16+'px "Press Start 2P"';for(const n of nums){n.y-=.6;g.fillStyle='#0b0610';for(const[a,b]of[[2,0],[-2,0],[0,2],[0,-2]])g.fillText('-'+n.d,n.x+a,n.y+b);g.fillStyle=n.d>=DASH?'#ffd54a':'#fff';g.fillText('-'+n.d,n.x,n.y)}g.textAlign='left';
- if(inv<=0||inv>9||Math.floor(inv*10)%2){g.save();g.translate(Math.round(P.x/2)*2,Math.round(P.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,walk&&Math.floor(now*7)%2?1:0,face[0]<0));g.restore()}
+ if(inv<=0||inv>9||Math.floor(inv*10)%2){PIXHERO.pet(g,SK,'me',P.x,P.y+8,face[0]<0);g.save();g.translate(Math.round(P.x/2)*2,Math.round(P.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,walk&&Math.floor(now*7)%2?1:0,face[0]<0));g.restore()}
  g.restore();
  for(let i=0;i<maxHp;i++)heart(8+i*18,8,i<hp);
  g.fillStyle='#fff';g.font='10px monospace';g.fillText((lives===Infinity?'LIVES ∞':'LIVES '+lives)+'  GEMS '+gems+'  SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'),8,34);

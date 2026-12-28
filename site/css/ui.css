@@ -104,6 +104,9 @@ body:has(#pixui.over) #ui{visibility:hidden}
 .pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(min(var(--n,3),3),1fr)}.pmodebox .pmodes{grid-template-columns:1fr 1fr}
 .pcode input{width:auto;flex:1;min-width:0}.pkeys{grid-template-columns:1fr 1fr}}
 @media(max-height:500px){#pixui,#ui.full{padding-top:14px}.ptitle h1{font-size:24px}.ptitle small{font-size:12px}.ppic{width:160px}.pmode{padding:6px 10px}}
+.pacc canvas{vertical-align:middle;margin-right:6px}
+/* the shop on a phone: two things beside each other */
+@media(max-width:560px){#ui .goods,.goods.goods{grid-template-columns:1fr 1fr}.goods .card{min-width:0}}
 
 /* ---------- players, friends and clans (js/players.js) ---------- */
 .pbody,.pmen{display:flex;flex-direction:column;gap:12px}.pmen{gap:8px}

@@ -3,7 +3,7 @@
    so the Home screen opens this page as chapter-5.html#hub-shop (js/menu.js). Then no game starts, only these screens show. */
 const HUB=(()=>{const m=/^#hub-(\w+)$/.exec(location.hash);if(!m)return null;
 const GROUP={shop:'shop',classes:'shop',account:'set',bye:'account',follow:'account',ach:'ach'},TITLE={shop:'SHOP',set:'SETTING',ach:'ACHIEVEMENTS'},
- NOTE={shop:'You wear the items in every chapter. You earn ECOH Coins with achievements in Chapters 4 and 5.',classes:'Classes work in Chapters 4 and 5.',account:'Your name, description, coins and own items are for Chapters 4 and 5.',ach:'Only Chapters 4 and 5 have achievements.'};
+ NOTE={shop:'Characters, pets and items look the same in every chapter and do not make you stronger. You earn ECOH Coins with achievements in Chapters 4 and 5.',classes:'Classes work in Chapters 4 and 5.',account:'Your name, description, coins and own items are for Chapters 4 and 5.',ach:'Only Chapters 4 and 5 have achievements.'};
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};let at=Object.hasOwn(GROUP,m[1])?m[1]:'shop';
 /* every screen gets the title and the tabs of its group */
 const panel0=panel;panel=(title,html,back,wide)=>{panel0(title,html,back,wide);const tab=GROUP[curUI],group=GROUP[tab]||tab;if(!group)return;const box=U.firstChild,own=tab in GROUP&&tab!==group&&!TITLE[tab],head=make('div',{className:'phead'},make('h2',{textContent:TITLE[group]}));
@@ -17,7 +17,7 @@ UI.skin=()=>{blank();PIXUI.skin(PIXUI.home,'',again=>{save();if(!A.items.length)
 const show=k=>{if(k)at=k;PIXUI.close();ui(at)};PIXUI.nav=show;
 /* lives for Chapter 4: they go to the game that is played now. Without one that counts lives in normal mode, they wait for the next one (A.more) */
 const now4=()=>{let i=0;try{i=JSON.parse(PIXSAVE.data('ch4')).slot|0}catch(e){}const s=A.slots[i]||A.slots.find(Boolean);return s&&s.diff===1?s:null};
-const shop0=UI.shop;UI.shop=m=>{shop0(m);const s=now4(),L=PIXUI.LIFE,c=make('div',{className:'card lives'});c.innerHTML='<b>'+L.n+' LIVES FOR CHAPTER 4</b><span>'+(s?'Your game has '+s.lives+' lives now.':A.more?A.more+' extra lives wait for your next game in NORMAL mode.':'For your next game in NORMAL mode.')+'</span>'+btn('lives',L.coins+' COIN',A.coins<L.coins?'disabled':'','go');U.querySelector('.grid').before(c)};
+const shop0=UI.shop;UI.shop=m=>{shop0(m);const s=now4(),L=PIXUI.LIFE,c=make('div',{className:'card lives'});c.innerHTML='<b>'+L.n+' LIVES FOR CHAPTER 4</b><span>'+(s?'Your game has '+s.lives+' lives now.':A.more?A.more+' extra lives wait for your next game in NORMAL mode.':'For your next game in NORMAL mode.')+'</span>'+btn('lives',L.coins+' COIN',A.coins<L.coins?'disabled':'','go');U.querySelector('h2:not(.phead h2)').before(c)};
 ACT.lives=()=>{const s=now4(),L=PIXUI.LIFE;if(A.coins<L.coins)return;if(s)s.lives+=L.n;else A.more+=L.n;pay(-L.coins);keepUI('shop')};
 /* achievements of both chapters. n: the chapter, L: its achievements, have: 1 = done, 2 = coins claimed */
 const LISTS={4:()=>[ACH,A.ach],5:()=>[ACH5,AC5()]};
