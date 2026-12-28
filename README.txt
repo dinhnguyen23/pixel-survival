@@ -20,6 +20,7 @@ js/lang-vi.js           all Vietnamese texts (new English text? add a line here)
 js/online.js            playing online: connects a player to the game server
 js/players.js           PLAYERS on the Home screen: all players and clans, friends, team up
 assets/music, assets/voices, assets/pics, assets/fonts
+scripts/make-vietnamese-font.py   makes the Vietnamese letters of the title font (press-start-2p-vietnamese.woff2) from the English ones
 _worker.js              the account server (Cloudflare): log in, passwords, saves
 _routes.json, _headers  settings for Cloudflare
 js/server.js            tells the game that this website has an account server
