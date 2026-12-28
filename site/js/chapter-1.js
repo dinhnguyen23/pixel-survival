@@ -26,14 +26,10 @@
 
   /* ================= DIFFICULTY ================= */
   const DIFFICULTIES = {
-    easy:     { name:'EASY',     color:'#9aa0a6', lives:Infinity, keepGear:true,
-                desc:'Infinite lives, keep your gear. Good for someone who just started playing.' },
-    normal:   { name:'NORMAL',   color:'#2ea043', lives:PIXUI.LIFE.free, keepGear:false,
-                desc:'3 lives, lose gear when you die. More lives cost coins.' },
-    hardcore: { name:'HARDCORE', color:'#d63a2f', lives:1,        keepGear:false,
-                desc:'1 life. If you die, the world is deleted and you start over. Good for pros.' },
-    tester:   { name:'TESTER',   color:'#e8c04a', lives:Infinity, keepGear:true, invincible:true, infinite:true,
-                desc:"Can't die. Infinite wood, rocks and gems, and every piece of gear. Use it to test things." }
+    easy:     { name:'EASY',     color:'#9aa0a6', lives:Infinity, keepGear:true },
+    normal:   { name:'NORMAL',   color:'#2ea043', lives:PIXUI.LIFE.free, keepGear:false },
+    hardcore: { name:'HARDCORE', color:'#d63a2f', lives:1,        keepGear:false },
+    tester:   { name:'TESTER',   color:'#e8c04a', lives:Infinity, keepGear:true, invincible:true, infinite:true }
   };
   const DIFF_ORDER = ['easy','normal','hardcore','tester'];
   let difficulty = 'easy';
@@ -66,7 +62,7 @@
   }
   function playOn(){ paused = false; actionPressed = false; }
   function changed(){ applySettings(); persist(); }
-  PIXUI.bar({ on:()=>!paused && !cutscene && !stormActive && !anyOverlayOpen(), stop:()=>pauseGame(true), go:playOn, set:back=>PIXUI.gameSettings(SET, changed, back) });
+  PIXUI.bar({ on:()=>!paused && !cutscene && !stormActive && !anyOverlayOpen(), stop:()=>pauseGame(true), go:playOn, set:back=>PIXUI.gameSettings(SET, changed, back), lives:()=>[difficulty,livesLeft] });
   document.getElementById('pauseBtn').addEventListener('pointerdown', (e)=>{ e.stopPropagation(); e.preventDefault(); pauseGame(); });
 
   /* ================= FISHING / BLACKSMITH / SKILL ================= */
@@ -2259,8 +2255,6 @@
     const c = full ? '#c0392b' : '#3a3228';
     return '<svg viewBox="0 0 7 6" shape-rendering="crispEdges"><path d="M1 0h2v1h1v-1h2v1h1v2h-1v1h-1v1h-1v1h-1v-1h-1v-1h-1v-1h-1v-2h1z" fill="'+c+'"/>'+(full?'<path d="M1 1h1v1h-1z" fill="#ffb3a8"/><path d="M5 2h1v1h-1v1h-1v-1h1z" fill="#8f1f16"/>':'')+'</svg>';
   }
-  const lifeBadge = document.getElementById('lifeBadge');
-  const lifeText = document.getElementById('lifeText');
   /* ================= INVENTORY BAR ================= */
   const invBar = PIXBAR(document.getElementById('bar'), 9, ()=>{
     const inf = difficulty==='tester', num = n=>inf ? '∞' : n, L = [], put = (ok,i,t,n,use)=>{ if(ok) L.push({i,t,n,use}); };
@@ -2294,13 +2288,10 @@
     stoneCountEl.textContent = tester ? '∞' : resources.stone;
     gemsBadge.style.display = (resources.gems>0 || tester) ? 'flex' : 'none';
     gemsCountEl.textContent = tester ? '∞' : resources.gems;
-    const dd = DIFFICULTIES[difficulty];
-    lifeBadge.style.borderColor = dd.color;
     { const rb = document.getElementById('rodBadge'); rb.style.display = tools.secretRod ? 'flex' : 'none';
       if(tools.secretRod && (Math.random()<0.06 || !rb.dataset.on)){ rb.dataset.on = 1; document.getElementById('rodText').textContent = '🎣 '+glitchName(); } }
     document.getElementById('potionText').textContent = '🧪 '+potions+'/'+POTION_MAX;
     document.getElementById('skillText').textContent = skillCd>0 ? '⚡ '+Math.ceil(skillCd)+'s' : '⚡ SKILL (Q)';
-    lifeText.textContent = tester ? 'TESTER' : ('LIVES ' + (livesLeft===Infinity ? '∞' : difficulty==='normal' ? PIXUI.total(livesLeft) : livesLeft));
     colaBadge.style.display = hasSpiderCola ? 'flex' : 'none';
     let h = '';
     for(let i=0;i<maxHp;i++) h += '<div class="heart">'+heartSVG(i<player.hp)+'</div>';
@@ -3634,7 +3625,8 @@
   }
   PIXUI.purse = SET;
   PIXSAVE.start({ id:'ch1', menu:()=>scene==='title', get:snapshot,
-    begin:()=>PIXUI.start(1, { load:()=>loadSnapshot(PIXSAVE.data('ch1')), pick:startGame, modes:DIFF_ORDER.map(k=>({ k, n:DIFFICULTIES[k].name, c:DIFFICULTIES[k].color, d:DIFFICULTIES[k].desc })) }),
+    begin:()=>PIXUI.start(1, { load:()=>loadSnapshot(PIXSAVE.data('ch1')), pick:startGame, modes:Object.fromEntries(DIFF_ORDER.map(k=>[k,DIFFICULTIES[k].lives])),
+      saved:()=>{ try{ const s = JSON.parse(PIXSAVE.data('ch1')); return [s.difficulty,s.lives]; }catch(e){ return null; } } }),
     look:d=>{ Object.assign(SKIN,d.SKIN); Object.assign(OWN,d.OWN); Object.assign(SET,d.SET); applySettings(); persist(); } });
   requestAnimationFrame((n)=>{ last=n; requestAnimationFrame(frameLoop); });
 })();

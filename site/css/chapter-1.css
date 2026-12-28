@@ -140,7 +140,6 @@
   @media (max-height:520px), (min-width:640px){
     #diffList{ grid-template-columns:1fr 1fr; max-width:560px; }
   }
-  #lifeBadge{ font-size:8px; }
   .sw{ display:inline-block; width:20px; height:20px; border:2px solid #000; cursor:pointer; margin:2px; vertical-align:middle; }
   .sw.on{ outline:2px solid #fff; }
   .srow2{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0; }
@@ -187,7 +186,7 @@ html,body{font-family:PixIcons,var(--pf),VT323,monospace;-webkit-font-smoothing:
 .btnPixel{background:none;border:9px solid transparent;border-image:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%23e8c04a%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%236b5a2e%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%233a301c%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%231e180c%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E') 30 fill;border-radius:0}
 .btnPixel{padding:4px 11px}.srow button{padding:0 2px;border-width:6px}
 .badge{border-width:4px;box-shadow:0 0 0 2px #0b0610}.badge,.toast{border-radius:0}.toast{border-width:4px;box-shadow:0 0 0 2px #0b0610;animation-timing-function:steps(3)}
-#hud .badge{font-size:12px}#rodBadge,#lifeBadge,#skillBtn,#potionBtn{font-size:8px!important}#woodCount{margin-right:4px}
+#hud .badge{font-size:12px}#rodBadge,#skillBtn,#potionBtn{font-size:8px!important}#woodCount{margin-right:4px}
 .diffCard,.srow,#fishTrack,.dlgName{border-radius:0}.dlgBox{border-radius:0;box-shadow:inset 0 4px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.28)}.diffCard{box-shadow:inset 0 4px 0 rgba(255,255,255,.1),inset 0 -4px 0 rgba(0,0,0,.3)}.diffCard.selected{box-shadow:0 0 0 4px var(--c)}
 #fishTrack{border-width:4px}#fishBoard{border-width:4px}#hudRight .badge,#hud .badge{line-height:1}#fishProg{height:16px;border-width:4px}
 input[type=range]{-webkit-appearance:none;appearance:none;height:12px;padding:0;border:0;background:linear-gradient(#0b0610,#0b0610) center/100% 8px no-repeat}input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:20px;background:#e8c04a;border:3px solid #0b0610;border-radius:0}input[type=range]::-moz-range-thumb{width:8px;height:16px;background:#e8c04a;border:3px solid #0b0610;border-radius:0}
