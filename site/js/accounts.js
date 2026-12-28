@@ -121,12 +121,13 @@ function saved(n){const d=me&&(read(me.name)||me),no={here:false,any:'',status:'
  if(n===4){const a=acc4(d);return{here:!!(a&&Array.isArray(a.slots)&&a.slots.some(Boolean)),any:'',status:s}}
  if(n===5)try{return{here:JSON.parse(v).s.some(Boolean),any:'',status:s}}catch(e){return no}
  return{here:true,any:'here',status:s}}
-/* what the saves themselves show, also the ones from before Chapters 4 and 5 had a lock. done: finished chapters, open: played Chapter 4 or 5 already.
+/* what the saves themselves show, also the ones from before Chapters 4 and 5 had a lock. done: finished chapters, four and five: played that chapter already.
    The achievements in HUB_ACH don't count for that, because they also come from the shop and from codes */
 const HUB_ACH=['cls','gun','c500','cont','tester','idea','phone'];
-function past(){const d=me&&(read(me.name)||me),done=[];if(!d)return{done,open:false};const c=String(d.ch23||'').split('-'),v=(c[1]||'').split('.');let five={};
+function past(){const d=me&&(read(me.name)||me),done=[];if(!d)return{done,four:false,five:false};const c=String(d.ch23||'').split('-'),v=(c[1]||'').split('.');let five={};
  try{if(JSON.parse(d.ch1).voidFightState==='ended')done.push(1)}catch(e){}if(c[0]==='PS2'&&v[8]==='1')done.push(2);if(c[0]==='PS3'&&v[11]==='1')done.push(3);try{five=JSON.parse(d.ch5)||{}}catch(e){}
- const a=acc4(d)||{},some=l=>Array.isArray(l)&&l.some(Boolean);return{done,open:some(a.slots)||a.deaths>0||Object.keys(a.ach||{}).some(k=>!HUB_ACH.includes(k))||some(five.s)||Object.keys(five.a||{}).length>0}}
+ const a=acc4(d)||{},ach=a.ach||{},some=l=>Array.isArray(l)&&l.some(Boolean);if(ach.end||some(a.slots)&&a.slots.some(s=>s&&s.done))done.push(4);
+ return{done,four:some(a.slots)||a.deaths>0||Object.keys(ach).some(k=>!HUB_ACH.includes(k)),five:some(five.s)||Object.keys(five.a||{}).length>0}}
 /* start over as a new player: the games of all other chapters are gone here and, with the next sync, on every device. Chapter 4 does its own part first */
 function reset(){const d=Object.assign({},read(me.name)||me),m=SRV&&meta(d.name),at=Date.now();
  for(const[k,v]of[['ch1',''],['ch23',''],['ch5',JSON.stringify({slot:0,at,s:[null,null,null],a:{}})]]){if(!d[k]&&!v)continue;d[k]=v;if(m){m.d[k]=1;m.s[k]='';m.a[k]=at}}
