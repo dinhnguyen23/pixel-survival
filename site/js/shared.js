@@ -4,11 +4,11 @@
    A new chapter: add it to CHAPTERS, HOW and CREDITS here, a picture in assets/pics, and its save slot in accounts.js and _worker.js. */
 const PIXUI=(()=>{'use strict';
 const CHAPTERS=[
- {n:1,page:'chapter-1',name:'Desert Island',pic:'chapter-1.png'},
- {n:2,page:'chapter-2-3',name:'Contain and sanity',pic:'chapter-2.png'},
- {n:3,page:'chapter-2-3',name:'The Under World',pic:'chapter-3.png'},
- {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true,lock:true},
- {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true,lock:true}];
+ {n:1,page:'chapter-1',name:'Desert Island',pic:'chapter-1.webp'},
+ {n:2,page:'chapter-2-3',name:'Contain and sanity',pic:'chapter-2.webp'},
+ {n:3,page:'chapter-2-3',name:'The Under World',pic:'chapter-3.webp'},
+ {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.webp',account:true,lock:true},
+ {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.webp',account:true,lock:true}];
 const WIN='Hoàng Anh <img src="assets/pics/verified.png" alt="verified" width="18" height="18">';
 const CREDITS={
  1:[['Storyline','Đình Nguyên'],['Bosses','Đình Nguyên, Anh Kiệt'],['Characters','Đình Nguyên, Anh Kiệt'],['Fishing idea','Tuấn Ngọc, Hoàng Anh'],['Menu','Đình Nguyên'],['Tester','Đình Nguyên, Hoàng Anh'],['First-winner',WIN]],

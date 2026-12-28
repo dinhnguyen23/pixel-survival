@@ -1,6 +1,7 @@
 /* ===== THE HOME SCREEN ===== the chapters come from PIXUI.CHAPTERS in js/shared.js */
 {
-const frame=document.getElementById('game'),main=document.querySelector('main'),nav=main.querySelector('nav'),menu=main.querySelector('.pmenu'),cards=[];let now=0,look=null,want='';
+const frame=document.getElementById('game'),main=document.querySelector('main'),nav=main.querySelector('nav'),menu=main.querySelector('.pmenu'),cards=[];let now=0,look=null,want='',early=null;
+const HTML=window.PIXSERVER?'':'.html'; // Cloudflare sends chapter-1.html on to chapter-1, which costs time
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 nav.style.setProperty('--n',PIXUI.CHAPTERS.length);
 for(const c of PIXUI.CHAPTERS){const word=make('i',{textContent:'PLAY'}),a=make('a',{href:'#chapter-'+c.n,className:'pcard'},make('img',{src:'assets/pics/'+c.pic,alt:'',width:800,height:450}),make('b',{textContent:'Chapter '+c.n}),make('span',{textContent:c.name}),word);
@@ -22,11 +23,21 @@ const words=()=>{const p=PIXUI.progress(),s=cards.map(([c])=>PIXSAVE.saved(c.n).
 // each chapter is its own page: #chapter-1 ... The number after # tells the page of Chapters 2 and 3 which one to start
 const show=()=>{const g=/^#(new|play)-(\w+)$/.exec(location.hash),code=g&&PIXNET.read(g[2]);
  if(code&&!PIXSAVE.name){history.replaceState(null,'',location.pathname);login('Your friend invites you to play! Log in or register here.',g[1]+'-'+code)}
- const m=/^#chapter-(\d+)/.exec(location.hash),c=m&&PIXUI.CHAPTERS.find(c=>c.n===+m[1]),hub=/^#hub-\w+$/.test(location.hash),n=c?c.n:hub||code&&PIXSAVE.name?location.hash:0;if(n===now)return;now=n;main.hidden=!!n;frame.hidden=!n;PIXUI.close();frame.src=c?c.page+'.html#'+n:hub?'chapter-5.html'+n:n?PIXUI.CHAPTERS.find(c=>c.n===+code[0]).page+'.html?'+code+'#'+g[1]:'about:blank';if(!n){window.scrollTo(0,0);if(look)look();words()}};
+ const m=/^#chapter-(\d+)/.exec(location.hash),c=m&&PIXUI.CHAPTERS.find(c=>c.n===+m[1]),hub=/^#hub-\w+$/.test(location.hash),n=c?c.n:hub||code&&PIXSAVE.name?location.hash:0;if(n===now)return;now=n;if(n&&early&&early.page!==(c||{}).page)early.stop.abort();main.hidden=!!n;frame.hidden=!n;PIXUI.close();frame.src=c?c.page+HTML+'#'+n:hub?'chapter-5'+HTML+n:n?PIXUI.CHAPTERS.find(c=>c.n===+code[0]).page+HTML+'?'+code+'#'+g[1]:'about:blank';if(!n){window.scrollTo(0,0);if(look)look();words()}};
 frame.addEventListener('load',()=>{if(now)frame.contentWindow.focus()});
 addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='pix-home')location.hash=''});
 addEventListener('hashchange',show);
 look=PIXSAVE.mount(document.getElementById('account'),()=>{words();const w=want;want='';if(typeof w==='function')w();else if(w)location.hash=w},PIXPLAYERS.buttons); // log in here, for all chapters
 show();
 words();setInterval(()=>{if(!now)words()},1000);
+/* ---------- the code of a chapter comes in before it is opened: for the chapter the player will most likely open, when this page is ready,
+   and for another one when the mouse is on it. Songs and voices wait until they are needed. When a chapter opens, the others stop ---------- */
+const got=new Set();
+async function ready(page){if(got.has(page)||now||early&&early.page===page)return;if(early)early.stop.abort();const e=early={page,stop:new AbortController()},get=u=>fetch(u,{priority:'low',signal:e.stop.signal});
+ try{const files=[...(await(await get(page+HTML)).text()).matchAll(/<(?:script|link)[^>]* (?:src|href)="((?:js|css|assets)\/[^"]+)"/g)].map(m=>m[1]).filter(u=>!u.includes('lang-vi'));
+  await Promise.all(files.map(async u=>(await get(u)).blob()));got.add(page)}catch(x){}if(early===e)early=null}
+const less=(navigator.connection||{}).saveData;
+for(const[c,,a]of cards)a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&PIXUI.progress().open(c.n))ready(c.page)});
+const soon=()=>setTimeout(()=>{if(now||less)return;const p=PIXUI.progress(),last=/^Chapter (\d)/.exec(PIXSAVE.data('playing')),c=PIXUI.CHAPTERS.find(c=>c.n===+(last||[0,1])[1]);if(p.open(c.n))ready(c.page).then(()=>{if(!now&&PIXLANG.lang!=='vi'&&(navigator.languages||[]).some(l=>/^vi/i.test(l)))fetch('js/lang-vi.js',{priority:'low'}).catch(()=>{})})},800); // the Vietnamese texts for a player who may pick them
+document.readyState==='complete'?soon():addEventListener('load',soon);
 }

@@ -30,7 +30,7 @@ Every menu is on the Home screen. A chapter only has: continue, new game, buy li
 The mode (easy, normal, hardcore, tester) is SET.mode, picked in SETTING on the Home screen. New games use PIXUI.mode(). A saved game keeps its own.
 
 A NEW CHAPTER
-Add its page, then a line in CHAPTERS, HOW and CREDITS in js/shared.js, a picture of 800 x 450 in assets/pics,
+Add its page, then a line in CHAPTERS, HOW and CREDITS in js/shared.js, a picture of 800 x 450 in assets/pics (webp, lossless),
 and its save slot in js/accounts.js and _worker.js. The Home screen shows it by itself.
 
 THE LOCK OF CHAPTERS 4 AND 5
@@ -44,6 +44,14 @@ https://pixel-survival-d8t.pages.dev by itself (.github/workflows/deploy.yml).
 It needs the repository secret CLOUDFLARE_API_TOKEN (Cloudflare key: Account > Cloudflare Pages > Edit).
 The D1 database is connected in the Cloudflare dashboard with the variable name DB. Don't add a wrangler
 config file, because it would replace that setting.
+
+LOADING QUICKLY
+The workflow runs scripts/build.mjs. It makes the folder dist/ from site/, and dist/ goes to Cloudflare: smaller code, and names that
+change when a file changes, so browsers keep the files for 30 days and still get every update at once. Change files only in site/.
+In the code, write the normal names between quotes ('js/lang-vi.js', 'assets/music/'), so that the script finds them.
+Only what is needed is downloaded: the page and its code first, a song when it plays (it starts after its first 3 seconds are here, js/music.js),
+a voice when somebody talks, js/lang-vi.js only for players who use Vietnamese (js/lang.js). When Home is ready, it gets the code of the chapter
+the player will most likely open (end of js/menu.js). All songs must be mp3 with 96 kbit/s (RATE in js/music.js).
 
 PLAYING ONLINE
 The game server is a second Cloudflare Worker, in the folder rooms/ (the name is pixel-survival-rooms). scripts/deploy-rooms.sh sends it
