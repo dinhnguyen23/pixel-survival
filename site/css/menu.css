@@ -12,3 +12,15 @@ p{margin:0;color:#bcd8f2}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:#0c1a2c}
 [hidden]{display:none!important}
 #account{width:min(440px,100%);margin:0 auto;border:6px solid #000;background:#1b3352}
+/* a computer, where the three chapters are side by side: the account box is one row, as wide as the chapters */
+@media(min-width:912px){
+#account:is([data-view=in],[data-view=out]){width:100%;flex-flow:row wrap;align-items:center;justify-content:center;gap:10px 20px}
+#account:is([data-view=in],[data-view=out]) p.s{order:1;flex:0 0 100%}
+#account:is([data-view=in],[data-view=out]) p.pm{order:2;flex:0 0 100%}
+#account p.pm:empty{display:none}
+#account[data-view=out] h3{display:none}
+#account[data-view=out] label{flex:1 1 0;gap:12px}
+#account[data-view=out] label input{max-width:none}
+#account[data-view=out] button{flex:0 0 auto;padding:9px 22px}
+#account[data-view=in] button{margin-left:auto;padding:9px 32px}
+}

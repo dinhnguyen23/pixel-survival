@@ -146,7 +146,7 @@ const small=t=>el('p',{className:'s',textContent:t});
 const close=()=>{if(box)box.remove();box=null;msg='';ask=null};
 /* after a log in: Chapter 4 shows its menu at once, the others ask to continue */
 const done=()=>{if(box&&game&&!me[game.id]&&!msg||box&&game&&game.id==='ch4')close();else draw()};
-function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren();
+function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren();w.dataset.view=ask?'ask':me?'in':'out'; // css/menu.css puts 'in' and 'out' in one row on a wide screen
  if(ask&&ask.pick){const a=ask,part=(t,[what,at],f,b)=>[el('p',{className:'s',textContent:t}),el('p',{textContent:what}),...(at?[small(time(new Date(at)))]:[]),B(b,f,'go')];w.append(el('h3',{textContent:'WHICH SAVE DO YOU WANT?'}),el('p',{textContent:'You played this chapter on two devices. Choose the one to keep. The other one is deleted.'}),...part('This device',a.here,()=>a.use(false),'KEEP THIS DEVICE'),...part('Other device',a.there,()=>a.use(true),'USE THE OTHER DEVICE'));msg=''}
  else if(ask&&ask.name){const a=ask,go=()=>a.yes(q('.pn').value);w.append(el('h3',{textContent:a.title}),el('p',{textContent:a.text}),field('Username',{className:'pn',maxLength:20,autocomplete:'off'}),B(a.go,go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(ask){const a=ask,go=()=>a.yes(q('.pp').value);w.append(el('h3',{textContent:'JOIN YOUR ACCOUNTS'}),el('p',{textContent:a.text}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'off'}),B('JOIN',go,'go'),B('NOT NOW',()=>a.no()));msg=''}
