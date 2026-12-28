@@ -8,7 +8,7 @@ const LOCKED=['shop','classes','ach']; // these tell which chapters are locked
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};let at=Object.hasOwn(GROUP,m[1])?m[1]:'shop';
 /* every screen gets the title and the tabs of its group */
 const panel0=panel;panel=(title,html,back,wide)=>{panel0(title,html,back,wide);const tab=GROUP[curUI],group=GROUP[tab]||tab;if(!group)return;const box=U.firstChild,own=tab in GROUP&&tab!==group&&!TITLE[tab],head=make('div',{className:'phead'},make('h2',{textContent:TITLE[group]}));
- if(group!=='ach')head.append(PIXUI.tabs(group,own?tab:curUI));if(NOTE[curUI])head.append(make('p',{className:'dim',textContent:NOTE[curUI]}));const lock=PIXUI.progress();if(LOCKED.includes(curUI)&&lock.shut.length)head.append(make('p',{className:'pcoins shut'},...lock.shut.map(n=>make('span',{},make('span',{textContent:'Chapter '+n+' is still locked.'}),' ',make('span',{textContent:lock.text(n)})))));if(own||title==='FRIEND')head.append(make('h3',{textContent:title}));box.firstChild.replaceWith(head)};
+ if(group!=='ach')head.append(PIXUI.tabs(group,own?tab:curUI));if(NOTE[curUI])head.append(make('p',{className:'dim',textContent:NOTE[curUI]}));const lock=PIXUI.progress();if(LOCKED.includes(curUI)&&lock.shut.length)head.append(make('p',{className:'pcoins shut'},make('span',{textContent:'Chapters 4 and 5 are still locked.'}),make('span',{textContent:lock.text})));if(own||title==='FRIEND')head.append(make('h3',{textContent:title}));box.firstChild.replaceWith(head)};
 const blank=()=>{U.classList.remove('hid');U.classList.add('full');U.innerHTML=''};
 UI.title=blank;UI.menu=()=>PIXUI.home();
 /* the setting and the character are the same screens as on the Home screen */

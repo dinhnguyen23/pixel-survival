@@ -33,8 +33,8 @@ A NEW CHAPTER
 Add its page, then a line in CHAPTERS, HOW and CREDITS in js/shared.js, a picture of 800 x 450 in assets/pics,
 and its save slot in js/accounts.js and _worker.js. The Home screen shows it by itself.
 
-THE LOCKS OF CHAPTERS 4 AND 5
-lock in CHAPTERS (js/shared.js) is how many of the chapters before it must be finished: 1 for Chapter 4, 2 for Chapter 5. The texts are there and in js/lang-vi.js.
+THE LOCK OF CHAPTERS 4 AND 5
+Chapters with lock:true in CHAPTERS (js/shared.js) all open when any one of Chapters 1 to 3 is finished. The texts are there, in js/hub.js and in js/lang-vi.js.
 A chapter calls PIXUI.finish(number, SET) at its ending. The finished chapters are SET.done, saved with the skin and the settings, so they sync.
 Players who played Chapter 4 or 5 before the locks came keep both open (SET.open). Starting over as a new player locks them again.
 
