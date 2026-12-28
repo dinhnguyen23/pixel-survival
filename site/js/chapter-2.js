@@ -26,7 +26,8 @@ function decode(code){const p=String(code||'').trim().toUpperCase().split('-');i
  if(h.toString(36).toUpperCase()!==p[2])return null;const a=p[1].split('.').map(x=>parseInt(x,36));if(a.length===9)a.push(0);return a.length===10&&!a.some(isNaN)&&Object.keys(DIFF)[a[1]]?a:null}
 const saveCode=()=>encode([1,Object.keys(DIFF).indexOf(diff),lives===Infinity?0:lives,dmg*2,B&&B.n===4?seekPrev:maxHp,spd>90?1:0,gems,done2?1:0,done3?1:0,(seek.done?1:0)|(seek.gone?2:0)|(done1?4:0)]);
 /* the same pause screen as in the other chapters (js/shared.js) */
-function pause(){if(scene!=='play')return;scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();PIXUI.pause(2,{SET,resume(){scene='play'},changed(){fit();tune();save()}})}
+function pause(quiet){if(scene!=='play')return;scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();if(!quiet)PIXUI.pause(2,{SET,resume,changed})}
+const resume=()=>{scene='play'},changed=()=>{fit();tune();save()};PIXUI.bar({on:()=>GAME.on===2&&scene==='play',stop:()=>pause(true),go:resume,set:back=>PIXUI.gameSettings(SET,changed,back)});
 $('bc').onpointerdown=e=>{e.stopPropagation();pause()};
 addEventListener('keydown',e=>{if(e.key==='Escape')pause()});
 /* ---------- menus ---------- */
@@ -37,14 +38,7 @@ function begin(a){show('');scene='play';hp=maxHp=5;dmg=1;spd=90;gems=0;if(diff==
  goto(0);say(a?'Progress loaded. Welcome back!':'You got teleported into a green dimension. There are 3 holes in the ground.',5)}
 $('go').onclick=()=>begin(null);
 /* ---------- player sprite (same look + accessories as chapter 1) ---------- */
-function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);
- if(SK.wings){c.fillStyle=SK.wing;c.fillRect(-4,2-bob,4,6);c.fillRect(-6,0-bob,3,4);c.fillRect(-3,7,3,3)}
- c.fillStyle=SK.pants;c.fillRect(4,11-bob,3,5+bob);c.fillRect(9,11+bob,3,5-bob);
- c.fillStyle=SK.shirt;c.fillRect(3,5,10,7);if(SK.flame){c.fillStyle='#ff7a1a';c.fillRect(4,10,2,2);c.fillRect(7,8,2,4);c.fillRect(10,9,2,3)}
- c.fillStyle=SK.skin;c.fillRect(4,0,8,6);c.fillStyle=SK.hair;c.fillRect(3,-1,10,3);
- if(SK.horns){c.fillStyle='#15151c';c.fillRect(3,-2,10,3);c.fillStyle='#2a4bd0';c.fillRect(4,-1,8,1);c.fillStyle='#fff';c.fillRect(3,-6,2,4);c.fillRect(11,-6,2,4)}
- c.fillStyle='#2a2018';c.fillRect(9,3,2,2);c.fillStyle=SK.backpack;c.fillRect(0,6,3,5);
- if(SK.bat){c.fillStyle='#c98a4b';c.fillRect(1,1,2,6)}c.restore()}
+function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,SK,bob);c.restore()}
 /* ---------- levels ---------- */
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
 const tile=(l,x,y)=>x<0||y<0||x>=l.w||y>=l.h?1:l.t[y*l.w+x];

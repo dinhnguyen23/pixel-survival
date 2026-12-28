@@ -21,7 +21,8 @@ function decode(code){const p=String(code||'').trim().toUpperCase().split('-');i
  if(h.toString(36).toUpperCase()!==p[2])return null;const a=p[1].split('.').map(x=>parseInt(x,36));return a.length===12&&!a.some(isNaN)&&Object.keys(DIFF)[a[1]]?a:null}
 const saveCode=()=>encode([1,Object.keys(DIFF).indexOf(diff),lives===Infinity?0:lives,rod,lemon,jar,q1,q2,vk,lh,arena,bossDead]);
 /* the same pause screen as in the other chapters (js/shared.js) */
-function pause(){if(scene!=='play')return;scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();PIXUI.pause(3,{SET,resume(){scene='play'},changed(){fit();tune();save()}})}
+function pause(quiet){if(scene!=='play')return;scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();if(!quiet)PIXUI.pause(3,{SET,resume,changed})}
+const resume=()=>{scene='play'},changed=()=>{fit();tune();save()};PIXUI.bar({on:()=>GAME.on===3&&scene==='play',stop:()=>pause(true),go:resume,set:back=>PIXUI.gameSettings(SET,changed,back)});
 $('bc').onpointerdown=e=>{e.stopPropagation();pause()};
 addEventListener('keydown',e=>{if(e.key==='Escape')pause()});
 /* ---------- menus ---------- */
@@ -33,14 +34,7 @@ GAME.three=(d,l)=>{from2=[d,l];wakeUp();show('story')};
 const start3=()=>PIXUI.start(3,{load:()=>GAME.load3(PIXSAVE.data('ch23')),modes:GAME.modes(DIFF),pick:k=>GAME.three(k,DIFF[k].l)});
 GAME.load3=c=>{const a=decode(c);if(!a)return false;wakeUp();begin(a);return true};
 /* ---------- player sprite (same look + accessories as chapter 1) ---------- */
-function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);
- if(SK.wings){c.fillStyle=SK.wing;c.fillRect(-4,2-bob,4,6);c.fillRect(-6,0-bob,3,4);c.fillRect(-3,7,3,3)}
- c.fillStyle=SK.pants;c.fillRect(4,11-bob,3,5+bob);c.fillRect(9,11+bob,3,5-bob);
- c.fillStyle=SK.shirt;c.fillRect(3,5,10,7);if(SK.flame){c.fillStyle='#ff7a1a';c.fillRect(4,10,2,2);c.fillRect(7,8,2,4);c.fillRect(10,9,2,3)}
- c.fillStyle=SK.skin;c.fillRect(4,0,8,6);c.fillStyle=SK.hair;c.fillRect(3,-1,10,3);
- if(SK.horns){c.fillStyle='#15151c';c.fillRect(3,-2,10,3);c.fillStyle='#2a4bd0';c.fillRect(4,-1,8,1);c.fillStyle='#fff';c.fillRect(3,-6,2,4);c.fillRect(11,-6,2,4)}
- c.fillStyle='#2a2018';c.fillRect(9,3,2,2);c.fillStyle=SK.backpack;c.fillRect(0,6,3,5);
- if(SK.bat){c.fillStyle='#c98a4b';c.fillRect(1,1,2,6)}c.restore()}
+
 /* ---------- the Under World ---------- */
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),W=53,H=11,cam={x:0,y:0};
 const tile=(x,y)=>x<0||y<0||x>=W||y>=H?1:map[y*W+x];
@@ -144,14 +138,7 @@ function msgBox(s){const L=[''];for(const w of s.split(' ')){if((L[L.length-1]+'
 /* ---------- drawing ---------- */
 const TK=[['stone',['#22302b','#18221e','#2d3f38']],['stone',['#1f2a26','#151e1a','#29382f']],['stone',['#30272a','#211a1d','#40343a']],['stone',['#2b2326','#1d1719','#392e33']],['brick',['#0d1412','#050807','#15201c']]];
 let walk=false;
-function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);
- if(SK.wings){c.fillStyle=SK.wing;c.fillRect(-4,2-bob,4,6);c.fillRect(-6,0-bob,3,4);c.fillRect(-3,7,3,3)}
- c.fillStyle=SK.pants;c.fillRect(4,11-bob,3,5+bob);c.fillRect(9,11+bob,3,5-bob);
- c.fillStyle=SK.shirt;c.fillRect(3,5,10,7);if(SK.flame){c.fillStyle='#ff7a1a';c.fillRect(4,10,2,2);c.fillRect(7,8,2,4);c.fillRect(10,9,2,3)}
- c.fillStyle=SK.skin;c.fillRect(4,0,8,6);c.fillStyle=SK.hair;c.fillRect(3,-1,10,3);
- if(SK.horns){c.fillStyle='#15151c';c.fillRect(3,-2,10,3);c.fillStyle='#2a4bd0';c.fillRect(4,-1,8,1);c.fillStyle='#fff';c.fillRect(3,-6,2,4);c.fillRect(11,-6,2,4)}
- c.fillStyle='#2a2018';c.fillRect(9,3,2,2);c.fillStyle=SK.backpack;c.fillRect(0,6,3,5);
- if(SK.bat){c.fillStyle='#c98a4b';c.fillRect(1,1,2,6)}
+function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,SK,bob);
  if(lemon){c.fillStyle='#4aa3e8';c.fillRect(10,7,6,4);c.fillStyle='#ffe033';c.fillRect(12,5,3,3);c.fillStyle='#2b6fa8';c.fillRect(15,8,2,2)}
  c.restore()}
 function drawDm(c,x,y,s,head,bk,b){const f=b?b.f||1:1,ph=b?b.ph||0:0,w=b?b.w||0:0,k=b?b.k||0:0,st=b?b.st:'',run=Math.sin(ph),bob=Math.abs(run)*2;

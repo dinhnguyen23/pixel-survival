@@ -59,11 +59,14 @@
     canvas.style.transform = 'scale('+SET.zoom+')';
   }
   /* the same pause screen as in the other chapters (js/shared.js) */
-  function pauseGame(){
+  function pauseGame(quiet){
     if(paused || cutscene || stormActive || anyOverlayOpen()) return;
     paused = true; for(const k in keys) keys[k] = false; stickVec = {x:0,y:0}; PIXSAVE.now();
-    PIXUI.pause(1, { SET, resume:()=>{ paused = false; actionPressed = false; }, changed:()=>{ applySettings(); persist(); } });
+    if(quiet!==true) PIXUI.pause(1, { SET, resume:playOn, changed });
   }
+  function playOn(){ paused = false; actionPressed = false; }
+  function changed(){ applySettings(); persist(); }
+  PIXUI.bar({ on:()=>!paused && !cutscene && !stormActive && !anyOverlayOpen(), stop:()=>pauseGame(true), go:playOn, set:back=>PIXUI.gameSettings(SET, changed, back) });
   document.getElementById('pauseBtn').addEventListener('pointerdown', (e)=>{ e.stopPropagation(); e.preventDefault(); pauseGame(); });
 
   /* ================= FISHING / BLACKSMITH / SKILL ================= */
@@ -3181,41 +3184,7 @@
     g.save();
     if(flip){ g.translate(px+16, py); g.scale(-1,1); px=0; py=0; } else { g.translate(px,py); px=0; py=0; }
     if(ghost){ g.globalAlpha = 0.35; }
-    if(SKIN.wings){                                              // wings (any colour)
-      g.fillStyle = SKIN.wing;
-      const fl = bob ? 1 : 0;
-      g.fillRect(px-4, py+2-fl, 4, 6); g.fillRect(px-6, py+0-fl, 3, 4); g.fillRect(px-3, py+7, 3, 3);
-    }
-    g.fillStyle = SKIN.pants;
-    g.fillRect(px+4, py+11-bob, 3, 5+bob);
-    g.fillRect(px+9, py+11+bob, 3, 5-bob);
-    g.fillStyle = SKIN.shirt;
-    g.fillRect(px+3, py+5, 10, 7);
-    if(SKIN.flame){                                              // "Big Update" shirt: flames
-      g.fillStyle = '#ff7a1a'; g.fillRect(px+4, py+10, 2, 2); g.fillRect(px+7, py+8, 2, 4); g.fillRect(px+10, py+9, 2, 3);
-      g.fillStyle = '#ffd23a'; g.fillRect(px+7, py+10, 2, 2);
-    }
-    if(armored){
-      g.fillStyle = 'rgba(150,155,165,0.85)';
-      g.fillRect(px+3, py+5, 10, 4);
-    }
-    g.fillStyle = SKIN.skin;
-    g.fillRect(px+4, py, 8, 6);
-    g.fillStyle = SKIN.hair;
-    g.fillRect(px+3, py-1, 10, 3);
-    if(SKIN.horns){                                              // Dominus Venori (first version): horned cap
-      g.fillStyle = '#15151c'; g.fillRect(px+3, py-2, 10, 3);
-      g.fillStyle = '#2a4bd0'; g.fillRect(px+4, py-1, 8, 1);
-      g.fillStyle = '#ffffff'; g.fillRect(px+3, py-6, 2, 4); g.fillRect(px+11, py-6, 2, 4); g.fillRect(px+4, py-6, 1, 1); g.fillRect(px+11, py-6, 1, 1);
-    }
-    g.fillStyle = '#2a2018';
-    g.fillRect(px+9, py+3, 2, 2);
-    g.fillStyle = SKIN.backpack;
-    g.fillRect(px, py+6, 3, 5);
-    if(SKIN.bat){                                                // "Club Workshade" bat in the backpack
-      g.fillStyle = '#c98a4b'; g.fillRect(px+1, py+1, 2, 6);
-      g.fillStyle = '#7a4a20'; g.fillRect(px+1, py+6, 2, 1);
-    }
+    PIXHERO.draw(g, SKIN, bob, armored);                         // the same character as in every chapter
     g.restore();
     g.globalAlpha = 1;
   }
