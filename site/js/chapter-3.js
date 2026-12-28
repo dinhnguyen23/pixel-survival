@@ -12,7 +12,7 @@ addEventListener('resize',fit);fit();
 /* ---------- game state ---------- */
 const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'},normal:{n:'NORMAL',c:'#2ea043',l:5,d:'5 lives, lose gear when you die.'},
  hardcore:{n:'HARDCORE',c:'#d63a2f',l:1,d:'1 life. Die and the world is deleted.'},tester:{n:'TESTER',c:'#e8c04a',l:Infinity,d:"Can't die. Every gear."}};
-let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,inv=0,skillCd=0,att=0,face=[1,0],now=0,toastS='',toastT=0,keys={},P={x:0,y:0},fx=[],ents=[],bs=[],pr=[],B=null,rb=null,
+let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,inv=0,skillCd=0,att=0,face=[1,0],now=0,toastS='',toastT=0,keys={},P={x:0,y:0},fx=[],ents=[],bs=[],pr=[],B=null,
  rod=0,lemon=0,jar=0,q1=0,q2=0,vk=0,lh=0,arena=0,bossDead=0,lcd=0,castT=0,castP=null,cr=null,ct=0,npcs=[],map=null;
 const say=(s,t=3)=>{toastS=PIXLANG.t(s);toastT=t};
 /* ---------- the save, as text for the account ---------- */
@@ -20,42 +20,18 @@ function encode(a){const b=a.map(n=>Math.max(0,Math.floor(n)).toString(36).toUpp
 function decode(code){const p=String(code||'').trim().toUpperCase().split('-');if(p.length!==3||p[0]!=='PS3')return null;let h=7;for(const c of p[1])h=(h*31+c.charCodeAt(0))%1679616;
  if(h.toString(36).toUpperCase()!==p[2])return null;const a=p[1].split('.').map(x=>parseInt(x,36));return a.length===12&&!a.some(isNaN)&&Object.keys(DIFF)[a[1]]?a:null}
 const saveCode=()=>encode([1,Object.keys(DIFF).indexOf(diff),lives===Infinity?0:lives,rod,lemon,jar,q1,q2,vk,lh,arena,bossDead]);
-function pause(on){if(scene!==(on?'play':'paused'))return;scene=on?'paused':'play';$('pause').classList.toggle('hid',!on)}
-$('bc').onpointerdown=e=>{e.stopPropagation();pause(true)};
-$('cx').onclick=()=>pause(false);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!rb)pause(scene==='play')});
+/* the same pause screen as in the other chapters (js/shared.js) */
+function pause(){if(scene!=='play')return;scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();PIXUI.pause(3,{SET,resume(){scene='play'},changed(){fit();tune();save()}})}
+$('bc').onpointerdown=e=>{e.stopPropagation();pause()};
+addEventListener('keydown',e=>{if(e.key==='Escape')pause()});
 /* ---------- menus ---------- */
-const show=id=>{for(const k of['menu','sub','dif','story','over','end'])$(k).classList.toggle('hid',k!==id)};
-const PAL=['#e63946','#f4a261','#f2d24a','#2ea043','#2f6fb0','#6a2fa8','#e87fb0','#ffffff','#9aa0a6','#222222','#5c3a22','#4a3018','#ffe0c2','#f2c396','#d9a066','#a8703f','#6b4226','#3b2412'];
-const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'};
-ROOT.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>b.dataset.m==='play'?(show('story')):sub(b.dataset.m));
-$('sbk').onclick=()=>{rb=null;show('menu')};
-function sub(k){show('sub');const b=$('sb');$('st').textContent={set:'SETTING',how:'HOW TO PLAY',cred:'CREDITS',skin:'SKIN'}[k];
- if(k==='how')b.innerHTML='<p>Kill the Demorgon and try to find a way to the Overworld.</p><p>Move: W A S D / arrows / the thumb stick<br>Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>Pause: ESC or the II button<br>Items: tap the inventory bar, or 1 to 6</p>';
- else if(k==='cred')b.innerHTML=[['Story line','Đình Nguyên'],['Fishlemon','Tuấn Ngọc'],['Entity','Đình Nguyên, Hoàng Anh']].map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0].toUpperCase()+':</span><span>'+r[1]+'</span></div>').join('');
- else if(k==='set'){b.innerHTML='LIGHT <input type=range id=sl min=.5 max=1.5 step=.05><br>ZOOM IN <input type=range id=sz min=.8 max=1.6 step=.05><br>MOVING KEYS (tap, then press a key)<br>'+
-  [['up','Forward'],['left','Left'],['right','Right'],['down','Back']].map(r=>r[1]+' <button data-k="'+r[0]+'" style="padding:2px 8px">'+SET.bind[r[0]].toUpperCase()+'</button>').join(' ');
-  $('sl').value=SET.light;$('sz').value=SET.zoom;$('sl').oninput=e=>{SET.light=+e.target.value;fit();save()};$('sz').oninput=e=>{SET.zoom=+e.target.value;fit();save()};
-  b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{x.textContent='...';rb=x})}
- else skin('')}
-addEventListener('keydown',e=>{if(rb){e.preventDefault();e.stopImmediatePropagation();const nk=e.key.toLowerCase();if([' ','q','e','r','c','t','m','enter','escape','tab'].includes(nk)||/^[1-9]$/.test(nk)||Object.keys(SET.bind).some(d=>d!==rb.dataset.k&&SET.bind[d]===nk)){rb.textContent='IN USE';return}SET.bind[rb.dataset.k]=nk;rb.textContent=e.key.toUpperCase();rb=null;save()}},true);
-function skin(msg){const b=$('sb'),cats=[['shirt','SHIRT'],['backpack','BACKPACK'],['pants','PANTS'],['hair','HAIR'],['skin',PIXLANG.lang==='vi'?'DA':'SKIN']];if(OWN.wings)cats.push(['wing','WINGS COLOUR']);
- b.innerHTML='<div style="display:flex;gap:8px"><div style="flex:1;text-align:left">'+cats.map(c=>'<div>'+c[1]+'<br>'+PAL.map(p=>'<span class="sw'+(SK[c[0]]===p?' on':'')+'" data-k="'+c[0]+'" data-c="'+p+'" style="background:'+p+'"></span>').join('')+'</div>').join('')+
- '</div><div><canvas id=pv width=26 height=28 style="width:104px;height:112px;background:#223;border:2px solid #000"></canvas><br>CODE<br><input id=ci size=10><br><button id=cg style="padding:2px 8px">REDEEM</button><div>'+msg+'</div></div></div>'+
- ['flame','bat','wings','horns'].filter(k=>OWN[k]).map(k=>'<label><input type=checkbox data-a="'+k+'"'+(SK[k]?' checked':'')+'> '+k+'</label> ').join('');
- const pg=$('pv').getContext('2d');pg.imageSmoothingEnabled=false;sprite(pg,6,8,0,0);
- b.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{SK[x.dataset.k]=x.dataset.c;save();skin('')});
- b.querySelectorAll('[data-a]').forEach(x=>x.onchange=()=>{SK[x.dataset.a]=x.checked?1:0;save();skin('')});
- $('cg').onclick=()=>{const c=CODES[$('ci').value.toUpperCase().replace(/[^A-Z]/g,'')];if(c){OWN[c]=1;SK[c]=1;save();skin('Redeemed!')}else skin('Wrong code.')}}
-$('dl').innerHTML=Object.keys(DIFF).map((k,i)=>'<div class="card" data-d="'+k+'" style="--c:'+DIFF[k].c+'"><b>'+(i+1)+'. '+DIFF[k].n+'</b><br>'+DIFF[k].d+'</div>').join('');
-ROOT.querySelectorAll('[data-d]').forEach(c=>c.onclick=()=>pick(c.dataset.d));
-function pick(k){diff=k;lives=DIFF[k].l;begin(null)}
-let from2=null;                                                           // mode and lives you bring from chapter 2
-$('go').onclick=()=>{if(from2){diff=from2[0];lives=from2[1];begin(null)}else show('dif')};
+const show=id=>{for(const k of['story','over','end'])$(k).classList.toggle('hid',k!==id)};
+let from2=null;                                                           // mode and lives, picked for chapter 3 or brought from chapter 2
+$('go').onclick=()=>{diff=from2[0];lives=from2[1];begin(null)};
 const wakeUp=()=>{GAME.on=3;document.getElementById('g2').classList.add('hid');ROOT.classList.remove('hid');fit()};
-GAME.three=(d,l)=>{from2=d?[d,l]:null;wakeUp();show('story')};
+GAME.three=(d,l)=>{from2=[d,l];wakeUp();show('story')};
+const start3=()=>PIXUI.start(3,{load:()=>GAME.load3(PIXSAVE.data('ch23')),modes:GAME.modes(DIFF),pick:k=>GAME.three(k,DIFF[k].l)});
 GAME.load3=c=>{const a=decode(c);if(!a)return false;wakeUp();begin(a);return true};
-addEventListener('keydown',e=>{if(scene==='menu'&&!$('dif').classList.contains('hid')&&e.key>='1'&&e.key<='4')pick(Object.keys(DIFF)[+e.key-1])});
 /* ---------- player sprite (same look + accessories as chapter 1) ---------- */
 function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);
  if(SK.wings){c.fillStyle=SK.wing;c.fillRect(-4,2-bob,4,6);c.fillRect(-6,0-bob,3,4);c.fillRect(-3,7,3,3)}
@@ -236,5 +212,5 @@ const song=()=>{if(scene==='menu')return['void_emperor',.6];if(scene==='dead')re
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();g.end();PIXMUSIC.play(...song());$('mu').classList.toggle('hid',!['play','paused','ask'].includes(scene));invBar.draw(['play','paused','ask','fish'].includes(scene));requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 GAME.get3=()=>scene==='dead'&&lives<=0?{data:'',status:'Chapter 3: game over',look:JSON.stringify({SKIN:SK,OWN,SET})}:['play','paused','ask'].includes(scene)&&hp>0?{data:saveCode(),status:'Chapter 3: '+(bossDead?'boss beaten':arena?'boss fight':'Under World')+(lives===Infinity?'':', '+lives+' lives')+', '+DIFF[diff].n.toLowerCase(),look:JSON.stringify({SKIN:SK,OWN,SET})}:null;
-PIXSAVE.start({id:'ch23',menu:()=>GAME.on===2&&GAME.menu2(),get:()=>GAME.on===3?GAME.get3():GAME.get2(),load:c=>GAME.load3(c)||GAME.load2(c),look:GAME.look});
+PIXSAVE.start({id:'ch23',menu:()=>GAME.on===2&&GAME.menu2(),get:()=>GAME.on===3?GAME.get3():GAME.get2(),begin:()=>location.hash==='#3'?start3():GAME.start2(),look:GAME.look});
 /*HOOK3*/})();

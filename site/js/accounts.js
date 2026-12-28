@@ -5,9 +5,9 @@
    A new name makes a new account, a known name logs in. The password itself is never saved, only a scrambled check of it.
    Chapter 4 had its own accounts before: those are found by name and joined to this one. */
 const PIXSAVE=(()=>{
-const SRV=window.PIXSERVER||'',SLOTS=['look','ch1','ch23','ch4'],PARTS={ch1:'Chapter 1',ch23:'Chapter 2 + 3',ch4:'Chapter 4'};
+const SRV=window.PIXSERVER||'',SLOTS=['look','ch1','ch23','ch4','ch5'],PARTS={ch1:'Chapter 1',ch23:'Chapter 2 + 3',ch4:'Chapter 4',ch5:'Chapter 5'};
 const HEAD='PIXEL SURVIVAL SAVE FILE',LINE='--- game data, please do not change the lines below ---',PRE='pixfile player ';
-let home=null,game=null,me=null,box=null,btn=null,busy=false,last='',lastAt=0,msg='',bad=false,ask=null,spot=null,css=null;
+let game=null,me=null,box=null,btn=null,busy=false,last='',lastAt=0,msg='',bad=false,ask=null,spot=null;
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const mix=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)};
@@ -17,7 +17,7 @@ const clean=n=>String(n||'').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'
 const fileOf=n=>'player '+n.toLowerCase()+'.txt';
 const time=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
 const toText=d=>[HEAD,'name: '+d.name,'pass: '+d.pass,'playing: '+(d.playing||'new player'),'saved: '+d.saved,LINE,...SLOTS.filter(k=>d[k]).map(k=>k+': '+d[k])].join('\r\n')+'\r\n';
-function toData(t){t=String(t).replace(/^\ufeff/,'');if(!t.startsWith(HEAD))return null;const d={};for(const l of t.split(/\r?\n/)){const m=/^(name|pass|playing|saved|look|ch1|ch23|ch4): (.*)$/.exec(l);if(m)d[m[1]]=m[2]}return d.name?d:null}
+function toData(t){t=String(t).replace(/^\ufeff/,'');if(!t.startsWith(HEAD))return null;const d={};for(const l of t.split(/\r?\n/)){const m=/^(name|pass|playing|saved|look|ch1|ch23|ch4|ch5): (.*)$/.exec(l);if(m)d[m[1]]=m[2]}return d.name?d:null}
 const read=n=>n?toData(LS.get('pixfile '+fileOf(n))||''):null;
 const write=d=>localStorage.setItem('pixfile '+fileOf(d.name),toText(d));
 const players=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PRE)){const d=toData(localStorage.getItem(k));if(d)a.push(d)}}}catch(e){}return a};
@@ -33,11 +33,11 @@ const owner=a=>players().find(d=>d.ch4&&(acc4(d)||{}).key===a.key)||null;
 const ok4=(a,p)=>a.px?okPass(a.px,p):H4(a.salt+p)===a.h;
 const find4=n=>{const u=n.trim().toLowerCase();const all=db4();return Object.hasOwn(all,u)?all[u]:null};
 const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+' coins',saved:time(),ch4:code4(a)});
-/* only this chapter's own line changes, the other chapters keep theirs */
-async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const key=g.data+'|'+(g.look||'');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
+/* only this chapter's own line changes, the other chapters keep theirs. Chapter 5 also changes the line of Chapter 4 (more: coins, friends and looks are the same account) */
+async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
  if(!now&&Date.now()-lastAt<15000)return;busy=true;
- try{const d=read(me.name)||me;mark(d,g);d[game.id]=g.data;if(g.look)d.look=g.look;d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
-const badge=()=>{if(!btn)return;const m=game&&game.menu();if(home)home.style.display=m&&(parent!==self||window.PIXONE)?'block':'none';btn.style.display=m||bad?'block':'none';PIXLANG.show(!!m);btn.toggleAttribute('data-raw',!!me&&!bad);btn.textContent=bad?'NOT SAVED!':me?me.name.toUpperCase():'LOG IN / REGISTER'};
+ try{const d=read(me.name)||me;mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
+const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.show(!!(game&&game.menu()))};
 /* ===== THE ACCOUNT SERVER =====
    'pixsync player NAME.txt' remembers for one account: uid and t (the log in), and for each part of the save
    r: its number on the server, d: changed here and not sent yet, s: what it says, a: when, p: a check of what was sent last. */
@@ -51,12 +51,12 @@ const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(
 async function keyOf(p,salt){const t=new TextEncoder(),k=await crypto.subtle.importKey('raw',t.encode(p.normalize('NFC')),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:t.encode(salt),iterations:300000},k,256))}
 /* what goes to the server. Chapter 4 keeps a password check inside its save: that stays here */
 const send=(slot,v)=>{if(!v||slot!=='ch4')return v||'';try{const o=JSON.parse(v),a=read4(o.acc);a.h=a.salt=a.px='';return JSON.stringify({slot:o.slot,acc:JSON.parse(code4(a)).acc})}catch(e){return''}};
-/* to see if something really changed: Chapter 4 also stamps the time in its save */
-const core=(slot,v)=>{if(!v||slot!=='ch4')return v||'';try{const o=JSON.parse(v),a=read4(o.acc);a.h=a.salt=a.px=a.at=0;return o.slot+JSON.stringify(Object.keys(a).sort().filter(k=>a[k]!==null).map(k=>[k,a[k]]),(k,v)=>v===null?undefined:v)}catch(e){return v}};
-const partOf=t=>/^Chapter 1/.test(t)?'ch1':/^Chapter [23]/.test(t)?'ch23':/^Chapter 4/.test(t)?'ch4':'';
+/* to see if something really changed: Chapters 4 and 5 also stamp the time in their save */
+const core=(slot,v)=>{if(v&&slot==='ch5')try{const o=JSON.parse(v);return JSON.stringify([o.slot,o.s,o.a])}catch(e){return v}if(!v||slot!=='ch4')return v||'';try{const o=JSON.parse(v),a=read4(o.acc);a.h=a.salt=a.px=a.at=0;return o.slot+JSON.stringify(Object.keys(a).sort().filter(k=>a[k]!==null).map(k=>[k,a[k]]),(k,v)=>v===null?undefined:v)}catch(e){return v}};
+const partOf=t=>/^Chapter 1/.test(t)?'ch1':/^Chapter [23]/.test(t)?'ch23':/^Chapter 4/.test(t)?'ch4':/^Chapter 5/.test(t)?'ch5':'';
 /* before a save is written: remember what is new, so that it is sent */
-function mark(d,g){const m=SRV&&meta(d.name);if(!m)return;const id=game.id;if(core(id,g.data)!==core(id,d[id])){m.d[id]=1;m.s[id]=g.status;m.a[id]=Date.now()}if(g.look&&g.look!==d.look)m.d.look=1;setMeta(d.name,m)}
-const playingNow=slot=>!!game&&game.id===slot&&!loading&&!game.menu();
+function mark(d,g){const m=SRV&&meta(d.name);if(!m)return;const id=game.id;if(core(id,g.data)!==core(id,d[id])){m.d[id]=1;m.s[id]=g.status;m.a[id]=Date.now()}for(const k in g.more||{})if(core(k,g.more[k])!==core(k,d[k])){m.d[k]=1;m.a[k]=Date.now()}if(g.look&&g.look!==d.look)m.d.look=1;setMeta(d.name,m)}
+const holds=slot=>!!game&&(game.id===slot||(game.also||[]).includes(slot)),playingNow=slot=>holds(slot)&&!loading&&!game.menu();
 const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other);for(const k in a.OWN)if(a.OWN[k]&&!b.OWN[k])b.OWN[k]=a.OWN[k];return JSON.stringify(b)}catch(e){return other}}; // skins bought on either device stay
 function take(d,m,slot,s){d[slot]=s.data;m.r[slot]=s.rev;m.s[slot]=s.status;m.a[slot]=s.at;delete m.d[slot];if(slot==='ch4')LS.set('pixch4new '+(acc4(d)||{}).key,'1');const top=Object.keys(PARTS).filter(k=>d[k]&&m.a[k]).sort((x,y)=>m.a[y]-m.a[x])[0];if(top&&m.s[top]){d.playing=m.s[top];d.saved=time(new Date(m.a[top]))}}
 function sync(){if(!SRV||!me||leaving)return Promise.resolve();if(syncing){again=true;return syncing}
@@ -72,17 +72,17 @@ async function trade(){const n=me.name;let m=meta(n);if(!m||!m.t){net='out';retu
   if(core(k,s.data)===core(k,d[k])){m.r[k]=s.rev;m.s[k]=s.status;m.a[k]=s.at;delete m.d[k]}
   else if(m.d[k]&&m.p[k]===mix(s.data)){m.r[k]=s.rev;delete m.p[k];again=true}
   else if(k==='look'){const both=mixLook(d.look||'',s.data),more=both!==s.data;take(d,m,k,s);d.look=both;if(more){m.d.look=1;again=true}look=true}
-  else if(!d[k]&&!m.r[k]&&!playingNow(k)||!m.d[k]&&!playingNow(k)){take(d,m,k,s);if(game&&game.id===k)mine=true}
+  else if(!d[k]&&!m.r[k]&&!playingNow(k)||!m.d[k]&&!playingNow(k)){take(d,m,k,s);if(holds(k))mine=true}
   else clash[k]=s}
  if(r.name!==n&&!(fileOf(r.name)!==fileOf(n)&&read(r.name))){d.name=r.name;if(fileOf(r.name)!==fileOf(n)){localStorage.removeItem('pixfile '+fileOf(n));localStorage.removeItem('pixsync '+fileOf(n))}LS.set('pixon',r.name);LS.set('pixlast',r.name)}
  write(d);setMeta(d.name,m);me=d;net='ok';if(loading)return;
  if(look&&game&&game.look)try{game.look(JSON.parse(d.look))}catch(e){}
- if(mine){last='';if(game.login)game.login(d);else if(!box&&!ask&&d[game.id])open()}
- badge();if(!askClash()&&!waiting&&(box||spot)&&!ask)draw()}
+ if(mine){last='';if(game.login)game.login(d);else if(game.begin)game.begin()}
+ badge();dress();if(!askClash()&&!waiting&&(box||spot)&&!ask)draw()}
 /* the same chapter was played on two devices: the player picks */
 function askClash(){const k=Object.keys(clash)[0];if(!k||!me)return false;if(ask&&ask.pick===k)return true;const s=clash[k],m=meta(me.name)||newMeta({});
  const pick=other=>{const d=read(me.name)||me,m=meta(me.name);delete clash[k];ask=null;
-  if(other){take(d,m,k,s);write(d);setMeta(d.name,m);me=d;if(game&&game.id===k){leaving=true;location.reload();return}}
+  if(other){take(d,m,k,s);write(d);setMeta(d.name,m);me=d;if(holds(k)){leaving=true;location.reload();return}}
   else{m.r[k]=s.rev;m.d[k]=1;setMeta(d.name,m)}
   if(!askClash()){if(game)close();else draw()}sync()};
  const next={pick:k,here:[m.s[k]||(partOf(me.playing||'')===k?me.playing:PARTS[k]),m.a[k]],there:[s.status||PARTS[k],s.at],use:pick};if(!box&&!spot)open();ask=next;draw();return true}
@@ -91,7 +91,7 @@ async function join(d,pw){const salt=newSalt(),s=await call('register',{name:d.n
 const fresh=(d,m)=>{for(const k of SLOTS)if(d[k]){m.d[k]=1;m.r[k]=0;if(partOf(d.playing||'')===k){m.s[k]=d.playing;m.a[k]=Date.parse(String(d.saved).replace(' ','T'))||Date.now()}}};
 const trouble=e=>say(e.code==='slow'?'Too many tries. Wait 15 minutes and try again.':e.code==='net'?'No connection to the server. Try again in a moment.':'It did not work: '+(e.code||e.message));
 async function goNet(d,m,pw,mode){if(mode==='new'&&!meta(d.name)){say('One moment...');try{await join(d,pw)}catch(e){return e.code==='taken'?taken(d,pw):trouble(e)}}write(d);msg=m;return enterDone(d)}
-async function enterDone(d){for(const k in clash)delete clash[k];const m=msg;me=d;loading=true;try{await sync()}finally{loading=false}const now=me&&read(me.name)||d;use(now);msg=m;done();askClash()}
+async function enterDone(d){for(const k in clash)delete clash[k];const m=msg;me=d;loading=true;try{await sync()}finally{loading=false}const now=me&&read(me.name)||d;use(now);dress();msg=m;done();if(!askClash()&&spot&&joined)joined()}
 function taken(d,pw){const old=d.name;ask={title:'CHOOSE A USERNAME',text:'Another player already has this username. Choose a new one for your save.',name:true,go:'OK',yes:async v=>{const n=clean(v);if(n.length<2)return say('Use 2 to 20 letters or numbers.');if(read(n)&&fileOf(n)!==fileOf(old))return say('That username is taken.');
   const x=Object.assign({},d,{name:n});say('One moment...');try{await join(x,pw)}catch(e){return e.code==='taken'?say('That username is taken.'):trouble(e)}if(!meta(old))localStorage.removeItem('pixfile '+fileOf(old));write(x);msg='Your new account is ready!';return enterDone(x)},no:()=>{ask=null;draw()}};draw()}
 async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;try{r=await call('name',{name:n})}catch(e){return e.code==='net'?enterHere(raw,p,'off'):trouble(e)}
@@ -103,6 +103,17 @@ async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;t
  const go=()=>{setMeta(x.name,m);write(x);msg='';return enterDone(x)},add=()=>{x.ch4=code4(a);m.d.ch4=1;m.r.ch4=0;m.s.ch4=from4(a,n,'').playing;m.a.ch4=a.at||Date.now()};
  if(a&&!x.ch4&&!m.r.ch4){if(ok4(a,p))add();else{ask={text:'There is also an old Chapter 4 account with this name. It has a different password. Type that password to join them.',yes:v=>{if(!ok4(a,v))return say('Wrong password.');add();return go()},no:go};return draw()}}
  return go()}
+/* skin and settings, which PIXUI changes: they are in 'di_save' for this browser and in the account */
+let lookT=0,joined=null;
+function look(t){LS.set('di_save',t);if(!me)return;const d=read(me.name)||me;if(d.look===t)return;const m=SRV&&meta(d.name);if(m){m.d.look=1;setMeta(d.name,m)}d.look=t;try{write(d)}catch(e){return}me=d;clearTimeout(lookT);lookT=setTimeout(sync,1200)}
+/* on the Home screen: the browser takes the look of the player who is logged in */
+function dress(){if(game||!me)return;const d=read(me.name)||me,t=LS.get('di_save');if(d.look)LS.set('di_save',d.look);else if(t)look(t)}
+/* is there a game to continue in chapter n? here: yes, any: the shared save of Chapters 2 and 3 is in use ('here' or the number of the other one) */
+function saved(n){const d=me&&(read(me.name)||me),no={here:false,any:'',status:''};if(!d)return no;const slot={1:'ch1',2:'ch23',3:'ch23',4:'ch4',5:'ch5'}[n],v=d[slot],m=meta(d.name),s=m&&m.s[slot]||(partOf(d.playing||'')===slot?d.playing:'');if(!v)return no;
+ if(slot==='ch23'){const at=v.startsWith('PS3-')?3:2;return{here:at===n,any:at===n?'here':String(at),status:s}}
+ if(n===4){const a=acc4(d);return{here:!!(a&&Array.isArray(a.slots)&&a.slots.some(Boolean)),any:'',status:s}}
+ if(n===5)try{return{here:JSON.parse(v).s.some(Boolean),any:'',status:s}}catch(e){return no}
+ return{here:true,any:'here',status:s}}
 /* a line in the account box that tells how the sync goes */
 const NET={ok:'Synced. Log in with the same username on any device to play on.',wait:'Syncing...',off:'No connection to the server. The game saves here and syncs later.',out:'This device does not sync now. Log out and log in again.',big:'This save is too big to sync. It stays on this device.'};
 const shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=NET[net]||NET.wait};
@@ -116,7 +127,7 @@ async function out(){await store(true);if(SRV&&me){const n=me.name;await Promise
 const free=n=>{let i=2;while(read(n.slice(0,17)+' '+i)||find4(n.slice(0,17)+' '+i))i++;return n.slice(0,17)+' '+i};
 function enterHere(raw,p,mode=''){const n=clean(raw);if(!n)return say('Type your name.');if(!p)return say('Type your password.');
  let d=read(n)||read(clean(raw.replace(/\./g,''))),a=find4(raw),o=a&&owner(a);if(!d&&o)d=o;
- const go=(d,m='',pw=p)=>{if(String(d.pass).startsWith('c4.')||!d.pass){d.pass=mkPass(pw)}if(mode)return goNet(d,m,pw,mode);write(d);msg=m;use(d);done()};
+ const go=(d,m='',pw=p)=>{if(String(d.pass).startsWith('c4.')||!d.pass){d.pass=mkPass(pw)}if(mode)return goNet(d,m,pw,mode);write(d);msg=m;use(d);dress();done();if(spot&&joined)joined()};
  if(d){const link=a&&!o&&!d.ch4;
   if(!d.pass||okPass(d.pass,p)){if(!link)return go(d);if(ok4(a,p)){d.ch4=code4(a);return go(d)}
    ask={text:'There is also an old Chapter 4 account with this name. It has a different password. Type that password to join them.',yes:q=>{if(!ok4(a,q))return say('Wrong password.');d.ch4=code4(a);return go(d)},no:()=>go(d)};return draw()}
@@ -145,41 +156,31 @@ const B=(t,f,c='')=>el('button',{textContent:t,className:c,type:'button',onclick
 const field=(label,p)=>el('label',{},label,el('input',Object.assign({spellcheck:false,autocapitalize:'none'},p)));
 const small=t=>el('p',{className:'s',textContent:t});
 const close=()=>{if(box)box.remove();box=null;msg='';ask=null};
-/* after a log in: Chapter 4 shows its menu at once, the others ask to continue */
-const done=()=>{if(box&&game&&!me[game.id]&&!msg||box&&game&&game.id==='ch4')close();else draw()};
+/* after a log in inside a chapter, the window closes */
+const done=()=>{if(box)close();else draw()};
 function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren();w.dataset.view=ask?'ask':me?'in':'out'; // css/menu.css puts 'in' and 'out' in one row on a wide screen
  if(ask&&ask.pick){const a=ask,part=(t,[what,at],f,b)=>[el('p',{className:'s',textContent:t}),el('p',{textContent:what}),...(at?[small(time(new Date(at)))]:[]),B(b,f,'go')];w.append(el('h3',{textContent:'WHICH SAVE DO YOU WANT?'}),el('p',{textContent:'You played this chapter on two devices. Choose the one to keep. The other one is deleted.'}),...part('This device',a.here,()=>a.use(false),'KEEP THIS DEVICE'),...part('Other device',a.there,()=>a.use(true),'USE THE OTHER DEVICE'));msg=''}
  else if(ask&&ask.name){const a=ask,go=()=>a.yes(q('.pn').value);w.append(el('h3',{textContent:a.title}),el('p',{textContent:a.text}),field('Username',{className:'pn',maxLength:20,autocomplete:'off'}),B(a.go,go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(ask){const a=ask,go=()=>a.yes(q('.pp').value);w.append(el('h3',{textContent:'JOIN YOUR ACCOUNTS'}),el('p',{textContent:a.text}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'off'}),B('JOIN',go,'go'),B('NOT NOW',()=>a.no()));msg=''}
- else if(me){const has=game&&me[game.id];w.append(el('h3',{textContent:'HELLO '+me.name.toUpperCase()}),el('p',{textContent:'Last time: '+(me.playing||'new player')}));
-  if(has)w.append(B('CONTINUE',()=>{const d=me[game.id];close();if(game.load(d)===false){open();say('This save can not be opened.')}badge()},'go'));
-  if(box){w.append(B(has?'BACK TO THE MENU':'PLAY',close,has?'':'go'));if(has&&game.id!=='ch4')w.append(small('If you start a new game, it takes the place of your old one.'))}
-  else w.append(small('You are logged in to all chapters. The game saves by itself.'));
+ else if(me){w.append(el('h3',{textContent:'HELLO '+me.name.toUpperCase()}),el('p',{textContent:'Last time: '+(me.playing||'new player')}));
+  if(box)w.append(B('CLOSE',close,'go'));else w.append(small('You are logged in to all chapters. The game saves by itself.'));
   w.append(B('LOG OUT',out),SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account stays in this browser on this device.'))}
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
    field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
    B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));
-  if(box&&!(game&&game.id==='ch4'))w.append(B('PLAY WITHOUT ACCOUNT',close));
-  if(box&&game&&game.id==='ch4')w.append(B('CLOSE',close));
+  if(box)w.append(B('CLOSE',close));
   if(SRV)w.append(small('Make up a new password, not one you use somewhere else, and remember it. A lost password can not be brought back.'));
   else w.append(small('Make up a new password, not one you use somewhere else. Your account stays in this browser on this device.'))}
  w.append(el('p',{className:'pm',textContent:msg,role:'status'}))}
 function keys(b){for(const t of['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchmove','mousedown','click'])b.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Enter'&&e.target.tagName==='INPUT'){const g=b.querySelector('.go');if(g)g.click()}})}
-function style(){if(css)return;css=el('style');css.textContent=`#pixbtn{position:fixed;right:8px;top:8px;z-index:9990;font:18px/1 VT323,monospace;padding:8px 10px;background:#f2d24a;color:#14100a;border:3px solid #000;cursor:pointer;display:none}
-#pixhome{position:fixed;left:8px;top:8px;z-index:9990;font:18px/1 VT323,monospace;padding:8px 10px;background:#2b4566;color:#fff;border:3px solid #000;cursor:pointer;display:none}
-#pixsave{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:flex;overflow:auto;touch-action:auto}#pixsave .pw{margin:auto;width:min(380px,94vw);border:4px solid #f2d24a}
-.pw{box-sizing:border-box;padding:14px 16px;background:#14243a;display:flex;flex-direction:column;gap:8px;font:20px/1.15 VT323,monospace;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
-.pw h3{margin:0;font:15px/1.4 var(--pf),monospace;color:#f2d24a;overflow-wrap:anywhere}.pw p{margin:0;color:#fff}.pw p.s{font-size:18px;color:#a9c4de}.pw p.pm{color:#ffd98a;min-height:23px}
-.pw button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:9px 10px;font:20px/1.1 VT323,monospace;text-align:center;background:#2b4566;color:#fff;border:3px solid #000}.pw button.go{background:#f2d24a;color:#14100a}.pw button:hover,.pw button:focus-visible{outline:3px solid #fff}
-.pw label{margin:0;display:flex;align-items:center;gap:8px;text-align:left;color:#fff}.pw input{all:unset;box-sizing:border-box;flex:1;min-width:0;width:200px;margin-left:auto;max-width:230px;min-height:44px;padding:6px 8px;background:#fff;color:#111;border:3px solid #000;font:20px/1 VT323,monospace;text-align:left;user-select:text;-webkit-user-select:text}.pw input:focus-visible{outline:3px solid #f2d24a}`;document.head.append(css)}
 function open(name){const m=msg;close();msg=m;box=el('div',{id:'pixsave'},el('div',{className:'pw'}));keys(box);document.body.append(box);draw();if(name&&q('.pn'))q('.pn').value=name}
 /* the menu page */
-function mount(place){style();spot=place;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg='';ask=null;if(d){me=d;LS.set('pixon',d.name)}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon')look()});return look}
+function mount(place,f){spot=place;joined=f;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg='';ask=null;if(d){me=d;LS.set('pixon',d.name);dress()}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon')look()});return look}
 /* a chapter */
-function start(g){game=g;style();btn=el('button',{id:'pixbtn',type:'button'});home=el('button',{id:'pixhome',type:'button',textContent:'ALL CHAPTERS'});
- for(const b of[btn,home])for(const t of['pointerdown','mousedown','touchstart'])b.addEventListener(t,e=>e.stopPropagation());
- btn.onclick=e=>{e.stopPropagation();btn.blur();if(bad)store(true);open()};home.onclick=async e=>{e.stopPropagation();await store(true);parent.postMessage('pix-home','*')};document.body.append(btn,home);
+function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:'NOT SAVED!'});
+ for(const t of['pointerdown','mousedown','touchstart'])btn.addEventListener(t,e=>e.stopPropagation());
+ btn.onclick=e=>{e.stopPropagation();btn.blur();store(true)};document.body.append(btn);
  Promise.resolve(g.ready).then(async()=>{let d=found();if(SRV)care();if(d&&SRV&&(meta(d.name)||{}).t){me=d;loading=true;box=el('div',{id:'pixsave'},el('div',{className:'pw'},el('h3',{textContent:'LOADING YOUR SAVE'})));keys(box);document.body.append(box);await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);loading=false;close();d=me&&read(me.name)||d}
-  if(d){use(d);if(d[g.id]&&g.id!=='ch4'&&g.menu())open();askClash()}else badge()});
+  if(d)use(d);else badge();if(g.begin&&g.menu())g.begin();if(d)askClash()});
  setInterval(()=>{badge();store(false)},500);const now=()=>store(true);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()});window.addEventListener('pagehide',now)}
-return{start,mount,open,out,check,rename,repass,now:()=>store(true),online:!!SRV,get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{start,mount,open,out,look,saved,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();

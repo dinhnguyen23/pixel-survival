@@ -38,16 +38,13 @@
   const DIFF_ORDER = ['easy','normal','hardcore','tester'];
   let difficulty = 'easy';
   let livesLeft = Infinity;
-  let diffOpen = false, diffSel = 0;
   let gameoverAt = 0, lastMerchantTalk = -1e9;
 
   /* ================= MENU / SETTINGS / SKIN ================= */
   const SKIN = { shirt:'#2f6fb0', backpack:'#255a92', pants:'#5c3a22', hair:'#4a3018', skin:'#f2c396', wing:'#ffffff', flame:false, bat:false, wings:false, horns:false };
   const OWN = { flame:false, bat:false, wings:false, horns:false };
   const SET = { light:1, zoom:1, music:0.6, bind:{ up:'w', left:'a', right:'d', down:'s' } };
-  const PALETTE = ['#e63946','#f4a261','#f2d24a','#2ea043','#2f6fb0','#6a2fa8','#e87fb0','#ffffff','#9aa0a6','#222222','#5c3a22','#4a3018','#ffe0c2','#f2c396','#d9a066','#a8703f','#6b4226','#3b2412'];
-  const CODES = { BIGUPDATE:['flame','Big Update shirt'], CLUBWORKSHADE:['bat','Club Workshade bat'], WINGS:['wings','Wings'], VENORI:['horns','Dominus Venori horns'] };
-  let menuSubOpen = false, rebinding = null;
+  let paused = false;
   function persist(){ try{ localStorage.setItem('di_save', JSON.stringify({SKIN, OWN, SET})); }catch(e){} }
   function restore(){
     try{
@@ -61,77 +58,13 @@
     PIXMUSIC.set(SET.music, audio.muted);
     canvas.style.transform = 'scale('+SET.zoom+')';
   }
-  window.addEventListener('keydown', (e)=>{
-    if(!rebinding) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    const nk = e.key.toLowerCase();
-    if([' ','e','q','h','c','m','enter','escape','tab'].includes(nk) || /^[1-9]$/.test(nk) || Object.keys(SET.bind).some(d=>d!==rebinding.dir && SET.bind[d]===nk)){ rebinding.btn.textContent = 'IN USE'; return; }
-    SET.bind[rebinding.dir] = nk;
-    rebinding.btn.textContent = e.key.toUpperCase(); rebinding = null; persist();
-  }, true);
-
-  const subBody = () => document.getElementById('subBody');
-  function openSub(kind){
-    menuSubOpen = true;
-    document.getElementById('titleOverlay').classList.add('hidden');
-    document.getElementById('subOverlay').classList.remove('hidden');
-    const titles = { setting:'SETTING', how:'HOW TO PLAY', credits:'CREDITS', skin:'SKIN' };
-    document.getElementById('subTitle').textContent = titles[kind];
-    if(kind==='setting') buildSettings();
-    else if(kind==='how') subBody().innerHTML = "<p>Chop trees for wood, make a pickaxe, break stone, get rock, make armor, buy a boat from gems you get from the tower, or get the quest from the hermit and talk to the merchant, fight him and the hermit, and do what he says after it.</p><p>I'm not gonna say all =)<br>You can get 2 endings from this!</p>";
-    else if(kind==='credits') subBody().innerHTML = [['Storyline','Đình Nguyên'],['Bosses','Đình Nguyên, Anh Kiệt'],['Fishing idea','Tuấn Ngọc, Hoàng Anh'],['Menu','Đình Nguyên'],['Tester','Đình Nguyên, Hoàng Anh'],['First-winner','Hoàng Anh <img src="data:image/png;base64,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" alt="verified" style="height:14px;vertical-align:middle;margin-left:3px;">'],['Characters','Đình Nguyên, Anh Kiệt']].map(r=>'<div class="srow2"><span>'+r[0].toUpperCase()+':</span><span style="font:18px/1 VT323,monospace">'+r[1]+'</span></div>').join('');
-    else buildSkin();
+  /* the same pause screen as in the other chapters (js/shared.js) */
+  function pauseGame(){
+    if(paused || cutscene || stormActive || anyOverlayOpen()) return;
+    paused = true; for(const k in keys) keys[k] = false; stickVec = {x:0,y:0}; PIXSAVE.now();
+    PIXUI.pause(1, { SET, resume:()=>{ paused = false; actionPressed = false; }, changed:()=>{ applySettings(); persist(); } });
   }
-  function closeSub(){
-    rebinding = null; menuSubOpen = false;
-    document.getElementById('subOverlay').classList.add('hidden');
-    document.getElementById('titleOverlay').classList.remove('hidden');
-  }
-  function buildSettings(){
-    const b = subBody();
-    b.innerHTML = '<div class="srow2"><span>LIGHT</span><input type="range" id="setLight" min="0.5" max="1.5" step="0.05"></div>' +
-      '<div class="srow2"><span>ZOOM IN</span><input type="range" id="setZoom" min="0.8" max="1.6" step="0.05"></div>' +
-      '<div class="srow2"><span>MUSIC</span><input type="range" id="setMusic" min="0" max="1" step="0.05"></div>' +
-      '<div class="mstat" style="font:16px/1.2 VT323,monospace;color:#9fd0ff"></div>' +
-      '<div>MOVING KEYS (tap one, then press a key)</div>' +
-      [['up','Forward'],['left','Left'],['right','Right'],['down','Back']].map(r=>'<div class="srow2"><span>- '+r[1]+'</span><button class="btnPixel" data-bind="'+r[0]+'" style="font-size:9px;min-width:70px;">'+SET.bind[r[0]].toUpperCase()+'</button></div>').join('');
-    const L = b.querySelector('#setLight'), Z = b.querySelector('#setZoom');
-    L.value = SET.light; Z.value = SET.zoom;
-    const M = b.querySelector('#setMusic'); M.value = SET.music; M.oninput = ()=>{ SET.music = +M.value; applySettings(); persist(); };
-    L.oninput = ()=>{ SET.light = +L.value; applySettings(); persist(); };
-    Z.oninput = ()=>{ SET.zoom = +Z.value; applySettings(); persist(); };
-    b.querySelectorAll('[data-bind]').forEach(btn=> btn.onclick = ()=>{ btn.textContent = '...'; rebinding = { dir:btn.dataset.bind, btn }; });
-  }
-  function buildSkin(msg){
-    const b = subBody();
-    const cats = [['shirt','SHIRT'],['backpack','BACKPACK'],['pants','PANTS'],['hair','HAIR'],['skin',PIXLANG.lang==='vi'?'DA':'SKIN']];
-    if(OWN.wings) cats.push(['wing','WINGS COLOUR']);
-    let h = '<div style="display:flex;gap:10px;align-items:flex-start;"><div style="flex:1;">';
-    cats.forEach(c=>{ h += '<div class="skinCat"><b>'+c[1]+'</b>' + PALETTE.map(col=>'<span class="sw'+(SKIN[c[0]]===col?' on':'')+'" data-k="'+c[0]+'" data-c="'+col+'" style="background:'+col+'"></span>').join('') + '</div>'; });
-    h += '</div><div><canvas id="skinPrev" width="26" height="28" style="width:130px;height:140px;image-rendering:pixelated;background:rgba(255,255,255,0.08);border:3px solid #000;"></canvas>' +
-      '<div style="margin-top:8px;">CODE</div><input id="codeIn" placeholder="....." style="width:130px;font:inherit;font-size:9px;padding:4px;"><button class="btnPixel" id="codeGo" style="font-size:8px;margin-top:4px;">REDEEM</button>' +
-      '<div id="codeMsg" style="min-height:24px;">'+(msg||'')+'</div></div></div>';
-    const acc = [['flame','Big Update shirt'],['bat','Club Workshade bat'],['wings','Wings'],['horns','Dominus Venori horns']].filter(a=>OWN[a[0]]);
-    if(acc.length) h += '<div><b>ACCESSORIES</b>' + acc.map(a=>'<label style="margin-right:10px;"><input type="checkbox" data-acc="'+a[0]+'"'+(SKIN[a[0]]?' checked':'')+'> '+a[1]+'</label>').join('') + '</div>';
-    b.innerHTML = h;
-    const g = b.querySelector('#skinPrev').getContext('2d'); g.imageSmoothingEnabled = false;
-    drawPlayerOn(g, 6, 8, 0, false, false, false);
-    b.querySelectorAll('.sw').forEach(el=> el.onclick = ()=>{ SKIN[el.dataset.k] = el.dataset.c; persist(); buildSkin(); });
-    b.querySelectorAll('[data-acc]').forEach(el=> el.onchange = ()=>{ SKIN[el.dataset.acc] = el.checked; persist(); buildSkin(); });
-    b.querySelector('#codeGo').onclick = ()=>{
-      const code = b.querySelector('#codeIn').value.toUpperCase().replace(/[^A-Z]/g,'');
-      if(CODES[code]){ OWN[CODES[code][0]] = true; SKIN[CODES[code][0]] = true; persist(); buildSkin('Redeemed: '+CODES[code][1]+'!'); }
-      else buildSkin('Wrong code.');
-    };
-  }
-  (function(){
-    document.querySelectorAll('#menuBtns [data-menu]').forEach(btn=> btn.addEventListener('pointerdown', (e)=>{
-      e.stopPropagation();
-      if(scene!=='title') return;
-      if(btn.dataset.menu==='play') openDifficulty(); else openSub(btn.dataset.menu);
-    }));
-    document.getElementById('subBack').addEventListener('pointerdown', (e)=>{ e.stopPropagation(); closeSub(); });
-  })();
+  document.getElementById('pauseBtn').addEventListener('pointerdown', (e)=>{ e.stopPropagation(); e.preventDefault(); pauseGame(); });
 
   /* ================= FISHING / BLACKSMITH / SKILL ================= */
   const FISH = {
@@ -2012,7 +1945,7 @@
   let actionPressed = false;
 
   function anyOverlayOpen(){
-    return scene==='title' || scene==='gameover' || craftOpen || victoryOpen || shopOpen ||
+    return paused || scene==='title' || scene==='gameover' || craftOpen || victoryOpen || shopOpen ||
            stormOverlayOpen || questOpen || merchantVictoryOpen || hermitVictoryOpen || dialogueOpen || fishOpen || smithOpen || vaultOpen;
   }
 
@@ -2025,8 +1958,8 @@
     if(dialogueOpen){ if(!e.repeat && (e.key===' '||e.key==='Enter'||e.key==='e'||e.key==='E')) advanceDialogue(); return; }
     if((e.key==='q'||e.key==='Q') && !e.repeat) useSkill();
     if((e.key==='h'||e.key==='H') && !e.repeat) drinkPotion();
-    if(scene==='title'){ titleKey(e); }
-    else if(scene==='gameover'){ if(!e.repeat) respawn(); }
+    if(e.key==='Escape' && !e.repeat) pauseGame();
+    if(scene==='gameover'){ if(!e.repeat) respawn(); }
   }, {passive:false});
   window.addEventListener('keyup', (e)=>{ keys[e.key.toLowerCase()] = false; });
 
@@ -2078,8 +2011,7 @@
     e.preventDefault();
     if(dialogueOpen){ advanceDialogue(); return; }
     actionPressed = true;
-    if(scene==='title'){ if(menuSubOpen) return; if(!diffOpen) openDifficulty(); else startGame(DIFF_ORDER[diffSel]); }
-    else if(scene==='gameover') respawn();
+    if(scene==='gameover') respawn();
   });
 
   document.getElementById('craftBtn').addEventListener('pointerdown', (e)=>{
@@ -2721,42 +2653,6 @@
   }
 
   /* ================= GAME FLOW ================= */
-  /* ---- difficulty select screen ---- */
-  function buildDifficultyCards(){
-    const list = document.getElementById('diffList');
-    list.innerHTML = '';
-    DIFF_ORDER.forEach((key, i)=>{
-      const d = DIFFICULTIES[key];
-      const card = document.createElement('div');
-      card.className = 'diffCard';
-      card.style.setProperty('--c', d.color);
-      card.innerHTML = '<div class="dName">'+(i+1)+'. '+d.name+'</div><div class="dDesc">'+d.desc+'</div>';
-      card.addEventListener('pointerdown', (e)=>{ e.stopPropagation(); if(scene==='title' && diffOpen) startGame(key); });
-      list.appendChild(card);
-    });
-    highlightDifficulty();
-  }
-  function highlightDifficulty(){
-    [...document.getElementById('diffList').children].forEach((c,i)=> c.classList.toggle('selected', i===diffSel));
-  }
-  function openDifficulty(){
-    initAudio();
-    diffOpen = true;
-    document.getElementById('titleOverlay').classList.add('hidden');
-    document.getElementById('difficultyOverlay').classList.remove('hidden');
-    highlightDifficulty();
-  }
-  function titleKey(e){
-    if(menuSubOpen) return;
-    if(!diffOpen){ if(!e.repeat && (e.key==='Enter'||e.key===' ')) openDifficulty(); return; }
-    if(e.repeat) return;
-    const k = e.key;
-    if(k>='1' && k<='4'){ startGame(DIFF_ORDER[+k-1]); return; }
-    if(k==='ArrowUp'||k==='ArrowLeft'||k==='w'||k==='W'||k==='a'||k==='A'){ diffSel = (diffSel+DIFF_ORDER.length-1)%DIFF_ORDER.length; highlightDifficulty(); }
-    else if(k==='ArrowDown'||k==='ArrowRight'||k==='s'||k==='S'||k==='d'||k==='D'){ diffSel = (diffSel+1)%DIFF_ORDER.length; highlightDifficulty(); }
-    else if(k==='Enter'||k===' '){ startGame(DIFF_ORDER[diffSel]); }
-  }
-
   function applyDifficulty(key){
     difficulty = DIFFICULTIES[key] ? key : 'easy';
     livesLeft = DIFFICULTIES[difficulty].lives;
@@ -2784,9 +2680,6 @@
   function startGame(key){
     applyDifficulty(key || 'easy');
     initAudio();
-    diffOpen = false;
-    document.getElementById('titleOverlay').classList.add('hidden');
-    document.getElementById('difficultyOverlay').classList.add('hidden');
     enterOutside(true);
     placeSpecials();
     if(difficulty==='tester'){ refillTester(); grantAllGear(); }
@@ -2884,6 +2777,7 @@
   }
 
   function update(dt){
+    if(paused) return;
     if(dialogueOpen){ actionPressed = false; return; }   // while chatting you can't move - just click
     if(cutscene){ updateCutscene(dt); actionPressed = false; return; }
     if(stormActive){
@@ -3712,7 +3606,6 @@
   document.getElementById('muteBtn').addEventListener('pointerdown', (e)=>{ e.stopPropagation(); toggleMute(); });
 
   /* ================= INIT ================= */
-  buildDifficultyCards();
   restore();
   genIsland();
   computeWaterDist();
@@ -3752,6 +3645,8 @@
     updateActionIcon(); refreshHUD(); toast('Welcome back! You play on from here.');
     return true;
   }
-  PIXSAVE.start({ id:'ch1', menu:()=>scene==='title' && !diffOpen && !menuSubOpen, get:snapshot, load:loadSnapshot, look:d=>{ Object.assign(SKIN,d.SKIN); Object.assign(OWN,d.OWN); Object.assign(SET,d.SET); applySettings(); persist(); } });
+  PIXSAVE.start({ id:'ch1', menu:()=>scene==='title', get:snapshot,
+    begin:()=>PIXUI.start(1, { load:()=>loadSnapshot(PIXSAVE.data('ch1')), pick:startGame, modes:DIFF_ORDER.map(k=>({ k, n:DIFFICULTIES[k].name, c:DIFFICULTIES[k].color, d:DIFFICULTIES[k].desc })) }),
+    look:d=>{ Object.assign(SKIN,d.SKIN); Object.assign(OWN,d.OWN); Object.assign(SET,d.SET); applySettings(); persist(); } });
   requestAnimationFrame((n)=>{ last=n; requestAnimationFrame(frameLoop); });
 })();

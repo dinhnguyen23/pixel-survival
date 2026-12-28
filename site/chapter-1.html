@@ -12,6 +12,7 @@
 <link rel="preload" href="assets/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
 <link rel="stylesheet" href="css/chapter-1.css">
+<link rel="stylesheet" href="css/ui.css">
 </head>
 <body>
 <div id="stage">
@@ -29,6 +30,7 @@
         <div class="badge" id="potionBtn" style="pointer-events:auto;cursor:pointer;font-size:8px;"><span id="potionText"></span></div>
         <div class="badge" id="rodBadge" style="font-size:7px;display:none;"><span id="rodText"></span></div>
         <div class="badge" id="muteBtn" style="pointer-events:auto;cursor:pointer;">🔊</div>
+        <button class="badge" id="pauseBtn" type="button" aria-label="Pause" data-raw>II</button>
       </div>
     </div>
 
@@ -43,32 +45,8 @@
       </div>
     </div>
 
-    <button class="btnPixel hidden" id="endBtn" style="position:absolute;z-index:25;left:50%;bottom:24px;transform:translateX(-50%)" onclick="location.reload()">MENU</button>
+    <button class="btnPixel hidden" id="endBtn" style="position:absolute;z-index:25;left:50%;bottom:24px;transform:translateX(-50%)" onclick="PIXUI.home()">MENU</button>
     <div id="bar"></div>
-
-    <div id="titleOverlay" class="overlay">
-      <h1 style="font-size:12px;margin:0;">CHAPTER 1</h1>
-      <h1>DESERT ISLAND</h1>
-      <div id="menuBtns" style="display:flex;flex-direction:column;gap:8px;width:200px;">
-        <button class="btnPixel" data-menu="play">PLAY</button>
-        <button class="btnPixel" data-menu="setting">SETTING</button>
-        <button class="btnPixel" data-menu="how">HOW TO PLAY</button>
-        <button class="btnPixel" data-menu="credits">CREDITS</button>
-        <button class="btnPixel" data-menu="skin">SKIN</button>
-      </div>
-    </div>
-
-    <div id="subOverlay" class="overlay hidden" style="overflow-y:auto;justify-content:safe center;gap:8px;">
-      <h1 id="subTitle" style="font-size:14px;"></h1>
-      <div id="subBody" style="width:100%;max-width:420px;font-size:9px;line-height:1.9;"></div>
-      <button class="btnPixel" id="subBack">BACK</button>
-    </div>
-
-    <div id="difficultyOverlay" class="overlay hidden">
-      <h1>CHOOSE MODE</h1>
-      <div id="diffList"></div>
-      <p style="font-size:8px;">Tap a mode · or press 1-4 / arrows + Enter</p>
-    </div>
 
     <div id="gameoverOverlay" class="overlay hidden">
       <h1 style="color:var(--danger)" id="gameoverTitle">DEFEATED</h1>
@@ -96,7 +74,7 @@
 
     <div id="stormOverlay" class="overlay hidden" style="background:rgba(4,6,12,0.95);">
       <h1 style="color:#8fd0ff;">⛈ TO BE CONTINUED ⛈</h1>
-      <button class="btnPixel" onclick="location.reload()">MENU</button>
+      <button class="btnPixel" onclick="PIXUI.home()">MENU</button>
     </div>
 
     <div id="craftPanel" class="overlay hidden">
@@ -156,6 +134,7 @@
 <script src="js/music.js"></script>
 <script src="js/server.js"></script>
 <script src="js/accounts.js"></script>
+<script src="js/shared.js"></script>
 <script src="js/pixel-painter.js"></script>
 <script src="js/chapter-1.js"></script>
 </body>

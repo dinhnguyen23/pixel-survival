@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Pixel survival chapter 5</title>
+<meta name="claude:search" content="Pixel Survival Chapter 5, Step into the Unknown, is a pixel action game. The player fights three strange entities with a chain knife, chooses to forgive the last one or not, and walks on with two friends who help in the fights.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<link rel="preload" href="assets/fonts/pixicons.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/chapter-4.css">
+<link rel="stylesheet" href="css/ui.css"></head><body>
+<canvas id="c"></canvas>
+<div id="hud" class="hid"><div><div id="hp"></div><div id="inf"></div><div id="inv"></div></div><button id="pz" aria-label="Pause">☰</button></div>
+<div id="boss" class="hid"><span></span><div><i></i></div></div>
+<div id="msg" class="hid"></div>
+<div id="pads" class="hid"><div id="js"><div id="jk"></div></div><div id="tb">
+<button id="bh">HIT</button><button id="bu" class="hid">USE</button><button id="bthr">THROW</button><button id="bdsh">DASH</button><button id="bq">SKILL</button><button id="bg">GUN</button><button id="bn">NADE</button><button id="bw">SWAP</button><button id="b1">♥ POT</button><button id="b2">» POT</button></div></div>
+<div id="mpb" class="hid"><button id="bli">LIST</button><button id="bch">CHAT</button></div>
+<div id="help" class="hid"><div id="hname"></div><div class="row"><button id="hno" class="s">IGNORE</button><button id="hgo" class="s go">HELP</button></div></div>
+<div id="invite" class="hid"><div id="iname"></div><div class="row"><button id="ino" class="s">IGNORE</button><button id="igo" class="s go">JOIN</button></div></div>
+<div id="chat" class="hid"><div class="row"><h2>Chat</h2><button id="chx" class="s f0">CLOSE</button></div><div id="clog"></div><div class="row"><input id="ci" maxlength="100" placeholder="Type here!" autocomplete="off" aria-label="Chat message"><button id="cse" class="f0 go">SEND</button></div></div>
+<button id="skip" class="hid">SKIP »</button>
+<div id="ach" role="status"></div>
+<div id="ui"></div>
+<script id="saved" type="application/json">[]</script>
+<!-- PeerJS 1.5.4, MIT licence, https://peerjs.com -->
+<script src="js/lang-vi.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/peerjs.min.js"></script>
+<!-- songs -->
+<script>window.PIXVOICES=1</script>
+<script src="js/music.js"></script>
+<script src="js/server.js"></script>
+<script src="js/accounts.js"></script>
+<script src="js/shared.js"></script>
+<script src="js/pixel-painter.js"></script>
+<script src="js/chapter-5.js"></script><script src="js/chapter-5-account.js"></script>
+</body></html>

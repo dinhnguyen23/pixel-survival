@@ -5,7 +5,7 @@
    Passwords: the browser turns the password into a key with PBKDF2 (300,000 rounds, a random salt for each player)
    and only that key is sent. The server keeps a salted SHA-256 of the key, never the password or the key.
    Log ins are random tokens, and only their SHA-256 is kept. */
-const SLOTS=['look','ch1','ch23','ch4'],MAX=700000,DAY=864e5,STAY=180*DAY,QUARTER=15*60e3;
+const SLOTS=['look','ch1','ch23','ch4','ch5'],MAX=700000,DAY=864e5,STAY=180*DAY,QUARTER=15*60e3;
 const TABLES=['CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,low TEXT NOT NULL UNIQUE,name TEXT NOT NULL,salt TEXT NOT NULL,ssalt TEXT NOT NULL,hash TEXT NOT NULL,made INTEGER NOT NULL)',
 'CREATE TABLE IF NOT EXISTS saves(uid INTEGER NOT NULL,slot TEXT NOT NULL,data TEXT NOT NULL,status TEXT NOT NULL,rev INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(uid,slot)) WITHOUT ROWID',
 'CREATE TABLE IF NOT EXISTS logins(hash TEXT PRIMARY KEY,uid INTEGER NOT NULL,at INTEGER NOT NULL) WITHOUT ROWID',
