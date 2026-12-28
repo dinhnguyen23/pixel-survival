@@ -33,7 +33,10 @@ for(let left=code;left.length;){
 }
 
 // In the seconds of an update, a page can be new while a file is still missing. Then the browser gets it once more and opens the page again.
-const again=`<script>{const l=[];addEventListener('error',e=>{const t=e.target,u=t&&(t.tagName==='SCRIPT'?t.src:t.tagName==='LINK'&&t.href);if(u&&navigator.onLine)l.push(fetch(u,{cache:'reload'}))},true);addEventListener('load',()=>{try{if(!l.length||sessionStorage.pixagain>Date.now()-6e4)return;sessionStorage.pixagain=Date.now()}catch(e){return}Promise.allSettled(l).then(()=>setTimeout(()=>location.reload(),1500))},{once:true})}</script>`;
+// Browsers would keep a wrong answer for 30 days, so this also looks at pictures and fonts.
+const again=`<script>{const l=new Set();addEventListener('error',e=>{const t=e.target,u=t&&(/^(SCRIPT|IMG)$/.test(t.tagName)?t.src:t.tagName==='LINK'&&t.href);if(u&&u.startsWith(location.origin))l.add(u)},true);
+if(document.fonts)document.fonts.addEventListener('loadingerror',()=>{for(const r of performance.getEntriesByType('resource'))if(/woff2$/.test(r.name))l.add(r.name)});
+addEventListener('load',()=>setTimeout(()=>{try{if(!l.size||!navigator.onLine||sessionStorage.pixagain>Date.now()-6e4)return;sessionStorage.pixagain=Date.now()}catch(e){return}Promise.allSettled([...l].map(u=>fetch(u,{cache:'reload'}).then(r=>r.blob()))).then(()=>location.reload())},1500),{once:true})}</script>`;
 for(const f of list('.').filter(f=>f.endsWith('.html'))){
   const t=rename(read(f)).replace('<title>',()=>again+'\n<title>');
   for(const[,u]of t.matchAll(/(?:src|href)="((?:js|css|assets)\/[^"]+)"/g))if(!existsSync(join(OUT,u)))throw Error(f+' needs '+u+', which is not there');
