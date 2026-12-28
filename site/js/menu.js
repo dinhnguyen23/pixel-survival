@@ -9,7 +9,7 @@ const which=(l,back)=>PIXUI.screen('CHAPTER '+l.map(c=>c.n).join(' + '),[make('d
 const groups=[...new Set(PIXUI.CHAPTERS.map(c=>c.page))].map(p=>PIXUI.CHAPTERS.filter(c=>c.page===p));
 nav.style.setProperty('--n',groups.length);
 for(const l of groups){const c=l[0],word=make('i',{hidden:true}),a=card(c,'Chapter '+l.map(c=>c.n).join(' + '),l.map(c=>c.name).join(', '),word);
- // Chapters 4 and 5 are locked at first, and are played with an account: log in first, then the chapter opens by itself
+ // Chapters 4 and 5 are played with an account: log in first, then the chapter opens by itself
  a.onclick=e=>{if(l.length>1){e.preventDefault();return void which(l,()=>{PIXUI.close();a.focus({preventScroll:true})})}const enter=()=>login('Chapter '+c.n+' needs an account. Log in or register here.','chapter-'+c.n);if(!PIXUI.progress().open(c.n)){e.preventDefault();PIXUI.locked(c.n,()=>{PIXUI.close();a.focus({preventScroll:true})},{login:enter})}else if(c.account&&!PIXSAVE.name){e.preventDefault();enter()}};
  if(c.lock)a.append(make('div',{className:'plock',innerHTML:PIXUI.LOCK}));cards.push([c,word,a]);nav.append(a)}
 /* shop, classes, achievements and the account open in the frame (js/hub.js) and need the account. The other screens are in js/shared.js.

@@ -1403,7 +1403,6 @@ window.PIXVI={
 "NOT FINISHED": "CHƯA XONG",
 "Ask your friend for a new invite when it is open.": "Khi mở được rồi, hãy nhờ bạn mời lại.",
 "Did you open it before? Then log in.": "Bạn đã mở chương này rồi? Hãy đăng nhập.",
-"Chapters 4 and 5 are locked again.": "Chương 4 và 5 bị khóa lại.",
 "3 lives, lose gear when you die. More lives cost coins.": "3 mạng, chết là mất trang bị. Muốn thêm mạng thì mua bằng xu.",
 "Can't die. Only for trying things out, so no achievements and no coins.": "Không thể chết. Chỉ để thử nghiệm, nên không có thành tích và không có xu.",
 "Coins from monsters: 1 in {}": "Xu từ quái vật: {} con thì khoảng 1 con rơi xu",

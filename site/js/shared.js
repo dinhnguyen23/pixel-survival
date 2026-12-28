@@ -7,8 +7,8 @@ const CHAPTERS=[
  {n:1,page:'chapter-1',name:'Desert Island',pic:'chapter-1.webp'},
  {n:2,page:'chapter-2-3',name:'Contain and sanity',pic:'chapter-2.webp'},
  {n:3,page:'chapter-2-3',name:'The Under World',pic:'chapter-3.webp'},
- {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.webp',account:true,lock:true},
- {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.webp',account:true,lock:true}];
+ {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.webp',account:true},
+ {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.webp',account:true}];
 const WIN='Hoàng Anh <img src="assets/pics/verified.png" alt="verified" width="18" height="18">';
 const CREDITS={
  1:[['Storyline','Đình Nguyên'],['Bosses','Đình Nguyên, Anh Kiệt'],['Characters','Đình Nguyên, Anh Kiệt'],['Fishing idea','Tuấn Ngọc, Hoàng Anh'],['Menu','Đình Nguyên'],['Tester','Đình Nguyên, Hoàng Anh'],['First-winner',WIN]],
@@ -166,7 +166,8 @@ function howAll(onBack,n=1){const top=row([...CHAPTERS.map(c=>[c.n,'Chapter '+c.
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
  p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
 
-/* ---------- the lock of Chapters 4 and 5 (lock in CHAPTERS): finish any one of Chapters 1 to 3, in any mode, and both open ----------
+/* ---------- locked chapters. NOW ALL CHAPTERS ARE OPEN: no line in CHAPTERS has lock:true.
+   A chapter with lock:true opens when any chapter without it is finished, in any mode ----------
    SET.done = the finished chapters, SET.open = this player already played Chapter 4 or 5 when the locks came. Both are in the look, so they sync with the account */
 const FREE=CHAPTERS.filter(c=>!c.lock);
 // plain: only what is written down, without a look at the saves
