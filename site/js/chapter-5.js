@@ -321,7 +321,7 @@ function update(dt){now+=dt;if(msgT>0&&(msgT-=dt)<=0)$('msg').classList.add('hid
  if(scene==='cut'){cs.t+=dt;fxp=fxp.filter(p=>(p.t-=dt)>0&&(p.x+=p.vx*dt,p.y+=p.vy*dt,1));CUT[cs.id].u(dt);return}
  if(scene!=='play')return;
  doorT-=dt;P.inv-=dt;P.slow-=dt;P.spd-=dt;if(duo)duoTick(dt);if(P.awT>0){P.awT-=dt;P.fb-=dt;if(P.fb<=0&&near(700)){P.fb=7;const[a,q]=aim();swing('fire',a,q);sh.push({k:'fire',d:5,x:P.x,y:P.y-10,vx:a*260,vy:q*260,hit:new Set()});snd(200,.4,'sawtooth',80)}if(P.awT<=0){P.aw=0;P.hp=Math.min(P.hp,maxHp());say('The power is gone. Fill the bar again.',2)}}cdM-=dt;cdG-=dt;cdS-=dt;atk-=dt;ice-=dt;
- const b=duo?{up:'w',left:'a',down:'s',right:'d'}:A.set.bind;const ar=duo?{}:keys;let dx=(ar.arrowright||keys[b.right]?1:0)-(ar.arrowleft||keys[b.left]?1:0),dy=(ar.arrowdown||keys[b.down]?1:0)-(ar.arrowup||keys[b.up]?1:0);if(P.down>0)dx=dy=0;if(joy){dx=joy.x;dy=joy.y}if(P.stun>0)dx=dy=0;
+ let[dx,dy]=PIXUI.dir(keys,duo);if(P.down>0)dx=dy=0;if(joy){dx=joy.x;dy=joy.y}if(P.stun>0)dx=dy=0;
  const m=hyp(dx,dy);P.mv=m>.1;if(P.mv){const k=Math.min(1,m)/m;dx*=k;dy*=k;P.fx=dx/hyp(dx,dy);P.fy=dy/hyp(dx,dy);const v=108*(has('strong')?2:has('athlete')||has('assassin')?1.5:1)*(P.spd>0?1.5:1)*(P.slow>0?.75:1)*dt;let nx=P.x+dx*v,ny=P.y+dy*v;if(!wall(nx,P.y))P.x=nx;if(!wall(P.x,ny))P.y=ny;P.ph+=dt*10}
  if(keys[' '])melee(1);if(scene!=='play')return;
  for(const e of room.ex)if(P.x>e.x&&P.x<e.x+e.w&&P.y>e.y-4&&P.y<e.y+e.h&&doorT<=0){const l=e.lock?e.lock():'';if(l){say(l,2.5);doorT=1;const cx=room.w*T/2-P.x,cy=room.h*T/2-P.y,q=hyp(cx,cy)||1,sx=Math.sign(cx)*26,sy=Math.sign(cy)*26,up=e.w>e.h;const to=[up?[0,sy]:[sx,0],[cx/q*26,cy/q*26],up?[sx,0]:[0,sy]].find(v=>!wall(P.x+v[0],P.y+v[1]));if(to){P.x+=to[0];P.y+=to[1]}break}enter(e.to,e.px,e.py);return}
@@ -697,10 +697,10 @@ let hk='';function hud(){if(!S||!room)return;drawInv();if(duo&&LP[1])$('inf').da
  const on=B&&B.on&&scene==='play';$('boss').classList.toggle('hid',!on);if(on){$('boss').firstElementChild.textContent=BN[B.k]+(B.k===3?' - CAN NOT DIE':' '+Math.max(0,Math.ceil(B.hp))+'/'+B.mh);$('boss').querySelector('i').style.width=100*Math.max(0,B.hp)/B.mh+'%';$('boss').querySelector('i').style.background=B.c}}
 function swap(){if(scene!=='play'||chv)return;W=wep[(wep.indexOf(W)+1)%wep.length];chAim=0;say(WP[W].n+': '+WP[W].d+' damage',1.2)}
 const use=()=>{if(scene==='play'&&ro.u){const u=ro.u;ro.u=null;$('bu').classList.add('hid');u.fn()}},pauseG=()=>{if(scene==='play'){scene='pause';ui('pause')}else if(scene==='pause'&&curUI!=='')resume()};
-const KEY={' ':melee,e:use,q:skill,s:skill,f:shoot,g:nade,c:nade,x:swap,d:swap,1:()=>pot(1),2:()=>pot(2)};
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(k==='escape'){if(scene==='play'||curUI==='pause')pauseG();return}if(scene!=='play')return;if(k===' '||k.startsWith('arrow'))e.preventDefault();keys[k]=1;if(!e.repeat&&KEY[k]&&!Object.values(A.set.bind).includes(k)&&!(duo&&'wasd'.includes(k)))KEY[k]()});
+const KEY={' ':melee,e:use,q:skill,f:shoot,g:nade,c:nade,x:swap,1:()=>pot(1),2:()=>pot(2)};
+addEventListener('keydown',e=>{const k=PIXUI.key(e);if(/INPUT|TEXTAREA/.test(e.target.tagName))return;if(k==='escape'){if(scene==='play'||curUI==='pause')pauseG();return}if(scene!=='play')return;if(k===' '||k.startsWith('arrow'))e.preventDefault();keys[k]=1;if(!e.repeat&&KEY[k])KEY[k]()});
 $('c').addEventListener('contextmenu',e=>e.preventDefault());$('c').addEventListener('mousedown',e=>{if(e.button!==2||scene!=='play')return;e.preventDefault();melee();keys[' ']=1});addEventListener('mouseup',e=>{if(e.button===2)keys[' ']=0});
-addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=0});addEventListener('blur',()=>{keys={}});
+addEventListener('keyup',e=>{keys[PIXUI.key(e)]=0});addEventListener('blur',()=>{keys={}});
 let hold=0;for(const[i,f]of[['bh',melee],['bu',use],['bq',skill],['bg',shoot],['bn',nade],['bw',swap],['b1',()=>pot(1)],['b2',()=>pot(2)]])$(i).addEventListener('pointerdown',e=>{e.preventDefault();f();if(i==='bh'){keys[' ']=1;hold=e.pointerId}});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{if(e.pointerId===hold)keys[' ']=0});
 $('pz').onclick=pauseG;$('skip').onclick=()=>{if(cs){fxp=[];endCut()}};

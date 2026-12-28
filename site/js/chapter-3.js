@@ -80,8 +80,8 @@ function fish(){if(!rod||castT>0||scene!=='play')return;let best=null,bd=1e9;
  for(const e of ents){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;best=e}}
  if(bd<48){say('Too close to the vines!',2);return}if(!best||bd>150){say('Stand a little way from the vines to fish.',2);return}castT=2;castP={x:best.x,y:best.y}}      // wait 2 seconds after throwing
 function shoot(){if(!lemon||lcd>0||scene!=='play')return;lcd=4;pr.push({x:P.x,y:P.y-6,vx:face[0]*280,vy:face[1]*280})}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k===' '){e.preventDefault();attack()}if(k==='q')skill();if(k==='e')fish();if(k==='r')shoot();if(k==='t')talk()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+addEventListener('keydown',e=>{const k=PIXUI.key(e);keys[k]=1;if(k.startsWith('arrow'))e.preventDefault();if(k===' '){e.preventDefault();attack()}if(k==='q')skill();if(k==='e')fish();if(k==='r')shoot();if(k==='t')talk()});
+addEventListener('keyup',e=>keys[PIXUI.key(e)]=0);
 $('bs').onpointerdown=e=>{e.stopPropagation();attack()};$('bq').onpointerdown=e=>{e.stopPropagation();skill()};
 $('bf').onpointerdown=e=>{e.stopPropagation();fish()};$('bt').onpointerdown=e=>{e.stopPropagation();talk()};$('bl').onpointerdown=e=>{e.stopPropagation();shoot()};
 const js=$('js'),jk=$('jk');let joy=null,jid=null;
@@ -107,7 +107,7 @@ function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;lcd-=dt;
  if(scene==='cut'){ct+=dt;if(ct>6){bs=[];bossDead=1;cr={x:44.5*T,y:5.5*T};scene='play';say('A purple crack opens in the middle of the room...',5)}return}
  if(scene==='fish'){miniTick(dt);return}
  if(scene!=='play')return;
- const b=SET.bind;let dx=(keys.arrowright||keys[b.right]?1:0)-(keys.arrowleft||keys[b.left]?1:0),dy=(keys.arrowdown||keys[b.down]?1:0)-(keys.arrowup||keys[b.up]?1:0);
+ let[dx,dy]=PIXUI.dir(keys);
  if(joy){dx=joy.x;dy=joy.y}const m=Math.hypot(dx,dy);walk=m>0;
  if(m){dx/=m;dy/=m;face=[dx,dy];const nx=P.x+dx*spd*dt,ny=P.y+dy*spd*dt;if(!blocked(nx,P.y))P.x=nx;if(!blocked(P.x,ny))P.y=ny}
  for(const n of npcs)if(!n.seen&&Math.hypot(P.x-n.x,P.y-n.y)<50){n.seen=1;npcTalk(n);return}      // first meeting: they speak; after that press T / 💬
@@ -189,7 +189,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu'
  if(toastT>0)msgBox(toastS)}
 /* ---------- music ---------- */
 function muteIt(){SET.mute=SET.mute?0:1;tune();save()}function tune(){PIXMUSIC.set(SET.music,SET.mute);for(const b of document.querySelectorAll('.mu'))b.textContent=SET.mute?'🔇':'🔊'}
-$('mu').onclick=()=>{muteIt();$('mu').blur()};addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='m'&&e.target.tagName!=='INPUT')muteIt()});tune();
+$('mu').onclick=()=>{muteIt();$('mu').blur()};addEventListener('keydown',e=>{if(!e.repeat&&PIXUI.key(e)==='m'&&e.target.tagName!=='INPUT')muteIt()});tune();
 /* ---------- inventory bar ---------- */
 const invBar=PIXBAR($('bar'),6,()=>{const L=[];if(rod)L.push({i:'🎣',t:'Fishing rod (E)',use:fish});if(lemon)L.push({i:'🍋',t:'Fishlemon (R)',n:lcd>0?Math.ceil(lcd)+'s':'',use:shoot});if(jar)L.push({i:'🔥',t:'Jar of blue fire: it burns the Demorgon when its head falls off.'});return L},()=>scene!=='play',t=>say(t,3));
 addEventListener('keydown',e=>{if(!e.repeat&&e.key>='1'&&e.key<='6')invBar.tap(+e.key-1)},true);

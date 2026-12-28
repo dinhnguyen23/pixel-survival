@@ -43,7 +43,7 @@
   /* ================= MENU / SETTINGS / SKIN ================= */
   const SKIN = { shirt:'#2f6fb0', backpack:'#255a92', pants:'#5c3a22', hair:'#4a3018', skin:'#f2c396', wing:'#ffffff', flame:false, bat:false, wings:false, horns:false };
   const OWN = { flame:false, bat:false, wings:false, horns:false };
-  const SET = { light:1, zoom:1, music:0.6, bind:{ up:'w', left:'a', right:'d', down:'s' } };
+  const SET = { light:1, zoom:1, music:0.6 };
   let paused = false;
   function persist(){ try{ localStorage.setItem('di_save', JSON.stringify({SKIN, OWN, SET})); }catch(e){} }
   function restore(){
@@ -1953,26 +1953,22 @@
   }
 
   window.addEventListener('keydown', (e)=>{
+    const k = PIXUI.key(e);
     if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].includes(e.key)) e.preventDefault();
-    keys[e.key.toLowerCase()] = true;
-    if((e.key===' '||e.key==='e'||e.key==='E') && !e.repeat){ actionPressed = true; }
-    if((e.key==='m'||e.key==='M') && !e.repeat && scene!=='title'){ toggleMute(); }
-    if((e.key==='c'||e.key==='C') && !e.repeat && !victoryOpen && !shopOpen && !stormActive && !stormOverlayOpen && !questOpen && !merchantVictoryOpen && !cutscene && !dialogueOpen && !fishOpen && !smithOpen && !vaultOpen && scene!=='title' && scene!=='gameover'){ toggleCraft(); }
-    if(dialogueOpen){ if(!e.repeat && (e.key===' '||e.key==='Enter'||e.key==='e'||e.key==='E')) advanceDialogue(); return; }
-    if((e.key==='q'||e.key==='Q') && !e.repeat) useSkill();
-    if((e.key==='h'||e.key==='H') && !e.repeat) drinkPotion();
+    keys[k] = true;
+    if((e.key===' '||k==='e') && !e.repeat){ actionPressed = true; }
+    if(k==='m' && !e.repeat && scene!=='title'){ toggleMute(); }
+    if(k==='c' && !e.repeat && !victoryOpen && !shopOpen && !stormActive && !stormOverlayOpen && !questOpen && !merchantVictoryOpen && !cutscene && !dialogueOpen && !fishOpen && !smithOpen && !vaultOpen && scene!=='title' && scene!=='gameover'){ toggleCraft(); }
+    if(dialogueOpen){ if(!e.repeat && (e.key===' '||e.key==='Enter'||k==='e')) advanceDialogue(); return; }
+    if(k==='q' && !e.repeat) useSkill();
+    if(k==='h' && !e.repeat) drinkPotion();
     if(e.key==='Escape' && !e.repeat) pauseGame();
     if(scene==='gameover'){ if(!e.repeat) respawn(); }
   }, {passive:false});
-  window.addEventListener('keyup', (e)=>{ keys[e.key.toLowerCase()] = false; });
+  window.addEventListener('keyup', (e)=>{ keys[PIXUI.key(e)] = false; });
 
   function readKeyboardVec(){
-    let x=0,y=0;
-    const B = SET.bind;
-    if(keys['arrowleft']||keys[B.left]) x-=1;
-    if(keys['arrowright']||keys[B.right]) x+=1;
-    if(keys['arrowup']||keys[B.up]) y-=1;
-    if(keys['arrowdown']||keys[B.down]) y+=1;
+    const [x,y] = PIXUI.dir(keys);
     return {x,y};
   }
 
@@ -2792,7 +2788,8 @@
     if(anyOverlayOpen()){ actionPressed=false; return; }
 
     const kv = readKeyboardVec();
-    let ix = kv.x || stickVec.x, iy = kv.y || stickVec.y;
+    const byStick = stickVec.x || stickVec.y;                    // the joystick comes first
+    let ix = byStick ? stickVec.x : kv.x, iy = byStick ? stickVec.y : kv.y;
     const mag = Math.hypot(ix,iy);
     if(mag>1){ ix/=mag; iy/=mag; }
 

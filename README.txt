@@ -60,3 +60,7 @@ SPECIAL CHARACTERS, PETS AND ITEMS
 js/characters.js has the list SPECIAL (name, price, place). Characters are drawn in HEROES, pets in PETS, items in deco (hand), behind and front.
 They are only looks and are the same in every chapter. A new chapter calls PIXHERO.pet(...) just before it draws the player.
 New ones must be this game's own designs, with a Vietnamese name in js/lang-vi.js.
+
+MOVING
+The joystick on the screen is the main way to move, on phones and computers. W A S D and the arrow keys work at the same time in every chapter.
+A new chapter uses PIXUI.key(e) for the pressed key and PIXUI.dir(keys) for the direction, and gives W, A, S and D no other job.
