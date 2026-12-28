@@ -20,25 +20,23 @@ let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,gems=0,inv=0,skil
  keys={},P={x:0,y:0},L=null,fx=[],ents=[],bs=[],pr=[],hd=[],seek={done:0,gone:0},seekPrev=5,B=null,done1=false,done2=false,done3=false,city=null,rb=null,sk2=null;
 const hub=(()=>{const t=new Uint8Array(150);return{id:0,w:15,h:10,t,hub:1,por:[{x:2,y:3,to:1},{x:6,y:3,to:2},{x:10,y:3,to:3}]}})();
 const say=(s,t=3)=>{toastS=PIXLANG.t(s);toastT=t};
-/* ---------- save code ---------- */
+/* ---------- the save, as text for the account ---------- */
 function encode(a){const b=a.map(n=>Math.max(0,Math.floor(n)).toString(36).toUpperCase()).join('.');let h=7;for(const c of b)h=(h*31+c.charCodeAt(0))%1679616;return 'PS2-'+b+'-'+h.toString(36).toUpperCase()}
 function decode(code){const p=String(code||'').trim().toUpperCase().split('-');if(p.length!==3||p[0]!=='PS2')return null;let h=7;for(const c of p[1])h=(h*31+c.charCodeAt(0))%1679616;
  if(h.toString(36).toUpperCase()!==p[2])return null;const a=p[1].split('.').map(x=>parseInt(x,36));if(a.length===9)a.push(0);return a.length===10&&!a.some(isNaN)&&Object.keys(DIFF)[a[1]]?a:null}
 const saveCode=()=>encode([1,Object.keys(DIFF).indexOf(diff),lives===Infinity?0:lives,dmg*2,B&&B.n===4?seekPrev:maxHp,spd>90?1:0,gems,done2?1:0,done3?1:0,(seek.done?1:0)|(seek.gone?2:0)|(done1?4:0)]);
-function openCode(){if(scene!=='play')return;scene='paused';$('codep').classList.remove('hid');$('co').value=saveCode()}
-$('bc').onpointerdown=e=>{e.stopPropagation();openCode()};
-$('cx').onclick=()=>{$('codep').classList.add('hid');scene='play'};
-$('cc').onclick=()=>{const i=$('co');i.select();const ok=()=>say('Code copied!',2),old=()=>{i.select();let k=false;try{k=document.execCommand('copy')}catch(e){}k?ok():say('Your browser blocked it. Hold the code and copy it yourself.',5)};try{navigator.clipboard.writeText(i.value).then(ok,old)}catch(e){old()}};
+function pause(on){if(scene!==(on?'play':'paused'))return;scene=on?'paused':'play';$('pause').classList.toggle('hid',!on)}
+$('bc').onpointerdown=e=>{e.stopPropagation();pause(true)};
+$('cx').onclick=()=>pause(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!rb)pause(scene==='play')});
 /* ---------- menus ---------- */
 const show=id=>{for(const k of['menu','sub','dif','story','over','end'])$(k).classList.toggle('hid',k!==id)};
 const PAL=['#e63946','#f4a261','#f2d24a','#2ea043','#2f6fb0','#6a2fa8','#e87fb0','#ffffff','#9aa0a6','#222222','#5c3a22','#4a3018','#ffe0c2','#f2c396','#d9a066','#a8703f','#6b4226','#3b2412'];
 const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'};
 ROOT.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>b.dataset.m==='play'?(show('dif')):b.dataset.m==='three'?GAME.three():sub(b.dataset.m));
 $('sbk').onclick=()=>{rb=null;show('menu')};
-function sub(k){show('sub');const b=$('sb');$('st').textContent={set:'SETTING',how:'HOW TO PLAY',cred:'CREDITS',skin:'SKIN',code:'CONTINUE'}[k];
- if(k==='code'){b.innerHTML='<p>Paste your save code to continue your progress.</p><input id=li size=30 placeholder="PS2-... or PS3-..." style="font:inherit;padding:5px"><br><button id=lg style="margin-top:6px">LOAD</button><p id=lm></p>';
-  $('lg').onclick=()=>{const c=$('li').value;if(GAME.load3(c))return;const a=decode(c);if(!a){$('lm').textContent='Wrong or damaged code.';return}begin(a)};return}
- if(k==='how')b.innerHTML='<p><b style="color:#f2d24a">Chapter 2:</b> Find a way out and fight.</p><p><b style="color:#f2d24a">Chapter 3:</b> Kill the Demorgon and try to find a way to the Overworld.</p><p>Move: W A S D / arrows / the thumb stick<br>Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>Save code: C or the 💾 button<br>Items: tap the inventory bar, or 1 to 6<br>Music on / off: M</p>';
+function sub(k){show('sub');const b=$('sb');$('st').textContent={set:'SETTING',how:'HOW TO PLAY',cred:'CREDITS',skin:'SKIN'}[k];
+ if(k==='how')b.innerHTML='<p><b style="color:#f2d24a">Chapter 2:</b> Find a way out and fight.</p><p><b style="color:#f2d24a">Chapter 3:</b> Kill the Demorgon and try to find a way to the Overworld.</p><p>Move: W A S D / arrows / the thumb stick<br>Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>Pause: ESC or the II button<br>Items: tap the inventory bar, or 1 to 6<br>Music on / off: M</p>';
  else if(k==='cred'){b.innerHTML=[['Storyline','Đình Nguyên'],['Purple Bosses','Hoàng Anh, Tuấn Ngọc'],['Ending','Hoàng Anh, Đình Nguyên'],['Fishlemon','Tuấn Ngọc'],['Entity','Đình Nguyên, Hoàng Anh']].map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0].toUpperCase()+':</span><span>'+r[1]+'</span></div>').join('')+
   '<canvas id=po width=76 height=76 style="width:152px;height:152px;margin:8px auto 0;display:block;image-rendering:pixelated"></canvas>';
   const q=PIXL($('po'));q.imageSmoothingEnabled=false;q.fillStyle='#160c0c';q.fillRect(0,0,76,76);q.strokeStyle='#e63946';q.lineWidth=2;q.strokeRect(1,1,74,74);

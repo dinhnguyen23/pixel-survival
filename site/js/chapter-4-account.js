@@ -1,7 +1,7 @@
 /* ===== PLAYER ACCOUNT: the whole Chapter 4 account goes into the player's one account (js/accounts.js) ===== */
 {let mine='';
 PIXSAVE.start({id:'ch4',menu:()=>scene==='menu'&&['title','menu'].includes(curUI),
- ready:CH4READY.then(()=>{if(openS)setTimeout(()=>{if(!A)PIXSAVE.open(openS);openS=''},50)}),
+ ready:CH4READY,
  login(d){const c=d.ch4?rdAcc(JSON.parse(d.ch4).acc):null;let a;if(c){
   if(localStorage.getItem('pixch4new '+c.key)){localStorage.removeItem('pixch4new '+c.key);for(const u in DB.accs)if(DB.accs[u].key===c.key)delete DB.accs[u]} // this save came from the account server, so it counts and not the one that was here
   adopt(c);a=Object.values(DB.accs).find(q=>q.key===c.key)}

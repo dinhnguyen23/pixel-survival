@@ -15,25 +15,23 @@ const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'
 let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,inv=0,skillCd=0,att=0,face=[1,0],now=0,toastS='',toastT=0,keys={},P={x:0,y:0},fx=[],ents=[],bs=[],pr=[],B=null,rb=null,
  rod=0,lemon=0,jar=0,q1=0,q2=0,vk=0,lh=0,arena=0,bossDead=0,lcd=0,castT=0,castP=null,cr=null,ct=0,npcs=[],map=null;
 const say=(s,t=3)=>{toastS=PIXLANG.t(s);toastT=t};
-/* ---------- save code ---------- */
+/* ---------- the save, as text for the account ---------- */
 function encode(a){const b=a.map(n=>Math.max(0,Math.floor(n)).toString(36).toUpperCase()).join('.');let h=7;for(const c of b)h=(h*31+c.charCodeAt(0))%1679616;return 'PS3-'+b+'-'+h.toString(36).toUpperCase()}
 function decode(code){const p=String(code||'').trim().toUpperCase().split('-');if(p.length!==3||p[0]!=='PS3')return null;let h=7;for(const c of p[1])h=(h*31+c.charCodeAt(0))%1679616;
  if(h.toString(36).toUpperCase()!==p[2])return null;const a=p[1].split('.').map(x=>parseInt(x,36));return a.length===12&&!a.some(isNaN)&&Object.keys(DIFF)[a[1]]?a:null}
 const saveCode=()=>encode([1,Object.keys(DIFF).indexOf(diff),lives===Infinity?0:lives,rod,lemon,jar,q1,q2,vk,lh,arena,bossDead]);
-function openCode(){if(scene!=='play')return;scene='paused';$('codep').classList.remove('hid');$('co').value=saveCode()}
-$('bc').onpointerdown=e=>{e.stopPropagation();openCode()};
-$('cx').onclick=()=>{$('codep').classList.add('hid');scene='play'};
-$('cc').onclick=()=>{const i=$('co');i.select();const ok=()=>say('Code copied!',2),old=()=>{i.select();let k=false;try{k=document.execCommand('copy')}catch(e){}k?ok():say('Your browser blocked it. Hold the code and copy it yourself.',5)};try{navigator.clipboard.writeText(i.value).then(ok,old)}catch(e){old()}};
+function pause(on){if(scene!==(on?'play':'paused'))return;scene=on?'paused':'play';$('pause').classList.toggle('hid',!on)}
+$('bc').onpointerdown=e=>{e.stopPropagation();pause(true)};
+$('cx').onclick=()=>pause(false);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!rb)pause(scene==='play')});
 /* ---------- menus ---------- */
 const show=id=>{for(const k of['menu','sub','dif','story','over','end'])$(k).classList.toggle('hid',k!==id)};
 const PAL=['#e63946','#f4a261','#f2d24a','#2ea043','#2f6fb0','#6a2fa8','#e87fb0','#ffffff','#9aa0a6','#222222','#5c3a22','#4a3018','#ffe0c2','#f2c396','#d9a066','#a8703f','#6b4226','#3b2412'];
 const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'};
 ROOT.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>b.dataset.m==='play'?(show('story')):sub(b.dataset.m));
 $('sbk').onclick=()=>{rb=null;show('menu')};
-function sub(k){show('sub');const b=$('sb');$('st').textContent={set:'SETTING',how:'HOW TO PLAY',cred:'CREDITS',skin:'SKIN',code:'CONTINUE'}[k];
- if(k==='code'){b.innerHTML='<p>Paste your save code to continue your progress.</p><input id=li size=30 placeholder="PS3-...." style="font:inherit;padding:5px"><br><button id=lg style="margin-top:6px">LOAD</button><p id=lm></p>';
-  $('lg').onclick=()=>{const a=decode($('li').value);if(!a){$('lm').textContent='Wrong or damaged code.';return}begin(a)};return}
- if(k==='how')b.innerHTML='<p>Kill the Demorgon and try to find a way to the Overworld.</p><p>Move: W A S D / arrows / the thumb stick<br>Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>Save code: C or the 💾 button<br>Items: tap the inventory bar, or 1 to 6</p>';
+function sub(k){show('sub');const b=$('sb');$('st').textContent={set:'SETTING',how:'HOW TO PLAY',cred:'CREDITS',skin:'SKIN'}[k];
+ if(k==='how')b.innerHTML='<p>Kill the Demorgon and try to find a way to the Overworld.</p><p>Move: W A S D / arrows / the thumb stick<br>Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>Pause: ESC or the II button<br>Items: tap the inventory bar, or 1 to 6</p>';
  else if(k==='cred')b.innerHTML=[['Story line','Đình Nguyên'],['Fishlemon','Tuấn Ngọc'],['Entity','Đình Nguyên, Hoàng Anh']].map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0].toUpperCase()+':</span><span>'+r[1]+'</span></div>').join('');
  else if(k==='set'){b.innerHTML='LIGHT <input type=range id=sl min=.5 max=1.5 step=.05><br>ZOOM IN <input type=range id=sz min=.8 max=1.6 step=.05><br>MOVING KEYS (tap, then press a key)<br>'+
   [['up','Forward'],['left','Left'],['right','Right'],['down','Back']].map(r=>r[1]+' <button data-k="'+r[0]+'" style="padding:2px 8px">'+SET.bind[r[0]].toUpperCase()+'</button>').join(' ');
@@ -112,7 +110,7 @@ function fish(){if(!rod||castT>0||scene!=='play')return;let best=null,bd=1e9;
  for(const e of ents){const d=Math.hypot(e.x-P.x,e.y-P.y);if(d<bd){bd=d;best=e}}
  if(bd<48){say('Too close to the vines!',2);return}if(!best||bd>150){say('Stand a little way from the vines to fish.',2);return}castT=2;castP={x:best.x,y:best.y}}      // wait 2 seconds after throwing
 function shoot(){if(!lemon||lcd>0||scene!=='play')return;lcd=4;pr.push({x:P.x,y:P.y-6,vx:face[0]*280,vy:face[1]*280})}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k===' '){e.preventDefault();attack()}if(k==='q')skill();if(k==='e')fish();if(k==='r')shoot();if(k==='c')openCode();if(k==='t')talk()});
+addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k===' '){e.preventDefault();attack()}if(k==='q')skill();if(k==='e')fish();if(k==='r')shoot();if(k==='t')talk()});
 addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
 $('bs').onpointerdown=e=>{e.stopPropagation();attack()};$('bq').onpointerdown=e=>{e.stopPropagation();skill()};
 $('bf').onpointerdown=e=>{e.stopPropagation();fish()};$('bt').onpointerdown=e=>{e.stopPropagation();talk()};$('bl').onpointerdown=e=>{e.stopPropagation();shoot()};

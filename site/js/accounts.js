@@ -34,7 +34,8 @@ const ok4=(a,p)=>a.px?okPass(a.px,p):H4(a.salt+p)===a.h;
 const find4=n=>{const u=n.trim().toLowerCase();const all=db4();return Object.hasOwn(all,u)?all[u]:null};
 const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+' coins',saved:time(),ch4:code4(a)});
 /* only this chapter's own line changes, the other chapters keep theirs */
-async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const key=g.data+'|'+(g.look||'');if(key===last||(!now&&Date.now()-lastAt<15000))return;busy=true;
+async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const key=g.data+'|'+(g.look||'');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
+ if(!now&&Date.now()-lastAt<15000)return;busy=true;
  try{const d=read(me.name)||me;mark(d,g);d[game.id]=g.data;if(g.look)d.look=g.look;d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
 const badge=()=>{if(!btn)return;const m=game&&game.menu();if(home)home.style.display=m&&(parent!==self||window.PIXONE)?'block':'none';btn.style.display=m||bad?'block':'none';PIXLANG.show(!!m);btn.toggleAttribute('data-raw',!!me&&!bad);btn.textContent=bad?'NOT SAVED!':me?me.name.toUpperCase():'LOG IN / REGISTER'};
 /* ===== THE ACCOUNT SERVER =====
