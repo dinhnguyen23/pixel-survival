@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Desert Island">
+<title>Pixel survival chapter 1 rework</title>
+<link rel="preload" href="assets/fonts/pixicons.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="assets/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/chapter-1.css">
+</head>
+<body>
+<div id="stage">
+  <div id="canvasWrap">
+    <canvas id="game" width="320" height="192"></canvas>
+
+    <div id="hud">
+      <div class="badge">🪵 <span id="woodCount">0</span>&nbsp; 🪨 <span id="stoneCount">0</span></div>
+      <div id="hudRight">
+        <div class="badge"><div class="hearts" id="hearts"></div></div>
+        <div class="badge" id="gemsBadge" style="display:none;">💎 <span id="gemsCount">0</span></div>
+        <div class="badge" id="colaBadge" style="display:none;">🥤</div>
+        <div class="badge" id="lifeBadge"><span id="lifeText"></span></div>
+        <div class="badge" id="skillBtn" style="pointer-events:auto;cursor:pointer;font-size:8px;"><span id="skillText"></span></div>
+        <div class="badge" id="potionBtn" style="pointer-events:auto;cursor:pointer;font-size:8px;"><span id="potionText"></span></div>
+        <div class="badge" id="rodBadge" style="font-size:7px;display:none;"><span id="rodText"></span></div>
+        <div class="badge" id="muteBtn" style="pointer-events:auto;cursor:pointer;">🔊</div>
+      </div>
+    </div>
+
+    <div id="toastLayer"></div>
+    <div id="hint">Move: Arrows/WASD · Action: Space · Craft: C · Items: 1-9 · Mute: M</div>
+
+    <div id="controls">
+      <div id="stick"><div id="stickKnob"></div></div>
+      <div id="rightBtns">
+        <div id="craftBtn">🔨</div>
+        <div id="actionBtn">🪓</div>
+      </div>
+    </div>
+
+    <button class="btnPixel hidden" id="endBtn" style="position:absolute;z-index:25;left:50%;bottom:24px;transform:translateX(-50%)" onclick="location.reload()">MENU</button>
+    <div id="bar"></div>
+
+    <div id="titleOverlay" class="overlay">
+      <h1 style="font-size:12px;margin:0;">CHAPTER 1</h1>
+      <h1>DESERT ISLAND</h1>
+      <div id="menuBtns" style="display:flex;flex-direction:column;gap:8px;width:200px;">
+        <button class="btnPixel" data-menu="play">PLAY</button>
+        <button class="btnPixel" data-menu="setting">SETTING</button>
+        <button class="btnPixel" data-menu="how">HOW TO PLAY</button>
+        <button class="btnPixel" data-menu="credits">CREDITS</button>
+        <button class="btnPixel" data-menu="skin">SKIN</button>
+      </div>
+    </div>
+
+    <div id="subOverlay" class="overlay hidden" style="overflow-y:auto;justify-content:safe center;gap:8px;">
+      <h1 id="subTitle" style="font-size:14px;"></h1>
+      <div id="subBody" style="width:100%;max-width:420px;font-size:9px;line-height:1.9;"></div>
+      <button class="btnPixel" id="subBack">BACK</button>
+    </div>
+
+    <div id="difficultyOverlay" class="overlay hidden">
+      <h1>CHOOSE MODE</h1>
+      <div id="diffList"></div>
+      <p style="font-size:8px;">Tap a mode · or press 1-4 / arrows + Enter</p>
+    </div>
+
+    <div id="gameoverOverlay" class="overlay hidden">
+      <h1 style="color:var(--danger)" id="gameoverTitle">DEFEATED</h1>
+      <p id="gameoverText">You were defeated.<br>Rest up and try again — your gear is still intact.</p>
+      <button class="btnPixel" id="respawnBtn">RESPAWN</button>
+    </div>
+
+    <div id="victoryOverlay" class="overlay hidden" style="background:rgba(10,8,2,0.92);">
+      <h1 style="color:#ffd54a;">VICTORY!</h1>
+      <p>You defeated the Tower Overlord<br>and earned <b>+3 Gems</b>.</p>
+      <button class="btnPixel" id="victoryCloseBtn">CONTINUE</button>
+    </div>
+
+    <div id="merchantVictoryOverlay" class="overlay hidden" style="background:rgba(10,8,2,0.92);">
+      <h1 style="color:#ffd54a;">MERCHANT DEFEATED!</h1>
+      <p>The can clatters to the ground...<br>the merchant vanishes in a puff of smoke.<br>You earned <b>+5 Gems</b>.</p>
+      <button class="btnPixel" id="merchantVictoryCloseBtn">CONTINUE</button>
+    </div>
+
+    <div id="hermitVictoryOverlay" class="overlay hidden" style="background:rgba(4,8,14,0.93);">
+      <h1 style="color:#7fd0ff;">THE HERMIT FALLS</h1>
+      <p>The blue figure crumbles to dust,<br>still smiling...<br>High in the tower, a black rift<br>tears open in the air.<br>You earned <b>+10 Gems</b>.</p>
+      <button class="btnPixel" id="hermitVictoryCloseBtn">CONTINUE</button>
+    </div>
+
+    <div id="stormOverlay" class="overlay hidden" style="background:rgba(4,6,12,0.95);">
+      <h1 style="color:#8fd0ff;">⛈ TO BE CONTINUED ⛈</h1>
+      <button class="btnPixel" onclick="location.reload()">MENU</button>
+    </div>
+
+    <div id="craftPanel" class="overlay hidden">
+      <h1 style="font-size:14px;">CRAFTING</h1>
+      <div id="craftList"></div>
+      <button class="btnPixel" id="closeCraftBtn">CLOSE</button>
+    </div>
+
+    <div id="shopPanel" class="overlay hidden">
+      <h1 style="font-size:14px;">MERCHANT</h1>
+      <p style="font-size:9px;">Trade gems for gear</p>
+      <div id="shopList"></div>
+      <button class="btnPixel" id="closeShopBtn">CLOSE</button>
+    </div>
+
+    <div id="fishPanel" class="overlay hidden">
+      <h1 style="font-size:14px;">FISHING</h1>
+      <div id="fishTrack"><div id="fishBoard"></div><div id="fishIcon"></div></div>
+      <div id="fishProg"><div id="fishProgFill"></div></div>
+      <p id="fishMsg" style="font-size:8px;min-height:24px;">Hold anywhere on the screen to rise, release to fall. Keep the fish inside the board!</p>
+      <button class="btnPixel" id="fishHoldBtn" style="display:none">HOLD</button>
+      <button class="btnPixel" id="fishCastBtn" style="display:none">CAST AGAIN</button>
+      <button class="btnPixel" id="fishCloseBtn">STOP</button>
+    </div>
+
+    <div id="smithPanel" class="overlay hidden">
+      <h1 style="font-size:14px;">WEAPON MAKER</h1>
+      <p id="smithInfo" style="font-size:8px;"></p>
+      <div id="smithList" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:6px;"></div>
+      <button class="btnPixel" id="closeSmithBtn">CLOSE</button>
+    </div>
+
+    <div id="vaultPanel" class="overlay hidden">
+      <h1 style="font-size:14px;">THE LITTLE HOLE</h1>
+      <p id="vaultText" style="font-size:9px;line-height:1.9;max-width:340px;"></p>
+      <div id="vaultBody"></div>
+      <button class="btnPixel" id="vaultClose">CLOSE</button>
+    </div>
+
+    <div id="dialogue" class="hidden">
+      <div class="dlgName"><span id="dlgIcon"></span><span id="dlgName"></span></div>
+      <div class="dlgBox" id="dlgBox"><span id="dlgText"></span><span class="dlgNext" id="dlgNext"></span></div>
+    </div>
+
+    <div id="questPanel" class="overlay hidden">
+      <h1 style="font-size:14px;">THE HERMIT</h1>
+      <div id="questBody" style="font-size:9px;line-height:1.9;max-width:280px;"></div>
+      <button class="btnPixel" id="questActionBtn" style="margin-top:8px;"></button>
+      <button class="btnPixel" id="closeQuestBtn" style="margin-top:6px;">CLOSE</button>
+    </div>
+  </div>
+</div>
+
+<!-- songs -->
+<script src="js/lang-vi.js"></script>
+<script src="js/lang.js"></script>
+<script src="js/music.js"></script>
+<script src="js/server.js"></script>
+<script src="js/accounts.js"></script>
+<script src="js/pixel-painter.js"></script>
+<script src="js/chapter-1.js"></script>
+</body>
+</html>

@@ -1,0 +1,46 @@
+name: Update the website
+
+# Every change on main goes to the live website.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website
+  cancel-in-progress: false
+
+env:
+  SITE_HOST: pixel-survival-d8t.pages.dev
+  CLOUDFLARE_ACCOUNT_ID: 0ce4614e2a70cb4c455758a7243940e6
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Find the Cloudflare project
+        id: project
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: bash scripts/find-project.sh
+
+      - name: Mark the version
+        run: printf '%s' "$GITHUB_SHA" > site/version.txt
+
+      # There is no wrangler config file on purpose: the database connection stays as set in the Cloudflare dashboard.
+      - name: Send the game to Cloudflare
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PROJECT: ${{ steps.project.outputs.name }}
+          BRANCH: ${{ steps.project.outputs.branch }}
+        run: npx --yes wrangler@4.177.0 pages deploy site --project-name="$PROJECT" --branch="$BRANCH" --commit-hash="$GITHUB_SHA" --commit-dirty=true
+
+      - name: Check the live website
+        run: bash scripts/check-site.sh
