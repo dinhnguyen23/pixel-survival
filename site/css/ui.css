@@ -112,6 +112,7 @@ body:has(#pixui.over) #ui{visibility:hidden}
 .pbody,.pmen{display:flex;flex-direction:column;gap:12px}.pmen{gap:8px}
 .pman{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--ui-panel);border:4px solid var(--ui-line)}.pman.on{border-color:var(--ui-gold)}
 .pman .pb{flex:none;min-height:44px;padding:0 6px}.pman>b{flex:1;min-width:0;font-weight:400;overflow-wrap:anywhere}.pman>.dim{flex:none;padding:0 6px}
+.pman>.pyou{flex:none;padding:0 10px;font-size:24px;color:var(--ui-gold)}
 .pwho{all:unset;box-sizing:border-box;flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;text-align:left;-webkit-tap-highlight-color:transparent}button.pwho{cursor:pointer}button.pwho:focus-visible{outline:3px solid #fff}
 .pwho>span{flex:1;min-width:0;line-height:1.05;overflow-wrap:anywhere}.pwho b{font-weight:400;font-size:24px}.pwho span span{display:block}.pwho span span span{display:inline}.pwho .pclan{color:var(--ui-gold);font-size:20px}.pwho i{width:28px;font-style:normal;color:var(--ui-gold)}
 .pwho canvas,.pface canvas{flex:none;image-rendering:pixelated;background:none;border:0;box-shadow:none}

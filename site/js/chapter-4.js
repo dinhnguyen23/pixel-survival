@@ -782,5 +782,5 @@ function goJoin(){if(!A||!mpWant)return;if(banned())return ui('multi','You have 
 /* ----- start: look for accounts in every place, newest one wins ----- */
 const CH4READY=(async()=>{try{for(const c of JSON.parse($('saved').textContent||'[]')){const a=rdAcc(c);if(a)adopt(a)}}catch(e){}
  const s=await idb.get();if(s)try{const d=JSON.parse(s);for(const u in d.accs)adopt(cleanAcc(d.accs[u]));if(DB.on===undefined)DB.on=d.on;if(!DB.last)DB.last=d.last||''}catch(e){}
- idb.ok=1;if(!DB.last)DB.last=(Object.values(DB.accs)[0]||{}).u||'';storeLocal();})();
+ for(const u in DB.accs)if(PIXSAVE.isGone(DB.accs[u].key))delete DB.accs[u];idb.ok=1;if(!DB.last)DB.last=(Object.values(DB.accs)[0]||{}).u||'';storeLocal();})();
 view();ui('title');requestAnimationFrame(loop);

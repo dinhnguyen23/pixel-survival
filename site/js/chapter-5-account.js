@@ -11,6 +11,8 @@ PIXSAVE.start({id:'ch5',also:['ch4'],menu:()=>HUB?HUB.idle():scene==='menu'&&['t
   DB.last=a.u;PIXUI.four.wear(A);save();view();if(HUB)HUB.show();else{ui('menu');goLink()}},
  look(d){localStorage.setItem('di_save',JSON.stringify(d));if(A){PIXUI.four.wear(A);view()}},
  out(){if(A){save();push()}A=null;ui('title');PIXUI.home()},
+ // the account was deleted
+ gone(){mpLeave();S=null;scene='menu';if(A){delete DB.accs[A.u];DB.last='';delete D5[A.key];delete D5[A.key+'~a'];A=null}save();ui('title')},
  get(){if(!A||A.key!==mine)return null;const s=scene!=='menu'&&S?S:saved(),body=JSON.stringify([SL(),AC5()])+lastI;if(body!==lastB){lastB=body;lastT=Date.now()}
   let o={};try{o=JSON.parse(lastCh4||'{}')}catch(e){}
   return{data:JSON.stringify({slot:lastI,at:lastT,s:SL(),a:AC5()}),more:{ch4:JSON.stringify({slot:o.slot||0,acc:accCode(A)})},status:'Chapter 5: '+(s?(scene!=='menu'&&room?room.n.toLowerCase():'the pot')+', '+DIFF[DK[s.diff]].n.toLowerCase():'menu')+', '+A.coins+' coins',quiet:!!HUB}}})}

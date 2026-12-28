@@ -1346,7 +1346,7 @@ window.PIXVI={
 "Nobody here yet.": "Chưa có ai ở đây.",
 "No clans yet. Make the first one!": "Chưa có bang hội nào. Hãy lập bang đầu tiên!",
 "Show me in this list": "Cho mình hiện trong danh sách",
-"The last login is on top. Others see your name, your character, your clan and the day of your last login. Only friends and your clan see when you are online.": "Ai đăng nhập gần nhất thì ở trên cùng. Người khác thấy tên, nhân vật, bang hội và ngày đăng nhập gần nhất của bạn. Chỉ bạn bè và người cùng bang thấy lúc bạn đang online.",
+"You are first, then the last login is on top. Others see your name, your character, your clan and the day of your last login. Only friends and your clan see when you are online.": "Bạn ở đầu danh sách, sau đó là người đăng nhập gần nhất. Người khác thấy tên, nhân vật, bang hội và ngày đăng nhập gần nhất của bạn. Chỉ bạn bè và người cùng bang thấy lúc bạn đang online.",
 "They want to be friends": "Muốn kết bạn với bạn",
 "YOUR FRIENDS": "BẠN BÈ CỦA BẠN",
 "No friends yet. Look for them in PLAYERS and press + FRIEND.": "Chưa có bạn bè. Hãy tìm trong NGƯỜI CHƠI rồi bấm + KẾT BẠN.",
@@ -1400,5 +1400,15 @@ window.PIXVI={
 "Log out and log in again, then it works.": "Hãy đăng xuất rồi đăng nhập lại là được.",
 "Move: the joystick. On a computer also W A S D or the arrow keys": "Di chuyển: cần điều khiển. Trên máy tính có thể dùng thêm W A S D hoặc phím mũi tên",
 "MOVING": "DI CHUYỂN",
-"Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.": "Dùng cần điều khiển trên màn hình. Trên máy tính, W A S D và các phím mũi tên cũng dùng được, ở mọi chương."
+"Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.": "Dùng cần điều khiển trên màn hình. Trên máy tính, W A S D và các phím mũi tên cũng dùng được, ở mọi chương.",
+"Hidden: only your friends and your clan see you here.": "Đang ẩn: chỉ bạn bè và người cùng bang thấy bạn ở đây.",
+"DELETE ACCOUNT": "XÓA TÀI KHOẢN",
+"DELETE MY ACCOUNT": "XÓA TÀI KHOẢN CỦA TÔI",
+"This deletes your account on all your devices:": "Việc này xóa tài khoản của bạn trên mọi thiết bị:",
+", your coins, achievements, classes, items, friends and clan.": ", cùng xu, thành tích, lớp nhân vật, đồ, bạn bè và bang hội của bạn.",
+"If you lead a clan, the player who is in it the longest becomes the leader.": "Nếu bạn là trưởng bang, người ở trong bang lâu nhất sẽ lên làm trưởng bang.",
+"This can not be undone. After that, anybody can use your username.": "Không thể hoàn tác. Sau đó, ai cũng có thể dùng tên đăng nhập của bạn.",
+"Press again to delete your account for ever.": "Bấm lần nữa để xóa tài khoản vĩnh viễn.",
+"The account is deleted.": "Đã xóa tài khoản.",
+"This account was deleted. Press the button again to make a new one with this name.": "Tài khoản này đã bị xóa. Bấm nút lần nữa để tạo tài khoản mới với tên này."
 };

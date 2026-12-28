@@ -19,6 +19,8 @@ const face=(who,k)=>PIXHERO.picture({...PIXHERO.colours(PIXHERO.get(who)?who:'ex
 const seen=p=>el('span',{className:'dim'+(p.seen==='now'?' now':''),textContent:p.seen==='now'?SEEN.now:'Last login: '+SEEN[p.seen]});
 /* one player in a list. The left part opens the profile */
 const line=(p,...right)=>{const b=el('button',{type:'button',className:'pwho',onclick:()=>person(p)},face(p.who,2),el('span',{},raw('b',{textContent:p.name}),p.clan?raw('span',{className:'pclan',textContent:'['+p.clan+']'}):'',seen(p)));return el('div',{className:'pman'},b,...right)};
+/* the player who looks at the list: first in it, no buttons */
+const self=p=>el('div',{className:'pman on'},el('div',{className:'pwho'},face(p.who,2),el('span',{},raw('b',{textContent:p.name}),p.clan?raw('span',{className:'pclan',textContent:'['+p.clan+']'}):'',seen(p),...(p.hidden?[el('span',{className:'dim',textContent:'Hidden: only your friends and your clan see you here.'})]:[]))),el('b',{className:'pyou',textContent:'YOU'}));
 const list=(l,f)=>el('div',{className:'pmen'},...l.map(f));
 const add=p=>p.rel==='friend'?el('span',{className:'dim',textContent:'friend'}):p.rel==='asked'?el('span',{className:'dim',textContent:'asked'}):p.rel==='asks'?button('ACCEPT',act('answer',{name:p.name,yes:true},'You are friends now!'),'go'):button('+ FRIEND',act('ask',{name:p.name},asked),'');
 const asked=r=>r.friend?'You are friends now!':'Asked. You are friends when they accept.';
@@ -38,9 +40,9 @@ function finder(k,path,label,make,empty){const box=el('input',{maxLength:20,auto
  const get=async skip=>{const t=++n;clearTimeout(wait);try{const r=await PIXSAVE.api(path,{q:box.value,skip});if(t!==n)return;if(!skip)men.replaceChildren();men.append(...r.list.map(make));out.replaceChildren(men,...(men.children.length?[]:[dim(box.value.trim()?'Nobody found with this name.':empty)]),...(r.next?[button('MORE',()=>get(r.next))]:[]));if(!skip)tell('')}catch(e){if(t===n)tell(wrong(e))}};
  box.oninput=()=>{words[k]=box.value;clearTimeout(wait);wait=setTimeout(()=>get(0),500)};return{parts:[el('div',{className:'pcode'},box,button('SEARCH',()=>get(0))),out],get}}
 const TABS={
- async all(b,now){const f=finder('all','players','Search a player',p=>line(p,add(p)),'Nobody here yet.');await f.get(0);if(!now())return;
+ async all(b,now){const f=finder('all','players','Search a player',p=>p.me?self(p):line(p,add(p)),'Nobody here yet.');await f.get(0);if(!now())return;
   const show=button('',act('hide',{on:!me.hidden}),'ptick');show.textContent=me.hidden?'OFF':'ON';show.setAttribute('aria-pressed',!me.hidden);
-  b.replaceChildren(...f.parts,el('label',{className:'prow'},el('span',{textContent:'Show me in this list'}),show),dim('The last login is on top. Others see your name, your character, your clan and the day of your last login. Only friends and your clan see when you are online.'))},
+  b.replaceChildren(...f.parts,el('label',{className:'prow'},el('span',{textContent:'Show me in this list'}),show),dim('You are first, then the last login is on top. Others see your name, your character, your clan and the day of your last login. Only friends and your clan see when you are online.'))},
  friends(b){const f=friends(),q=asks(),w=me.near.filter(p=>p.rel==='asked'),old=PIXSAVE.oldFriends().filter(n=>!no.has(n)&&n.toLowerCase()!==me.name.toLowerCase()&&![...me.near.map(p=>p.name),...me.blocked].some(m=>m.toLowerCase()===n.toLowerCase()));
   b.replaceChildren(...teams().map(invite),...(PIXNET.on&&f.length+mates().length?[button('TEAM UP',()=>team(again),'go')]:[]),
    ...(q.length?[h('They want to be friends'),list(q,p=>line(p,add(p),button('NO',act('answer',{name:p.name,yes:false}))))]:[]),
