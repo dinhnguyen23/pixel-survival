@@ -2,13 +2,12 @@
    One account for the menu and all chapters: a username, a password and the save of every chapter.
    It is one text in this browser (localStorage). On a website with an account server (js/server.js) it also syncs
    with the server, so the same username and password work on every device. Without one it stays on this device.
-   COPY MY SAVE takes it to another device or website.
    A new name makes a new account, a known name logs in. The password itself is never saved, only a scrambled check of it.
    Chapter 4 had its own accounts before: those are found by name and joined to this one. */
 const PIXSAVE=(()=>{
 const SRV=window.PIXSERVER||'',SLOTS=['look','ch1','ch23','ch4'],PARTS={ch1:'Chapter 1',ch23:'Chapter 2 + 3',ch4:'Chapter 4'};
 const HEAD='PIXEL SURVIVAL SAVE FILE',LINE='--- game data, please do not change the lines below ---',PRE='pixfile player ';
-let home=null,game=null,me=null,box=null,btn=null,busy=false,last='',lastAt=0,msg='',bad=false,ask=null,pend=null,spot=null,css=null;
+let home=null,game=null,me=null,box=null,btn=null,busy=false,last='',lastAt=0,msg='',bad=false,ask=null,spot=null,css=null;
 const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const mix=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)};
@@ -32,7 +31,7 @@ const read4=t=>{const p=String(t).replace(/\s/g,'').split('-');if(p.length!==3||
 const acc4=d=>{try{return read4(JSON.parse(d.ch4).acc)}catch(e){return null}};
 const owner=a=>players().find(d=>d.ch4&&(acc4(d)||{}).key===a.key)||null;
 const ok4=(a,p)=>a.px?okPass(a.px,p):H4(a.salt+p)===a.h;
-const find4=n=>{const u=n.trim().toLowerCase();if(pend&&pend.u===u)return pend;const all=db4();return Object.hasOwn(all,u)?all[u]:null};
+const find4=n=>{const u=n.trim().toLowerCase();const all=db4();return Object.hasOwn(all,u)?all[u]:null};
 const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+' coins',saved:time(),ch4:code4(a)});
 /* only this chapter's own line changes, the other chapters keep theirs */
 async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const key=g.data+'|'+(g.look||'');if(key===last||(!now&&Date.now()-lastAt<15000))return;busy=true;
@@ -78,7 +77,7 @@ async function trade(){const n=me.name;let m=meta(n);if(!m||!m.t){net='out';retu
  write(d);setMeta(d.name,m);me=d;net='ok';if(loading)return;
  if(look&&game&&game.look)try{game.look(JSON.parse(d.look))}catch(e){}
  if(mine){last='';if(game.login)game.login(d);else if(!box&&!ask&&d[game.id])open()}
- badge();if(!askClash()&&!waiting&&(box||spot)&&!ask&&!q('.pt'))draw()}
+ badge();if(!askClash()&&!waiting&&(box||spot)&&!ask)draw()}
 /* the same chapter was played on two devices: the player picks */
 function askClash(){const k=Object.keys(clash)[0];if(!k||!me)return false;if(ask&&ask.pick===k)return true;const s=clash[k],m=meta(me.name)||newMeta({});
  const pick=other=>{const d=read(me.name)||me,m=meta(me.name);delete clash[k];ask=null;
@@ -108,7 +107,7 @@ const NET={ok:'Synced. Log in with the same username on any device to play on.',
 const shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=NET[net]||NET.wait};
 const care=()=>{const now=()=>sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)now()});addEventListener('online',now);setInterval(()=>{if(!me||document.hidden||Date.now()-sentAt<60000)return;const m=meta(me.name);if(m&&m.t&&(net==='off'||Object.keys(m.d).some(k=>!clash[k])))now()},5000)};
 /* log in and out. 'pixon' is the player who is logged in, for the menu and every chapter */
-function use(d){me=d;last='';lastAt=0;ask=null;pend=null;LS.set('pixlast',d.name);LS.set('pixon',d.name);if(game){if(d.look&&game.look)try{game.look(JSON.parse(d.look))}catch(e){}if(game.login)game.login(d)}badge()}
+function use(d){me=d;last='';lastAt=0;ask=null;LS.set('pixlast',d.name);LS.set('pixon',d.name);if(game){if(d.look&&game.look)try{game.look(JSON.parse(d.look))}catch(e){}if(game.login)game.login(d)}badge()}
 function found(){const n=LS.get('pixon');if(n!==null)return read(n);
  // first visit since the accounts became one: a player who stayed logged in to Chapter 4 stays logged in
  try{const o=JSON.parse(LS.get('ps4_db')||'null'),a=o&&o.on&&Object.values(o.accs).find(q=>q.key===o.on);if(!a)return null;const w=owner(a);if(w)return w;const name=clean(a.u);if(!name||read(name))return null;const d=from4(a,name,a.px||'c4.'+a.salt+'.'+a.h);write(d);return d}catch(e){return null}}
@@ -138,14 +137,7 @@ async function rename(n){n=clean(n);if(!me)return 'Log in first.';const old=me.n
  const d=Object.assign({},read(old)||me,{name:n}),m=meta(old);write(d);if(m)setMeta(n,m);if(moved){localStorage.removeItem('pixfile '+fileOf(old));localStorage.removeItem('pixsync '+fileOf(old))}me=d;LS.set('pixlast',n);LS.set('pixon',n);badge();return ''}
 async function repass(was,p){if(!me)return 'Log in first.';if(SRV){const m=meta(me.name);try{const r=await call('name',{name:me.name}),salt=newSalt();await call('password',{key:await keyOf(was,r.salt||salt),salt,next:await keyOf(p,salt)},m&&m.t)}catch(e){return errText(e)}}
  const d=Object.assign({},read(me.name)||me,{pass:mkPass(p)});write(d);me=d;return ''}
-/* take a save to another device */
-const area=v=>el('textarea',{className:'pt',value:v,rows:4,spellcheck:false});
 const q=s=>(box||spot).querySelector(s);
-async function copySave(){await store(true);const v=toText(read(me.name)||me);let ok=true;try{await navigator.clipboard.writeText(v)}catch(e){ok=false}const o=q('.pt');if(o)o.remove();if(!ok){const a=area(v);a.readOnly=true;q('.pm').before(a);a.focus();a.select()}say(ok?'Copied! Paste it in a message or a note to yourself.':'Copy all of this text.')}
-function pasteSave(){const o=q('.pt');if(!o){const a=area('');a.placeholder='Paste your save here, then press PASTE MY SAVE again.';a.setAttribute('aria-label','PASTE MY SAVE');q('.pm').before(a);a.focus();return}
- const v=o.value.trim();let name='';if(v.startsWith('PSA-')){pend=read4(v);if(pend)name=pend.u}
- else{const d=toData(v);if(d&&d.pass){d.name=clean(d.name);const was=read(d.name);if(was&&was.saved>d.saved)return say('A newer copy of this account is already here. Log in!');const m=SRV&&meta(d.name);if(m&&was){d.pass=was.pass;for(const k of SLOTS)if(d[k]&&core(k,d[k])!==core(k,was[k])){m.d[k]=1;m.r[k]=0;m.s[k]=partOf(d.playing||'')===k?d.playing:'';m.a[k]=Date.now()}else if(!d[k]&&was[k])d[k]=was[k];setMeta(d.name,m)}write(d);name=d.name}}
- if(!name)return say('This is not a full save. Copy all of it and try again.');msg='Save added. Type the password and press LOG IN / REGISTER.';draw();q('.pn').value=name}
 /* the account box: in the menu it is part of the page, in a chapter it is a window */
 const say=t=>{msg=t;const m=(box||spot)&&q('.pm');if(m)m.textContent=t};
 const B=(t,f,c='')=>el('button',{textContent:t,className:c,type:'button',onclick:async()=>{try{await f()}catch(e){say('It did not work: '+(e.message||e.name))}}});
@@ -162,13 +154,13 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
   if(has)w.append(B('CONTINUE',()=>{const d=me[game.id];close();if(game.load(d)===false){open();say('This save can not be opened.')}badge()},'go'));
   if(box){w.append(B(has?'BACK TO THE MENU':'PLAY',close,has?'':'go'));if(has&&game.id!=='ch4')w.append(small('If you start a new game, it takes the place of your old one.'))}
   else w.append(small('You are logged in to all chapters. The game saves by itself.'));
-  const r=el('div',{className:'r'},B('COPY MY SAVE',copySave),B('LOG OUT',out));w.append(r,SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account is in this browser on this device. To play on another one, copy your save, send it to yourself, and use PASTE MY SAVE there.'))}
+  w.append(B('LOG OUT',out),SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account stays in this browser on this device.'))}
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
-   field('Username',{className:'pn',maxLength:20,value:pend?pend.u:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
-   B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'),B('PASTE MY SAVE',pasteSave));
+   field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
+   B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));
   if(box&&!(game&&game.id==='ch4'))w.append(B('PLAY WITHOUT ACCOUNT',close));
   if(box&&game&&game.id==='ch4')w.append(B('CLOSE',close));
-  if(SRV)w.append(small('Make up a new password, not one you use somewhere else, and remember it. A lost password can not be brought back.'),small('Did you play on the old page? Press COPY MY SAVE there, then PASTE MY SAVE here.'));
+  if(SRV)w.append(small('Make up a new password, not one you use somewhere else, and remember it. A lost password can not be brought back.'));
   else w.append(small('Make up a new password, not one you use somewhere else. Your account stays in this browser on this device.'))}
  w.append(el('p',{className:'pm',textContent:msg,role:'status'}))}
 function keys(b){for(const t of['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchmove','mousedown','click'])b.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Enter'&&e.target.tagName==='INPUT'){const g=b.querySelector('.go');if(g)g.click()}})}
@@ -176,9 +168,8 @@ function style(){if(css)return;css=el('style');css.textContent=`#pixbtn{position
 #pixhome{position:fixed;left:8px;top:8px;z-index:9990;font:18px/1 VT323,monospace;padding:8px 10px;background:#2b4566;color:#fff;border:3px solid #000;cursor:pointer;display:none}
 #pixsave{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.78);display:flex;overflow:auto;touch-action:auto}#pixsave .pw{margin:auto;width:min(380px,94vw);border:4px solid #f2d24a}
 .pw{box-sizing:border-box;padding:14px 16px;background:#14243a;display:flex;flex-direction:column;gap:8px;font:20px/1.15 VT323,monospace;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
-.pw h3{margin:0;font:15px/1.4 var(--pf),monospace;color:#f2d24a;overflow-wrap:anywhere}.pw p{margin:0;color:#fff}.pw p.s{font-size:18px;color:#a9c4de}.pw p.pm{color:#ffd98a;min-height:23px}.pw .r{display:flex;gap:8px}.pw .r button{flex:1}
+.pw h3{margin:0;font:15px/1.4 var(--pf),monospace;color:#f2d24a;overflow-wrap:anywhere}.pw p{margin:0;color:#fff}.pw p.s{font-size:18px;color:#a9c4de}.pw p.pm{color:#ffd98a;min-height:23px}
 .pw button{all:unset;box-sizing:border-box;cursor:pointer;min-height:44px;padding:9px 10px;font:20px/1.1 VT323,monospace;text-align:center;background:#2b4566;color:#fff;border:3px solid #000}.pw button.go{background:#f2d24a;color:#14100a}.pw button:hover,.pw button:focus-visible{outline:3px solid #fff}
-.pw textarea{box-sizing:border-box;width:100%;font:16px monospace;color:#111;background:#fff;border:3px solid #000;user-select:text;-webkit-user-select:text}
 .pw label{margin:0;display:flex;align-items:center;gap:8px;text-align:left;color:#fff}.pw input{all:unset;box-sizing:border-box;flex:1;min-width:0;width:200px;margin-left:auto;max-width:230px;min-height:44px;padding:6px 8px;background:#fff;color:#111;border:3px solid #000;font:20px/1 VT323,monospace;text-align:left;user-select:text;-webkit-user-select:text}.pw input:focus-visible{outline:3px solid #f2d24a}`;document.head.append(css)}
 function open(name){const m=msg;close();msg=m;box=el('div',{id:'pixsave'},el('div',{className:'pw'}));keys(box);document.body.append(box);draw();if(name&&q('.pn'))q('.pn').value=name}
 /* the menu page */

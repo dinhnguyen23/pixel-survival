@@ -7,7 +7,7 @@ const KEY='pixlang',VI=window.PIXVI||{},norm=s=>s.replace(/\s+/g,' ').trim(),low
 for(const k of Object.keys(VI)){low.set(k.toUpperCase(),VI[k]);
  if(k.includes('{}'))pats.push([new RegExp('^'+k.split('{}').map(x=>x.replace(/[.*+?^$()[\]\\|/{}]/g,'\\$&')).join('(.*?)')+'$'),VI[k],k.replace(/\{\}/g,'').length])}
 pats.sort((a,b)=>b[2]-a[2]);
-const read=()=>{try{const v=localStorage.getItem(KEY);if(v==='vi'||v==='en')return v}catch(e){}return/^vi/i.test(navigator.language||'')?'vi':'en'};
+const read=()=>{try{const v=localStorage.getItem(KEY);if(v==='vi'||v==='en')return v}catch(e){}return'en'}; // English until the player picks a language
 let lang=read();const missed=new Set();
 /* one text: a whole match first, then the ones with {} in them */
 function find(s,deep){if(!/\p{L}/u.test(s))return s;if(Object.hasOwn(VI,s))return VI[s];if(s===s.toUpperCase()&&low.has(s))return low.get(s).toUpperCase();
