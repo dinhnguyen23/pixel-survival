@@ -27,7 +27,7 @@ const chapter=n=>CHAPTERS.find(c=>c.n===+n);
 
 /* ---------- skin and settings: one text in the browser for all chapters, and in the player's account ---------- */
 const KEY='di_save',WASD={up:'w',left:'a',down:'s',right:'d'},ARROWS={up:'arrowup',left:'arrowleft',down:'arrowdown',right:'arrowright'};
-const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'},SLOTS=['shirt','back','head','eye','hand','hood'];
+const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'},SLOTS=['shirt','back','head','eye','hand','hood','pet'];
 /* SKIN: who = the picked character ('' = nothing picked yet, 'old0' or 'old1' = a look of the player's own from before there were characters),
    its colours, and eq = what is worn. OWN: what the player has. */
 function look(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}d=d||{};
@@ -47,8 +47,8 @@ const four={ // chapters 4 and 5: A is their account. The look is the same as in
   for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];if(d.SET.bind4)A.set.bind=Object.assign({},d.SET.bind4,{own:1});
   if(even)for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
  /* start over as a new player: the look stays, the items are gone. at: when. It is in the account too (A.rs), so that items from before do not come back from another device */
- reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';d.SKIN.in4=1;d.SET.reset=at})},
- put(k,i){change(d=>{d.OWN[i]=true;d.SKIN.eq[k]=i})}};
+ reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';if(PIXHERO.ITEMS[d.SKIN.who])Object.assign(d.SKIN,PIXHERO.colours('explorer'),{who:'explorer',long:0,skirt:0});d.SKIN.in4=1;d.SET.reset=at})},
+ put(k,i){change(d=>{d.OWN[i]=true;if(k!=='who')return d.SKIN.eq[k]=i;const h=PIXHERO.get(i);Object.assign(d.SKIN,PIXHERO.colours(i),{who:i,long:h.long?1:0,skirt:h.skirt?1:0})},'who')}};
 
 /* ---------- the mode: picked once on the Home screen, for every new game in every chapter. A saved game keeps its own mode ---------- */
 const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1],normal:['NORMAL','#2ea043','5 lives, lose gear when you die. Chapter 4 has 10 lives, and 10 more for 1 coin.',2],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements.",0]}; // the last one: how many times the coins of an achievement
@@ -126,10 +126,11 @@ function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el(
 
 /* ---------- SKIN: pick a character. It is the same one in every chapter ---------- */
 function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=layer.scrollTop;skin(onBack,m,more);layer.scrollTop=y},now=PIXHERO.get(S.who)||/^old/.test(S.who)?S.who:S.old.findIndex(o=>same(o,S))>=0?'old'+S.old.findIndex(o=>same(o,S)):'explorer';
- const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})},'who');again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:S.eq,wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
- const parts=[el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
+ const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})},'who');again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:{...S.eq,pet:''},wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
+ const parts=[el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).filter(([id])=>!PIXHERO.ITEMS[id]||d.OWN[id]).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
  const have=Object.keys(PIXHERO.ITEMS).filter(i=>d.OWN[i]);
- if(have.length)parts.push(el('h3',{textContent:'ACCESSORIES'}),el('div',{className:'pacc'},...have.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i},'who');again('')},on?'go':'');b.setAttribute('aria-pressed',on);return b})));
+ for(const[t,l]of[['PETS',have.filter(i=>PIXHERO.ITEMS[i][1]==='pet')],['ACCESSORIES',have.filter(i=>!/who|pet/.test(PIXHERO.ITEMS[i][1]))]])if(l.length)parts.push(el('h3',{textContent:t}),el('div',{className:'pacc'},...l.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i},'who');again('')},on?'go':'');if(k==='pet')b.prepend(PIXHERO.petPic(i,2));b.setAttribute('aria-pressed',on);return b})));
+ parts.push(el('p',{className:'dim',textContent:'More characters, pets and items are in the SHOP on the Home screen.'}));
  if(more)parts.push(...more(again));
  const code=el('input',{maxLength:20,autocomplete:'off',placeholder:'.....'});code.setAttribute('aria-label','CODE');parts.push(el('div',{className:'pcode'},el('span',{textContent:'CODE'}),code,button('REDEEM',()=>{const c=CODES[code.value.toUpperCase().replace(/[^A-Z]/g,'')];if(!c)return again('Wrong code.');four.put(PIXHERO.ITEMS[c][1],c);again('Redeemed: '+PIXHERO.ITEMS[c][0]+'!')})),
   el('p',{className:'pmsg',textContent:msg,role:'status'}),el('p',{className:'dim',textContent:'You look like this in every chapter. A character does not change how strong you are.'}));screen('SKIN',parts,onBack,'BACK','wide')}
