@@ -36,7 +36,7 @@ const ok4=(a,p)=>a.px?okPass(a.px,p):H4(a.salt+p)===a.h;
 const find4=n=>{const u=n.trim().toLowerCase();const all=db4();return Object.hasOwn(all,u)?all[u]:null};
 const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+' coins',saved:time(),ch4:code4(a)});
 /* only this chapter's own line changes, the other chapters keep theirs. Chapter 5 also changes the line of Chapter 4 (more: coins, friends and looks are the same account) */
-async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
+async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return}const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
  if(!now&&Date.now()-lastAt<15000)return;busy=true;
  try{const d=read(me.name)||me;if(g.look)g.look=carry(d.look,g.look);mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;if(!g.quiet)d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
 const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.show(!!(game&&(game.lang||game.menu)()))};
@@ -59,8 +59,11 @@ const partOf=t=>/^Chapter 1/.test(t)?'ch1':/^Chapter [23]/.test(t)?'ch23':/^Chap
 /* before a save is written: remember what is new, so that it is sent */
 function mark(d,g){const m=SRV&&meta(d.name);if(!m)return;const id=game.id;if(core(id,g.data)!==core(id,d[id])){m.d[id]=1;m.s[id]=g.status;m.a[id]=Date.now()}for(const k in g.more||{})if(core(k,g.more[k])!==core(k,d[k])){m.d[k]=1;m.a[k]=Date.now()}if(g.look&&g.look!==d.look)m.d.look=1;setMeta(d.name,m)}
 const holds=slot=>!!game&&(game.id===slot||(game.also||[]).includes(slot)),playingNow=slot=>holds(slot)&&!loading&&!game.menu();
+/* the coins and lives of a device (SET.wal, see PURSE in js/shared.js): its first four numbers only grow, so the bigger one is the newer one */
+const size=l=>Array.isArray(l)?l.slice(0,4).reduce((n,v)=>n+(+v||0),0):0;
 /* the finished chapters (SET.done) and the open lock of Chapters 4 and 5 (SET.open) only grow, until the player starts over (SET.reset). gain: a gets what only b has */
-const gain=(a,b)=>{const x=a.SET=a.SET||{},y=b.SET||{};let n=0;for(const k in y.done||{})if(y.done[k]&&!(x.done||{})[k]){x.done={...x.done,[k]:1};n++}if(y.open&&!x.open){x.open=1;n++}return n};
+const gain=(a,b)=>{const x=a.SET=a.SET||{},y=b.SET||{};let n=0;for(const k in y.done||{})if(y.done[k]&&!(x.done||{})[k]){x.done={...x.done,[k]:1};n++}if(y.open&&!x.open){x.open=1;n++}
+ for(const k in y.wal||{})if(size(y.wal[k])>size((x.wal||{})[k])){x.wal={...x.wal,[k]:y.wal[k]};n++}return n};
 /* a look that a chapter writes from its own memory does not lose them */
 const carry=(was,t)=>{try{const a=JSON.parse(t),b=JSON.parse(was||'{}');return((a.SET||{}).reset||0)===((b.SET||{}).reset||0)&&gain(a,b)?JSON.stringify(a):t}catch(e){return t}};
 const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other),x=(a.SET||{}).reset||0,y=(b.SET||{}).reset||0;if(x!==y)return x>y?mine:other;const newer=((a.SET||{}).at||0)>((b.SET||{}).at||0)?a:b,o=newer===a?b:a;for(const k in o.OWN)if(o.OWN[k]&&!newer.OWN[k])newer.OWN[k]=o.OWN[k];gain(newer,o);return JSON.stringify(newer)}catch(e){return other}}; // skins bought on either device stay, but not the ones from before the player started over
@@ -112,7 +115,8 @@ async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;t
  return go()}
 /* skin and settings, which PIXUI changes: they are in 'di_save' for this browser and in the account */
 let lookT=0,joined=null,beside=()=>[]; // beside: more buttons next to LOG OUT on the Home screen
-function look(t){const d=me&&(read(me.name)||me);if(d)t=carry(d.look,t);LS.set('di_save',t);if(!d)return;if(d.look===t)return;const m=SRV&&meta(d.name);if(m){m.d.look=1;setMeta(d.name,m)}d.look=t;try{write(d)}catch(e){return}me=d;clearTimeout(lookT);lookT=setTimeout(sync,1200)}
+/* quiet: it goes to the server with the next save, not right now */
+function look(t,quiet){const d=me&&(read(me.name)||me);if(d)t=carry(d.look,t);LS.set('di_save',t);if(!d)return;if(d.look===t)return;const m=SRV&&meta(d.name);if(m){m.d.look=1;setMeta(d.name,m)}d.look=t;try{write(d)}catch(e){return}me=d;if(quiet)return;clearTimeout(lookT);lookT=setTimeout(sync,1200)}
 /* on the Home screen: the browser takes the look of the player who is logged in */
 function dress(){if(game||!me)return;const d=read(me.name)||me,t=LS.get('di_save');if(d.look)LS.set('di_save',d.look);else if(t)look(t)}
 /* is there a game to continue in chapter n? here: yes, any: the shared save of Chapters 2 and 3 is in use ('here' or the number of the other one) */
@@ -143,8 +147,8 @@ function use(d){me=d;last='';lastAt=0;ask=null;LS.set('pixlast',d.name);LS.set('
 function found(){const n=LS.get('pixon');if(n!==null)return read(n);
  // first visit since the accounts became one: a player who stayed logged in to Chapter 4 stays logged in
  try{const o=JSON.parse(LS.get('ps4_db')||'null'),a=o&&o.on&&Object.values(o.accs).find(q=>q.key===o.on);if(!a)return null;const w=owner(a);if(w)return w;const name=clean(a.u);if(!name||read(name))return null;const d=from4(a,name,a.px||'c4.'+a.salt+'.'+a.h);write(d);return d}catch(e){return null}}
-/* the next player on this device starts with their own finished chapters */
-const fresh4=()=>{try{const o=JSON.parse(LS.get('di_save'));delete o.SET.done;delete o.SET.open;LS.set('di_save',JSON.stringify(o))}catch(e){}};
+/* the next player on this device starts with their own finished chapters, coins and lives */
+const fresh4=()=>{try{const o=JSON.parse(LS.get('di_save'));delete o.SET.done;delete o.SET.open;delete o.SET.wal;LS.set('di_save',JSON.stringify(o))}catch(e){}};
 async function out(){await store(true);if(SRV&&me){const n=me.name;await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);const m=meta(n);if(m&&m.t){call('logout',{},m.t).catch(()=>{});delete m.t;setMeta(n,m)}for(const k in clash)delete clash[k];net=''}me=null;ask=null;msg='';LS.set('pixon','');fresh4();if(game&&game.out)game.out();badge();draw()}
 const free=n=>{let i=2;while(read(n.slice(0,17)+' '+i)||find4(n.slice(0,17)+' '+i))i++;return n.slice(0,17)+' '+i};
 function enterHere(raw,p,mode=''){const n=clean(raw);if(!n)return say('Type your name.');if(!p)return say('Type your password.');
@@ -227,4 +231,4 @@ function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:
 const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(path,body,m.t).catch(e=>{if(e.code==='out')sync();throw e}):Promise.reject(Object.assign(new Error('out'),{code:'out'}))};
 /* usernames of the friends from before there was one list for all players */
 const oldFriends=()=>{const a=me&&acc4(read(me.name)||me);return[...new Set((a&&Array.isArray(a.fr)?a.fr:[]).map(f=>clean(f&&f.u)).filter(Boolean))]};
-return{start,mount,open,out,look,saved,past,claims,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{start,mount,open,out,look,saved,past,claims,four:()=>me&&acc4(read(me.name)||me)||null,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();

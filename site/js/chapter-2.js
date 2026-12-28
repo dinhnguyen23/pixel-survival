@@ -9,12 +9,12 @@ const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32,VW=480,VH=320;
 const SK={shirt:'#2f6fb0',backpack:'#255a92',pants:'#5c3a22',hair:'#4a3018',skin:'#f2c396',wing:'#ffffff',flame:0,bat:0,wings:0,horns:0},
  OWN={flame:0,bat:0,wings:0,horns:0},SET={light:1,zoom:1,music:.6,mute:0};
 try{const d=JSON.parse(localStorage.getItem('di_save')||'null');if(d){Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET)}}catch(e){}
-GAME.share={SK,OWN,SET};GAME.modes=D=>Object.keys(D).map(k=>({k,n:D[k].n,c:D[k].c,d:D[k].d}));
+GAME.share={SK,OWN,SET};PIXUI.purse=SET;GAME.modes=D=>Object.keys(D).map(k=>({k,n:D[k].n,c:D[k].c,d:D[k].d}));
 const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,SET}))}catch(e){}};
 function fit(){const q=2*(window.devicePixelRatio||1),s0=Math.min(innerWidth/VW,innerHeight/VH)*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;$('w').style.transform='scale('+s+')';C.style.filter='brightness('+SET.light+')'}
 addEventListener('resize',fit);fit();
 /* ---------- game state ---------- */
-const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'},normal:{n:'NORMAL',c:'#2ea043',l:5,d:'5 lives, lose gear when you die.'},
+const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'},normal:{n:'NORMAL',c:'#2ea043',l:PIXUI.LIFE.free,d:'3 lives, lose gear when you die. More lives cost coins.'},
  hardcore:{n:'HARDCORE',c:'#d63a2f',l:1,d:'1 life. Die and the world is deleted.'},tester:{n:'TESTER',c:'#e8c04a',l:Infinity,d:"Can't die. Every gear."}};
 let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,gems=0,inv=0,skillCd=0,att=0,face=[1,0],now=0,toastS='',toastT=0,
  keys={},P={x:0,y:0},L=null,fx=[],ents=[],bs=[],pr=[],hd=[],seek={done:0,gone:0},seekPrev=5,B=null,done1=false,done2=false,done3=false,city=null,sk2=null;
@@ -34,8 +34,8 @@ addEventListener('keydown',e=>{if(e.key==='Escape')pause()});
 const show=id=>{for(const k of['story','over','end'])$(k).classList.toggle('hid',k!==id)};
 function pick(k){diff=k;lives=DIFF[k].l;show('story')}
 function begin(a){show('');scene='play';hp=maxHp=5;dmg=1;spd=90;gems=0;if(diff==='tester')gear({sword:1,armor:1,boots:1});
- if(a){diff=Object.keys(DIFF)[a[1]];lives=a[2]===0?Infinity:Math.max(1,a[2]);dmg=a[3]/2;maxHp=a[4];spd=a[5]?112:90;gems=a[6];done2=!!a[7];done3=!!a[8];seek.done=a[9]&1;seek.gone=(a[9]>>1)&1;done1=!!(a[9]&4)||done2||done3;hp=maxHp}
- goto(0);say(a?'Progress loaded. Welcome back!':'You got teleported into a green dimension. There are 3 holes in the ground.',5)}
+ if(a){diff=Object.keys(DIFF)[a[1]];lives=DIFF[diff].l===Infinity?Infinity:diff==='normal'?a[2]:1;dmg=a[3]/2;maxHp=a[4];spd=a[5]?112:90;gems=a[6];done2=!!a[7];done3=!!a[8];seek.done=a[9]&1;seek.gone=(a[9]>>1)&1;done1=!!(a[9]&4)||done2||done3;hp=maxHp}
+ goto(0);say(a?'Progress loaded. Welcome back!':'You got teleported into a green dimension. There are 3 holes in the ground.',5);if(!lives)noLives()}
 $('go').onclick=()=>begin(null);
 /* ---------- player sprite (same look + accessories as chapter 1) ---------- */
 function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,SK,bob);c.restore()}
@@ -83,9 +83,11 @@ const AT={
  lava(){const s=RI(0,2),w=L.w*T/3;for(let i=0;i<3;i++)if(i!==s)add({x:i*w,y:0,w,h:L.h*T,d:3,b:now+1.4,c:now+2.6,col:'#ff5a1a'})},
  fish(n=5){for(let i=0;i<n;i++)ents.push({k:'f',x:R(1,L.w-1)*T,y:i%2?(L.h-1)*T:T/2,hp:3,mh:3,cd:0})}};
 function hurt(n){if(inv>0||diff==='tester')return;hp-=n;inv=1;if(hp<=0)die()}
-function die(){const inSeek=B&&B.n===4;if(inSeek){dmg=1;maxHp=5;spd=90;gems=0}lives--;if(lives<=0){scene='dead';show('over');return}
- if(diff==='normal'){dmg=1;maxHp=5;spd=90;say('You died and lost your gear! Lives left: '+lives,4)}else say('You died.');
- hp=maxHp;goto(0)}
+/* normal mode, and no lives left: buy lives, or a new game */
+function noLives(){scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();PIXUI.out(2,{go(){lives=1;resume();PIXSAVE.now()},async fresh(){scene='dead';diff='hardcore';await PIXSAVE.now();location.reload()}})}
+function die(){const inSeek=B&&B.n===4;if(inSeek){dmg=1;maxHp=5;spd=90;gems=0}lives--;const last=diff==='normal'&&lives<=0;if(last)lives=PIXUI.life()?1:0;else if(lives<=0){scene='dead';show('over');return}
+ if(diff==='normal'){dmg=1;maxHp=5;spd=90;say('You died and lost your gear! Lives left: '+(lives?PIXUI.total(lives):0),4)}else say('You died.');
+ hp=maxHp;goto(0);if(!lives)noLives()}
 function overlap(f,x,y){const r=7;
  if(f.r){for(const q of f.r)if(x+r>q[0]&&x-r<q[0]+q[2]&&y+r>q[1]&&y-r<q[1]+q[3])return q[4];return 0}
  return x+r>f.x&&x-r<f.x+f.w&&y+r>f.y&&y-r<f.y+f.h?f.d:0}
@@ -136,7 +138,7 @@ function boss(dt){B.t-=dt;
  if(fl)fl.v=1;if(sk&&sk.x<9*T)sk.x+=40*dt;                       // combo: skeleton walked in, every attack at once
  if(B.t<=0){const k=['bones','blue','purple','juice','lava','fish','ring','charge'][RI(0,7)];AT[k](k==='fish'?3:undefined);B.t=2.2}}
 function home(ms){fx=[];ents=[];pr=[];hd=[];B=null;inv=99;const go=()=>scene==='play'?goto(0):setTimeout(go,200);setTimeout(go,ms)}
-function killBoss(b){if(b.k==='seek'){bs.splice(bs.indexOf(b),1);seek.done=1;maxHp=seekPrev;hp=maxHp;gems+=5;say('Seek is defeated! Buff: the fishlemon now has 60 health.',6);home(1300);return}
+function killBoss(b){PIXUI.drop(diff,b.x,b.y-30);if(b.k==='seek'){bs.splice(bs.indexOf(b),1);seek.done=1;maxHp=seekPrev;hp=maxHp;gems+=5;say('Seek is defeated! Buff: the fishlemon now has 60 health.',6);home(1300);return}
  bs.splice(bs.indexOf(b),1);gems+=5;
  if(B.n===2){done2=true;say('The purple skeleton falls. You are teleported back.',4);home(900)}
  else if(B.ph===1){B.ph=2;B.t=2;fx=[];ents=[];bs=[{k:'sk',x:-T,y:5*T,hp:40,mh:40,v:1,r:60},{k:'fl',x:11*T,y:5*T,hp:40,mh:40,v:1,r:34}];say('The purple skeleton walks in! All the attacks come at once. Both have 40 health.',5)}
@@ -146,7 +148,7 @@ const DASH=5;let nums=[];const pop=(x,y,d)=>nums.push({x:x+R(-10,10),y,d,t:.9});
 function hitAt(x,y,r,d,sw,seen){let n=0;
  for(const e of ents.slice()){const dx=e.x-x,dy=e.y-y,m=Math.hypot(dx,dy);
   if(m<r&&!(seen&&seen.has(e))){if(seen)seen.add(e);e.hp-=d;e.h=.2;n++;e.x+=dx/(m||1)*14;e.y+=dy/(m||1)*14;
-   if(e.hp<=0){ents.splice(ents.indexOf(e),1);if(Math.random()<.3)gems++}}}
+   if(e.hp<=0){ents.splice(ents.indexOf(e),1);PIXUI.drop(diff,e.x,e.y-20);if(Math.random()<.3)gems++}}}
  for(const b of bs.slice())if((b.v||seen)&&!(seen&&seen.has(b))&&Math.hypot(b.x-x,b.y-y)<r+(b.r||16)){if(seen){seen.add(b);d=DASH;b.h=.4}pop(b.x,b.y-10,d);b.hp-=d;b.h=.2;n++;if(b.hp<=0)killBoss(b)}return n}
 function attack(){if(att>0||scene!=='play')return;att=.3;hitAt(P.x,P.y-6,48,dmg,1)}
 function skill(){if(skillCd>0||scene!=='play')return;skillCd=diff==='tester'?1:30;const seen=new Set(),b0=bs;inv=Math.max(inv,.8);hitAt(P.x,P.y,20,5,0,seen);
@@ -245,10 +247,11 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==='demo'){draw
   else fishlemon();
   g.restore()},b.k==='seek'?'#b01626':'#0b0610');
  nums=nums.filter(n=>(n.t-=1/60)>0);g.textAlign='center';g.font=16+'px "Press Start 2P"';for(const n of nums){n.y-=.6;g.fillStyle='#0b0610';for(const[a,b]of[[2,0],[-2,0],[0,2],[0,-2]])g.fillText('-'+n.d,n.x+a,n.y+b);g.fillStyle=n.d>=DASH?'#ffd54a':'#fff';g.fillText('-'+n.d,n.x,n.y)}g.textAlign='left';
+ PIXUI.drawDrops(g);
  if(inv<=0||inv>9||Math.floor(inv*10)%2){PIXHERO.pet(g,SK,'me',P.x,P.y+8,face[0]<0);g.save();g.translate(Math.round(P.x/2)*2,Math.round(P.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,walk&&Math.floor(now*7)%2?1:0,face[0]<0));g.restore()}
  g.restore();
  for(let i=0;i<maxHp;i++)heart(8+i*18,8,i<hp);
- g.fillStyle='#fff';g.font='10px monospace';g.fillText((lives===Infinity?'LIVES ∞':'LIVES '+lives)+'  GEMS '+gems+'  SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'),8,34);
+ g.fillStyle='#fff';g.font='10px monospace';g.fillText((lives===Infinity?'LIVES ∞':'LIVES '+(diff==='normal'?PIXUI.total(lives):lives))+'  GEMS '+gems+'  SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'),8,34);
  bs.forEach((b,i)=>bossBar(b,i,b.k==='fl'?'FISHLEMON':b.k==='seek'?'SEEK':'PURPLE SKELETON',b.k==='fl'?'#c9a200':b.k==='seek'?'#c0202e':'#8a3fd6'));
  if(toastT>0)msgBox(toastS)}
 /* ---------- music ---------- */

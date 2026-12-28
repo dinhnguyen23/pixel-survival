@@ -40,29 +40,80 @@ const mine=k=>({...Object.fromEntries(PIXHERO.KEYS.map(n=>[n,k[n]])),long:k.long
    those stay until the player picks something new here. 'at': when the player picked, the newest pick wins between two devices (js/accounts.js) */
 function change(f,...names){const d=look();f(d);if(names.length){const p=d.SET.picked=Object.assign({},d.SET.picked);for(const n of names)p[n]=1;d.SET.at=Date.now()}PIXSAVE.look(JSON.stringify(d))}
 const four={ // chapters 4 and 5: A is their account. The look is the same as in the other chapters
- wear(A){let d=look();const p=d.SET.picked||{},K=A.skin,even=(A.rs||0)===(d.SET.reset||0),own=even&&A.own.some(i=>!d.OWN[i]),first=!d.SKIN.in4,custom=first&&!K.who&&!PIXHERO.plain(K)&&!same(K,d.SKIN)&&!d.SKIN.old.some(o=>same(o,K));
+ wear(A){live=A;settle();let d=look();const p=d.SET.picked||{},K=A.skin,even=(A.rs||0)===(d.SET.reset||0),own=even&&A.own.some(i=>!d.OWN[i]),first=!d.SKIN.in4,custom=first&&!K.who&&!PIXHERO.plain(K)&&!same(K,d.SKIN)&&!d.SKIN.old.some(o=>same(o,K));
   if(first||own){change(x=>{const S=x.SKIN;S.in4=1;if(even)for(const i of A.own)x.OWN[i]=true;
     if(custom){S.old=[...S.old,mine(K)].slice(-2);if(!S.who&&PIXHERO.plain(S))Object.assign(S,mine(K))}   // a look made in Chapter 4 is kept, and used when there is no other
     if(first)for(const k of SLOTS)if(!S.eq[k]&&A.eq[k])S.eq[k]=A.eq[k]});d=look()}
   for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];
   if(even)for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
  /* start over as a new player: the look stays, the items are gone. at: when. It is in the account too (A.rs), so that items from before do not come back from another device */
- reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';if(PIXHERO.ITEMS[d.SKIN.who])Object.assign(d.SKIN,PIXHERO.colours('explorer'),{who:'explorer',long:0,skirt:0});d.SKIN.in4=1;d.SET.reset=at;d.SET.done={};d.SET.open=0})},
+ reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';if(PIXHERO.ITEMS[d.SKIN.who])Object.assign(d.SKIN,PIXHERO.colours('explorer'),{who:'explorer',long:0,skirt:0});d.SKIN.in4=1;d.SET.reset=at;d.SET.done={};d.SET.open=0;d.SET.wal={}})},
  put(k,i){change(d=>{d.OWN[i]=true;if(k!=='who')return d.SKIN.eq[k]=i;const h=PIXHERO.get(i);Object.assign(d.SKIN,PIXHERO.colours(i),{who:i,long:h.long?1:0,skirt:h.skirt?1:0})},'who')}};
 
 /* ---------- the mode: picked once on the Home screen, for every new game in every chapter. A saved game keeps its own mode ---------- */
-const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1],normal:['NORMAL','#2ea043','5 lives, lose gear when you die. Chapters 4 and 5 have 3 lives, and 3 more for 1 coin.',2],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements.",0]}; // the last one: how many times the coins of an achievement
-const LIFE={free:3,n:3,coins:1}; // Chapters 4 and 5 in normal mode: 3 lives, and 3 more for 1 coin. The texts with these numbers are in MODES here and in DIFF of both chapters
+const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1,1/4],normal:['NORMAL','#2ea043','3 lives, lose gear when you die. More lives cost coins.',2,1/3],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3,1/2],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements and no coins.",0,0]}; // the last two: how many times the coins of an achievement, and the chance that a monster drops a coin
+const LIFE={free:3,packs:[[5,10],[10,15],[20,20]]}; // normal mode in every chapter: the free lives of a new game, and the packs in the shop: [lives, coins]. The 3 is also in the texts of MODES here and of DIFF in the chapters
+const DAY=100; // monsters give at most this many coins a day, because some of them come back for ever
 const mode=()=>{const m=look().SET.mode;return Object.hasOwn(MODES,m)?m:'normal'};
 /* the line in a chapter that says which mode a new game gets. d: what this mode is in that chapter */
-const rateText=()=>{const r=MODES[mode()][3];return r?'Achievement coins: x'+r:'Achievement coins: none'};
-const modeLine=(d,coins)=>{const[n,c]=MODES[mode()],p=el('p',{className:'pmline'},el('b',{textContent:'MODE: '+n}),el('span',{textContent:d}),...(coins?[el('span',{textContent:rateText()})]:[]),el('span',{className:'dim',textContent:'Change the mode in SETTING on the Home screen.'}));p.style.setProperty('--c',c);return p};
+const rateText=()=>{const r=MODES[mode()][3];return r?'Achievement coins: x'+r:'Achievement coins: none'},dropText=()=>{const r=MODES[mode()][4];return r?'Coins from monsters: 1 in '+1/r:'Coins from monsters: none'};
+const modeLine=(d,coins)=>{const[n,c]=MODES[mode()],p=el('p',{className:'pmline'},el('b',{textContent:'MODE: '+n}),el('span',{textContent:d}),...(coins?[el('span',{textContent:rateText()})]:[]),el('span',{textContent:dropText()}),el('span',{className:'dim',textContent:'Change the mode in SETTING on the Home screen.'}));p.style.setProperty('--c',c);return p};
 
 /* ---------- achievements of Chapters 4 and 5: a harder mode pays more. The mode is the one of the game that is played, not the one in SETTING.
    A is the account, list its achievements (1 = done, 2 = coins claimed), key = chapter + id. A.am = the best mode so far, A.ap = what is paid already.
    Done again in a harder mode, the difference can be claimed. earn gives true when there is something new. */
 const earn=(A,list,key,id,m)=>{const r=m?MODES[m][3]:1,was=A.am[key]||1;if(!list[id]){list[id]=1;if(r>1)A.am[key]=r;return true}if(r<=was)return false;if(list[id]===2)A.ap[key]=was;list[id]=1;A.am[key]=r;return true};
 const worth=(A,key,coins)=>coins*((A.am[key]||1)-(A.ap[key]||0));
+
+/* ---------- PURSE: the coins and the extra lives of a player, the same in every chapter ----------
+   Most coins are in the account of Chapters 4 and 5 (A.coins). What happens in any chapter is written in SET.wal, which is part of the look:
+   one line for each device, [coins found, coins paid, lives bought, lives used, day, coins found on that day]. Only the device itself writes its line and
+   the numbers only grow, so two devices can be put together without losing a coin or counting it twice (js/accounts.js, gain).
+   A.wl remembers how much of every line is in A.coins already. r: the "start over" that the lines belong to (SET.reset). */
+let live=null,mem=null,kept=null,told=0,devId='';
+const device=()=>{if(devId)return devId;try{devId=localStorage.getItem('pixdev')||''}catch(e){}if(!/^[a-z0-9]{8}$/.test(devId)){devId=Array.from(crypto.getRandomValues(new Uint8Array(8)),v=>'abcdefghijklmnopqrstuvwxyz0123456789'[v%36]).join('');try{localStorage.setItem('pixdev',devId)}catch(e){}}return devId};
+const today=()=>{const d=new Date();return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()},whole=v=>Number.isFinite(+v)?Math.max(0,Math.floor(+v)):0;
+/* fresh: read it again. Otherwise it can be a second old, because the games ask for it all the time */
+function purse(fresh){const t=Date.now();if(kept&&!fresh&&t-kept.t<1000)return kept;let S=null;try{S=JSON.parse(PIXSAVE.data('look')).SET}catch(e){}S=S||look().SET;const wal={};for(const k in S.wal||{})if(Array.isArray(S.wal[k]))wal[k]=[0,1,2,3,4,5].map(i=>whole(S.wal[k][i]));
+ return kept={t,wal,reset:S.reset||0,A:live||PIXSAVE.four()}}
+/* the lines that are not in A.coins yet */
+function open4(p,A){const l=A&&A.wl||{},r=l.r||0,had=p.reset===r&&l.d||{},d={};let n=0;if(p.reset<r)return{n,l};for(const k in p.wal){const w=p.wal[k],h=had[k]||[0,0];d[k]=[Math.max(w[0],h[0]),Math.max(w[1],h[1])];n+=d[k][0]-h[0]-d[k][1]+h[1]}return{n,l:{r:p.reset,d:{...had,...d}}}}
+function settle(){if(!live)return;const o=open4(purse(true),live);live.coins=Math.max(0,live.coins+o.n);live.wl=o.l}
+const coins=()=>{const p=purse();return Math.max(0,(p.A?whole(p.A.coins):0)+open4(p,p.A).n)};
+/* extra lives. A.more and A.more5 are the ones that were bought before all chapters shared them */
+const stock=()=>{const p=purse();let n=p.A?whole(p.A.more)+whole(p.A.more5):0;for(const k in p.wal)n+=p.wal[k][2]-p.wal[k][3];return Math.max(0,n)};
+function put(add,quiet){const p=purse(true),k=device(),w=(p.wal[k]||[0,0,0,0,0,0]).map((v,i)=>v+(add[i]||0));if(add[0]){const d=today();w[5]=(w[4]===d?w[5]:0)+add[0];w[4]=d}
+ const wal={...p.wal,[k]:w},d=look();d.SET.wal=wal;if(mem)mem.wal=wal;PIXSAVE.look(JSON.stringify(d),quiet);kept=null;settle()}
+/* a monster is beaten at x, y in the picture of the game: 0 or 1 coin. m: the mode of that game */
+function drop(m,x,y){if(Math.random()>=MODES[m][4])return false;const p=purse(true),d=today();let n=0;for(const k in p.wal)if(p.wal[k][4]===d)n+=p.wal[k][5];
+ if(n>=DAY){if(told!==d){told=d;news(['You found '+DAY+' coins from monsters today. Tomorrow you can find more.'],6)}return false}
+ put([1],true);pops.push({x,y,at:performance.now()});return true}
+/* the coins that fly up. s: how big a pixel is in that picture */
+let pops=[];
+function drawDrops(c,s=2){const t=performance.now();pops=pops.filter(p=>t-p.at<1100);if(!pops.length)return;c.save();c.textAlign='left';c.textBaseline='alphabetic';c.font=8*Math.max(1,s*.75)+'px "Press Start 2P",monospace';
+ for(const p of pops){const k=(t-p.at)/1100,x=Math.round(p.x)-9*s,y=Math.round(p.y-(8+16*(1-(1-k)*(1-k)))*s),R=(f,a,b,w,h)=>{c.fillStyle=f;c.fillRect(x+a*s,y+b*s,w*s,h*s)};c.globalAlpha=Math.min(1,(1-k)*3);
+  R('#0b0610',1,-1,5,9);R('#0b0610',-1,1,9,5);R('#0b0610',0,0,7,7);R('#f2d24a',1,0,5,7);R('#f2d24a',0,1,7,5);R('#fff2a8',1,1,2,3);R('#a8761a',3,2,1,3);R('#c79a3a',5,2,1,3);
+  c.fillStyle='#0b0610';for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])c.fillText('+1',x+(10+a)*s,y+(7+b)*s);c.fillStyle='#f2d24a';c.fillText('+1',x+10*s,y+7*s)}c.restore()}
+/* buy a pack of lives */
+function buy(n){const k=LIFE.packs.find(p=>p[0]===+n);if(!k||coins()<k[1])return false;put([0,k[1],k[0]]);return true}
+const poor=()=>coins()<LIFE.packs[0][1]&&!stock();
+/* a game has no lives of its own left: take one extra life. false: there is none */
+function life(){purse(true);if(!stock())return false;put([0,0,0,1]);return true}
+/* the number to show: the lives of the game and the extra ones */
+const total=own=>own+stock();
+const packText=([n,c])=>n+' LIVES: '+c+' COINS';
+/* the packs as buttons. done: what happens after one is bought */
+const packs=done=>el('div',{className:'ppacks'},...LIFE.packs.map(k=>{const b=button(packText(k),()=>{if(buy(k[0]))done(k[0])});b.disabled=coins()<k[1];return b}));
+const bank=(...more)=>el('div',{className:'pbank'},el('span',{className:'plive',textContent:'Extra lives: '+stock()}),el('span',{className:'pcoins',textContent:coins()+' coins'}),...more);
+const LIVES_NOTE='Extra lives work in every chapter in NORMAL mode. They are used when the lives of your game are gone.';
+function lives(onBack,msg=''){screen('BUY LIVES',[bank(),el('p',{className:'dim',textContent:LIVES_NOTE}),packs(n=>lives(onBack,'You have '+n+' new lives!')),el('p',{className:'pmsg',textContent:msg,role:'status'}),...(coins()<LIFE.packs[0][1]?[el('p',{className:'dim',textContent:EARN})]:[])],onBack)}
+const EARN='Beat monsters in any chapter to find coins.';
+/* chapters 1 to 3 in normal mode: no lives left. The game waits here, also when the player comes back later. go: play on, fresh: delete this game */
+function out(n,{go,fresh}){const again=()=>out(n,{go,fresh});if(life()){close();return go()}
+ screen('NO LIVES LEFT',[bank(),el('p',{className:'plast',textContent:'Buy lives to play on:'}),packs(again),el('p',{className:'dim',textContent:EARN+' A new game has '+LIFE.free+' lives again, and you keep your coins.'}),
+  button('NEW GAME',()=>{screen('START A NEW GAME?',[el('p',{className:'plast',textContent:'Your old game is deleted. You keep your coins.'}),button('NEW GAME',fresh,'go')],again);layer.className='over'}),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'Your game is saved.'})]:guest())],null);layer.className='over'}
+/* a short text at the bottom of the screen */
+function news(lines,sec){const o=document.getElementById('pixnews');if(o)o.remove();const p=el('p',{id:'pixnews'},...lines.map(t=>el('span',{textContent:t})));p.setAttribute('role','status');document.body.append(p);setTimeout(()=>p.remove(),sec*1000)}
 
 /* ---------- screens that belong together have tabs. nav(tab, back) opens one: js/menu.js and js/hub.js set it ---------- */
 const TABS={set:[['set','GAME'],['account','ACCOUNT']],shop:[['shop','ITEMS AND LIVES'],['classes','CLASSES']]};let nav=null;
@@ -91,7 +142,7 @@ function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('
  if(typeof PIXMUSIC!=='undefined')parts.push(el('p',{className:'dim mstat'}));
  if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
  parts.push(el('h3',{textContent:'MOVING'}),el('p',{textContent:'Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.'}));screen('SETTING',parts,onBack)}
-function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()+' (Chapters 4 and 5)'}),el('p',{className:'dim',textContent:'For new games in every chapter. A saved game keeps its own mode.'}))};paint();return box}
+function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()+' (Chapters 4 and 5)'}),el('p',{className:'pcoins',textContent:dropText()+' (all chapters)'}),el('p',{className:'dim',textContent:'For new games in every chapter. A saved game keeps its own mode.'}))};paint();return box}
 /* the settings of the Home screen: for every chapter */
 function homeSettings(onBack){settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k)},onBack)}
 /* the settings inside a chapter: 1 to 3 work on their own SET, 4 and 5 on their account */
@@ -119,7 +170,7 @@ function progress(plain){let S=null;try{S=JSON.parse(PIXSAVE.data('look')).SET}c
 /* chapter n is finished. SET: the settings in the memory of that chapter. wait: seconds until the ending is over and the news can show */
 function finish(n,SET,wait=0){const was=progress(true);progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});
  const now=progress(),fresh=now.all?[]:was.shut.filter(k=>now.open(k));if(!fresh.length)return;
- const p=el('p',{id:'pixnews'},...fresh.map(k=>el('span',{textContent:'Chapter '+k+' is open now!'})),...now.shut.map(k=>el('span',{textContent:'Finish 1 more chapter to open Chapter '+k+'.'})));p.setAttribute('role','status');setTimeout(()=>{document.body.append(p);setTimeout(()=>p.remove(),9000)},wait*1000)}
+ setTimeout(()=>news([...fresh.map(k=>'Chapter '+k+' is open now!'),...now.shut.map(k=>'Finish 1 more chapter to open Chapter '+k+'.')],9),wait*1000)}
 /* the buttons that start an online game, for PLAY ONLINE and TEAM UP. A locked chapter shows its lock */
 const starts=(go,again)=>{const p=progress();return CHAPTERS.filter(c=>c.account).map(c=>{const b=button('Chapter '+c.n,p.open(c.n)?x=>go(c.n,x):()=>locked(c.n,again,{why:'online'}),p.open(c.n)?'go':'pshut');if(!p.open(c.n))b.insertAdjacentHTML('afterbegin',LOCK);return b})};
 /* the screen of a locked chapter. why: 'invite' = a friend calls, 'online' = PLAY ONLINE and TEAM UP. login: what LOG IN does for a player who is not logged in */
@@ -169,8 +220,9 @@ const guest=()=>PIXSAVE.name?[]:[el('p',{className:'dim',textContent:'You are no
 /* chapters 1 to 3. load(): play the save. modes: [{k,d}], pick(k): a new game */
 function start(n,{load,modes,pick}){const c=chapter(n),s=PIXSAVE.saved(n),again=()=>start(n,{load,modes,pick}),k=mode(),line=()=>modeLine(modes.find(m=>m.k===k).d),play=()=>{close();pick(k)},pic=el('img',{src:'assets/pics/'+c.pic,alt:'',className:'ppic',width:800,height:450});
  const sure=()=>screen('',[title(c),el('h2',{textContent:'START A NEW GAME?'}),el('p',{className:'plast',textContent:s.any==='here'?'If you start a new game, it takes the place of your old one.':'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+s.any+'.'}),line(),button('NEW GAME',play,'go')],again);
- if(!s.here)return void screen('',[title(c),pic,line(),...guest(),button('START',s.any?sure:play,'go')],home,'HOME');
- screen('',[title(c),pic,el('p',{className:'plast',textContent:s.status}),button('CONTINUE',()=>{close();if(load()===false){again();layer.querySelector('.plast').textContent='This save can not be opened.'}},'go'),button('NEW GAME',sure)],home,'HOME')}
+ const shop=k==='normal'||/, normal$/.test(s.status)?[bank(button('BUY LIVES',()=>lives(again)))]:[bank()];
+ if(!s.here)return void screen('',[title(c),pic,line(),...guest(),button('START',s.any?sure:play,'go'),...shop],home,'HOME');
+ screen('',[title(c),pic,el('p',{className:'plast',textContent:s.status}),button('CONTINUE',()=>{close();if(load()===false){again();layer.querySelector('.plast').textContent='This save can not be opened.'}},'go'),button('NEW GAME',sure),...shop],home,'HOME')}
 /* chapters 1 to 3 while playing */
 function pause(n,{resume,SET,changed}){const again=()=>pause(n,{resume,SET,changed});
  screen('PAUSED',[button('RESUME',()=>{close();resume()},'go'),button('SETTING',()=>gameSettings(SET,changed,again)),button('HOW TO PLAY',()=>how(n,again)),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'The game saves by itself.'})]:guest())],null);layer.className='over';back=()=>{close();resume()}}
@@ -180,8 +232,10 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
  const add=(icon,label,f)=>{const x=el('button',{type:'button',className:'pb',innerHTML:ICON[icon],title:label,onclick:e=>{e.stopPropagation();x.blur();const g=game();if(!g)return;g.stop();f(g,()=>{close();g.go()})}});x.setAttribute('aria-label',label);b.append(x)};
  add('home','HOME',(g,back)=>{screen('GO HOME?',[el('p',{className:'plast',textContent:g.note&&g.note()||(PIXSAVE.name?'Your game is saved. A boss fight starts again when you come back.':'You are not logged in, so this game is not saved. Log in on the Home screen to save it.')}),button('HOME',home,'go')],back);layer.className='over'});
  add('set','SETTING',(g,back)=>g.set(back));for(const t of['pointerdown','mousedown','touchstart'])b.addEventListener(t,e=>e.stopPropagation());
- document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
+ // the coins. Chapters 4 and 5 show them with the lives
+ const n=el('span',{className:'pcount'}),num=el('b');n.innerHTML=ICON.coin;n.append(num);n.setAttribute('role','img');b.prepend(n);
+ document.body.append(b);setInterval(()=>{b.hidden=!game();n.hidden=!!live;if(b.hidden||live)return;const t=String(coins());if(num.textContent!==t){num.textContent=t;n.setAttribute('aria-label',t+' coins')}},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
-const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
+const ICON={coin:px('M3 0h5v1h2v2h1v5h-1v2h-2v1h-5v-1h-2v-2h-1v-5h1v-2h2zM5 3v5h1v-5z'),home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
 const LOCK='<svg viewBox="0 0 11 12" width="66" height="72" shape-rendering="crispEdges" aria-hidden="true"><path fill="#c9d2e0" d="M3 0h5v1h-5zM2 1h2v4h-2zM7 1h2v4h-2z"/><path fill="#f2d24a" d="M1 5h9v7h-9z"/><path fill="#805a1c" d="M1 11h9v1h-9zM5 7h1v3h-1zM4 7h3v1h-3z"/></svg>';
-return{key,dir,LOCK,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,packText,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
