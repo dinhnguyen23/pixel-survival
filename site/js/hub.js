@@ -17,8 +17,8 @@ UI.skin=()=>{blank();PIXUI.skin(PIXUI.home,'',again=>{save();if(!A.items.length)
  return[make('h3',{textContent:'YOUR OWN ITEMS'}),make('div',{className:'pacc'},...A.items.map((it,i)=>{const b=make('button',{type:'button',className:'pb'+(A.wear===i?' go':''),textContent:it.n,onclick:()=>{A.wear=A.wear===i?null:i;save();again('')}});b.dataset.raw=1;return b})),make('p',{className:'dim',textContent:'Items with your own pictures show only in Chapters 4 and 5.'})]})};
 const show=k=>{if(k)at=k;PIXUI.close();ui(at)};PIXUI.nav=show;
 /* packs of extra lives, for every chapter. The prices are LIFE in js/shared.js */
-const shop0=UI.shop;UI.shop=m=>{shop0(m);const box=make('div',{className:'grid'});box.innerHTML=PIXUI.LIFE.packs.map(([n,c])=>'<div class="card lives"><b>'+n+' LIVES</b>'+btn('lives',c+' COINS','data-v="'+n+'" '+(A.coins<c?'disabled':''),'go')+'</div>').join('');
- U.querySelector('h2:not(.phead h2)').before(make('h2',{textContent:'LIVES'}),make('p',{textContent:'You have '+PIXUI.stock+' extra lives.'}),make('p',{className:'dim',textContent:PIXUI.LIVES_NOTE}),box)};
+const shop0=UI.shop;UI.shop=m=>{shop0(m);const box=make('div',{className:'grid'});box.innerHTML=PIXUI.LIFE.packs.map(([n,c])=>'<div class="card lives"><b>'+PIXUI.many(n,'LIFE','LIVES')+'</b>'+btn('lives',PIXUI.many(c,'COIN','COINS'),'data-v="'+n+'" '+(A.coins<c?'disabled':''),'go')+'</div>').join('');
+ U.querySelector('h2:not(.phead h2)').before(make('h2',{textContent:'LIVES'}),make('p',{textContent:'You have '+PIXUI.many(PIXUI.stock,'extra life','extra lives')+'.'}),make('p',{className:'dim',textContent:PIXUI.LIVES_NOTE}),box)};
 ACT.lives=n=>{if(PIXUI.buy(n))keepUI('shop')};
 /* delete the account: the password, then a second tap */
 const account0=UI.account;UI.account=m=>{account0(m);const b=make('div',{});b.innerHTML=btn('go','DELETE ACCOUNT','data-v="erase"');U.firstChild.querySelector('[data-a=back]').before(b.firstChild)};

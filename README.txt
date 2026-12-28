@@ -76,8 +76,10 @@ A new chapter uses PIXUI.key(e) for the pressed key and PIXUI.dir(keys) for the 
 
 COINS AND LIVES
 Everything is in js/shared.js: MODES has the chance that a monster drops a coin in each mode, DAY how many coins monsters give at most on one day,
-LIFE the free lives of a new game in normal mode and the packs of extra lives in the shop. The 3 free lives are also in texts: MODES, DIFF in the
-chapters and js/lang-vi.js. Coins and extra lives are the same in every chapter. They are kept in SET.wal, see PURSE in js/shared.js.
+LIFE the free lives of a new game in normal mode and the packs of extra lives in the shop. The 3 free lives are also in the text of MODES
+and in js/lang-vi.js. Coins and extra lives are the same in every chapter. They are kept in SET.wal, see PURSE in js/shared.js.
 A new chapter sets PIXUI.purse=SET once, calls PIXUI.drop(mode,x,y) when a monster is beaten and PIXUI.drawDrops(canvas) while it draws.
 When the lives of a game are gone it asks PIXUI.life() for an extra one, and shows PIXUI.out when there is none.
+The heart with the number of lives at the top right is the same in every chapter: PIXUI.bar({...,lives:()=>[mode,lives]}) while playing and
+PIXUI.corner(mode,lives) on a start screen (PIXUI.start does it by itself, with modes and saved). It adds the bought lives in normal mode.
 Online, everybody in the fight gets their own chance on a coin.
