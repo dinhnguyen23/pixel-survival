@@ -22,3 +22,16 @@ if ! jq -e 'has("known")' <<<"$answer" >/dev/null 2>&1; then
   echo "::error::The game is live, but the account server does not work, so log in and saves do not sync. An answer of 'setup' means the database is not connected as DB."
   exit 1
 fi
+
+if [ "${ONLINE:-}" = 1 ]; then
+  answer=$(curl -sS -X POST "https://$SITE_HOST/api/online" -H 'Content-Type: application/json' -d '{}')
+  echo "Game server: $answer"
+  # Knocks on the door without a log in: the answer 101 means that players can connect.
+  door=$(curl -sS --http1.1 --max-time 5 -o /dev/null -w '%{http_code}' "https://$SITE_HOST/api/play?code=5check2" -H "Origin: https://$SITE_HOST" -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
+    -H 'Sec-WebSocket-Version: 13' -H "Sec-WebSocket-Key: $(head -c 16 /dev/urandom | base64)" -H 'Sec-WebSocket-Protocol: pix, none' || true)
+  echo "Door for players: $door"
+  if ! jq -e '.on == true' <<<"$answer" >/dev/null 2>&1 || [ "${door:0:3}" != 101 ]; then
+    echo "::error::The game is live, but playing online does not work."
+    exit 1
+  fi
+fi

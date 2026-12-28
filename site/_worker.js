@@ -4,7 +4,10 @@
 
    Passwords: the browser turns the password into a key with PBKDF2 (300,000 rounds, a random salt for each player)
    and only that key is sent. The server keeps a salted SHA-256 of the key, never the password or the key.
-   Log ins are random tokens, and only their SHA-256 is kept. */
+   Log ins are random tokens, and only their SHA-256 is kept.
+
+   Playing online: /api/play is a WebSocket. This server checks the log in and hands the player over to the game server
+   (rooms/worker.js), which is connected with the name ROOMS. */
 const SLOTS=['look','ch1','ch23','ch4','ch5'],MAX=700000,DAY=864e5,STAY=180*DAY,QUARTER=15*60e3;
 const TABLES=['CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,low TEXT NOT NULL UNIQUE,name TEXT NOT NULL,salt TEXT NOT NULL,ssalt TEXT NOT NULL,hash TEXT NOT NULL,made INTEGER NOT NULL)',
 'CREATE TABLE IF NOT EXISTS saves(uid INTEGER NOT NULL,slot TEXT NOT NULL,data TEXT NOT NULL,status TEXT NOT NULL,rev INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(uid,slot)) WITHOUT ROWID',
@@ -26,12 +29,25 @@ const blocked=async(db,list)=>{const now=Date.now();for(const[k,max]of list){con
 const count=(db,list)=>db.batch(list.map(([k,,time])=>db.prepare('INSERT INTO tries(k,n,until) VALUES(?1,1,?2) ON CONFLICT(k) DO UPDATE SET n=CASE WHEN until>?3 THEN n+1 ELSE 1 END,until=CASE WHEN until>?3 THEN until ELSE ?2 END').bind(k,Date.now()+time,Date.now())));
 
 async function logIn(db,uid){const token=random(32),now=Date.now();await db.batch([db.prepare('INSERT INTO logins(hash,uid,at) VALUES(?,?,?)').bind(await sha(token),uid,now),db.prepare('DELETE FROM logins WHERE at<?').bind(now-STAY),db.prepare('DELETE FROM tries WHERE until<?').bind(now)]);return token}
-async function who(db,req){const m=/^Bearer ([0-9a-f]{64})$/.exec(req.headers.get('authorization')||'');if(!m)throw new Stop('out',401);const hash=await sha(m[1]),now=Date.now();
+const who=(db,req)=>whose(db,(/^Bearer (.*)$/.exec(req.headers.get('authorization')||'')||[])[1]);
+async function whose(db,token){if(!isKey(token))throw new Stop('out',401);const hash=await sha(token),now=Date.now();
  const r=await db.prepare('SELECT l.at,u.* FROM logins l JOIN users u ON u.id=l.uid WHERE l.hash=? AND l.at>?').bind(hash,now-STAY).first();if(!r)throw new Stop('out',401);
  if(r.at<now-7*DAY)await db.prepare('UPDATE logins SET at=? WHERE hash=?').bind(now,hash).run();r.login=hash;return r}
 const checkPass=async(u,key)=>isKey(key)&&same(await sha(u.ssalt+key),u.hash);
 
+/* join a game. A browser can't read why a WebSocket was refused, so it is opened and told the reason.
+   The token comes as a WebSocket protocol, because an address would show up in logs. */
+const CODE=/^[45][a-z2-9]{6}$/;
+async function play(req,env,url,setUp){const token=(req.headers.get('sec-websocket-protocol')||'').split(',').map(s=>s.trim())[1];
+ try{const code=url.searchParams.get('code')||'';if(!CODE.test(code))throw new Stop('none',404);if(!env.DB||!env.ROOMS)throw new Stop('setup',503);await setUp();
+  const u=await whose(env.DB,token),limit=[['play '+u.id,200,QUARTER]];await blocked(env.DB,limit);await count(env.DB,limit);
+  const headers={upgrade:'websocket','sec-websocket-protocol':'pix','x-pix-id':(await sha('room '+code+' '+u.id)).slice(0,8)};if(url.searchParams.has('new'))headers['x-pix-new']='1';
+  return await env.ROOMS.fetch('https://rooms/'+code,{headers})}
+ catch(e){if(!(e instanceof Stop))console.error(e);const[mine,ws]=Object.values(new WebSocketPair());ws.accept();ws.send(JSON.stringify({e:e instanceof Stop?e.message:'server'}));ws.close(4004,'');return new Response(null,{status:101,webSocket:mine,headers:{'sec-websocket-protocol':'pix'}})}}
+
 const API={
+ // does the game server answer? For scripts/check-site.sh
+ async online({env}){return{on:!!env.ROOMS&&await(await env.ROOMS.fetch('https://rooms/check')).text()==='ok'}},
  // is this name an account? The browser needs the salt to make the key
  async name({db,body}){const u=await db.prepare('SELECT salt FROM users WHERE low=?').bind(cleanName(body.name).toLowerCase()).first();return u?{known:true,salt:u.salt}:{known:false}},
  async register({db,body,ip}){const name=cleanName(body.name);if(!name||!isSalt(body.salt)||!isKey(body.key))throw new Stop('bad',400);
@@ -60,12 +76,14 @@ const API={
   return{name:u.name,uid:u.id,ok,slots}}
 };
 export default{async fetch(req,env){const url=new URL(req.url);if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
+ const setUp=()=>ready||(ready=env.DB.batch(TABLES.map(t=>env.DB.prepare(t))).catch(e=>{ready=null;throw e}));
+ if(url.pathname==='/api/play'&&req.headers.get('upgrade')==='websocket'&&req.headers.get('origin')===url.origin)return play(req,env,url,setUp);
  try{const name=url.pathname.slice(5);if(!Object.hasOwn(API,name))throw new Stop('none',404);if(req.method!=='POST')throw new Stop('post',405);
   const from=req.headers.get('origin');if(from&&from!==url.origin)throw new Stop('origin',403);
   if(!env.DB)throw new Stop('setup',503);
   if(+(req.headers.get('content-length')||0)>4*MAX)throw new Stop('big',413);
   let body;try{body=JSON.parse(await req.text())}catch(e){throw new Stop('bad',400)}if(!body||typeof body!=='object')throw new Stop('bad',400);
-  if(!ready)ready=env.DB.batch(TABLES.map(t=>env.DB.prepare(t))).catch(e=>{ready=null;throw e});await ready;
+  await setUp();
   const ip=(await sha('pixel '+(req.headers.get('cf-connecting-ip')||'local'))).slice(0,24);
-  return json(await API[name]({db:env.DB,req,body,ip}))}
+  return json(await API[name]({db:env.DB,env,req,body,ip}))}
  catch(e){if(e instanceof Stop)return json({error:e.message},e.status);console.error(e);return json({error:'server'},500)}}};

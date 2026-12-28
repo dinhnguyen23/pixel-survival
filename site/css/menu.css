@@ -13,6 +13,7 @@ nav{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:14px}
 .pcard i{margin:auto 8px 8px;min-height:40px;display:flex;align-items:center;justify-content:center;font-style:normal;border:6px solid transparent;border-image:var(--ui-frame) 30 fill}
 .pcard i.go{border-image-source:var(--ui-frame-go)}
 .pmenu{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
+.pmenu .pb:first-child:nth-last-child(odd){grid-column:1/-1}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--ui-bg)}
 [hidden]{display:none!important}
 #account{width:100%;margin:0 auto}

@@ -114,6 +114,16 @@ function howAll(onBack,n=1){const top=row([...CHAPTERS.map(c=>[c.n,'Chapter '+c.
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
  p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
 
+/* ---------- PLAY ONLINE: start a game or join a friend. go(code, make) opens the chapter (js/menu.js) ---------- */
+function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el('input',{maxLength:120,autocomplete:'off',autocapitalize:'characters',spellcheck:false,placeholder:'5-ABC234'}),join=()=>{const c=PIXNET.read(box.value);if(c)go(c,false);else msg.textContent='Type the code from your friend. It looks like 5-ABC234.'};
+ box.setAttribute('aria-label','Code from your friend');
+ const pvp=button('',()=>{change(x=>{x.SET.pvp=x.SET.pvp===false});paint()},'ptick'),paint=()=>{const on=look().SET.pvp!==false;pvp.textContent=on?'ON':'OFF';pvp.setAttribute('aria-pressed',on)};paint();
+ screen('PLAY ONLINE',[el('p',{textContent:'Play with up to '+(PIXNET.CAP-1)+' friends, each on their own phone or computer. Only friends with the code or the link can come in.'}),
+  el('h3',{textContent:'START A GAME'}),el('div',{className:'ponline'},...CHAPTERS.filter(c=>c.account).map(c=>button('Chapter '+c.n,()=>go(PIXNET.code(c.n),true),'go'))),
+  el('h3',{textContent:'JOIN A FRIEND'}),el('div',{className:'pcode'},box,button('JOIN GAME',join)),msg,
+  el('label',{className:'prow'},el('span',{textContent:'Players can hurt each other (PVP)'}),pvp),
+  el('p',{className:'dim',textContent:'Keys, codes and open doors count for everybody. Online games are not saved, but you keep your coins and achievements. The mode is the one from SETTING.'})],onBack)}
+
 /* ---------- SKIN: pick a character. It is the same one in every chapter ---------- */
 function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=layer.scrollTop;skin(onBack,m,more);layer.scrollTop=y},now=PIXHERO.get(S.who)||/^old/.test(S.who)?S.who:S.old.findIndex(o=>same(o,S))>=0?'old'+S.old.findIndex(o=>same(o,S)):'explorer';
  const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})},'who');again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:S.eq,wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
@@ -140,9 +150,9 @@ function pause(n,{resume,SET,changed}){const again=()=>pause(n,{resume,SET,chang
 let games=null;
 function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{id:'pixbar',hidden:true}),game=()=>games.find(g=>g.on());
  const add=(icon,label,f)=>{const x=el('button',{type:'button',className:'pb',innerHTML:ICON[icon],title:label,onclick:e=>{e.stopPropagation();x.blur();const g=game();if(!g)return;g.stop();f(g,()=>{close();g.go()})}});x.setAttribute('aria-label',label);b.append(x)};
- add('home','HOME',(g,back)=>{screen('GO HOME?',[el('p',{className:'plast',textContent:PIXSAVE.name?'Your game is saved. A boss fight starts again when you come back.':'You are not logged in, so this game is not saved. Log in on the Home screen to save it.'}),button('HOME',home,'go')],back);layer.className='over'});
+ add('home','HOME',(g,back)=>{screen('GO HOME?',[el('p',{className:'plast',textContent:g.note&&g.note()||(PIXSAVE.name?'Your game is saved. A boss fight starts again when you come back.':'You are not logged in, so this game is not saved. Log in on the Home screen to save it.')}),button('HOME',home,'go')],back);layer.className='over'});
  add('set','SETTING',(g,back)=>g.set(back));for(const t of['pointerdown','mousedown','touchstart'])b.addEventListener(t,e=>e.stopPropagation());
  document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
-return{CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
