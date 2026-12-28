@@ -57,7 +57,7 @@ const partOf=t=>/^Chapter 1/.test(t)?'ch1':/^Chapter [23]/.test(t)?'ch23':/^Chap
 /* before a save is written: remember what is new, so that it is sent */
 function mark(d,g){const m=SRV&&meta(d.name);if(!m)return;const id=game.id;if(core(id,g.data)!==core(id,d[id])){m.d[id]=1;m.s[id]=g.status;m.a[id]=Date.now()}for(const k in g.more||{})if(core(k,g.more[k])!==core(k,d[k])){m.d[k]=1;m.a[k]=Date.now()}if(g.look&&g.look!==d.look)m.d.look=1;setMeta(d.name,m)}
 const holds=slot=>!!game&&(game.id===slot||(game.also||[]).includes(slot)),playingNow=slot=>holds(slot)&&!loading&&!game.menu();
-const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other);for(const k in a.OWN)if(a.OWN[k]&&!b.OWN[k])b.OWN[k]=a.OWN[k];return JSON.stringify(b)}catch(e){return other}}; // skins bought on either device stay
+const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other),x=(a.SET||{}).reset||0,y=(b.SET||{}).reset||0;if(x!==y)return x>y?mine:other;const newer=((a.SET||{}).at||0)>((b.SET||{}).at||0)?a:b,o=newer===a?b:a;for(const k in o.OWN)if(o.OWN[k]&&!newer.OWN[k])newer.OWN[k]=o.OWN[k];return JSON.stringify(newer)}catch(e){return other}}; // skins bought on either device stay, but not the ones from before the player started over
 function take(d,m,slot,s){d[slot]=s.data;m.r[slot]=s.rev;m.s[slot]=s.status;m.a[slot]=s.at;delete m.d[slot];if(slot==='ch4')LS.set('pixch4new '+(acc4(d)||{}).key,'1');const top=Object.keys(PARTS).filter(k=>d[k]&&m.a[k]).sort((x,y)=>m.a[y]-m.a[x])[0];if(top&&m.s[top]){d.playing=m.s[top];d.saved=time(new Date(m.a[top]))}}
 function sync(){if(!SRV||!me||leaving)return Promise.resolve();if(syncing){again=true;return syncing}
  return syncing=trade().catch(()=>{net='off'}).finally(()=>{syncing=null;shown();if(again){again=false;return sync()}})}
@@ -114,6 +114,10 @@ function saved(n){const d=me&&(read(me.name)||me),no={here:false,any:'',status:'
  if(n===4){const a=acc4(d);return{here:!!(a&&Array.isArray(a.slots)&&a.slots.some(Boolean)),any:'',status:s}}
  if(n===5)try{return{here:JSON.parse(v).s.some(Boolean),any:'',status:s}}catch(e){return no}
  return{here:true,any:'here',status:s}}
+/* start over as a new player: the games of all other chapters are gone here and, with the next sync, on every device. Chapter 4 does its own part first */
+function reset(){const d=Object.assign({},read(me.name)||me),m=SRV&&meta(d.name),at=Date.now();
+ for(const[k,v]of[['ch1',''],['ch23',''],['ch5',JSON.stringify({slot:0,at,s:[null,null,null],a:{}})]]){if(!d[k]&&!v)continue;d[k]=v;if(m){m.d[k]=1;m.s[k]='';m.a[k]=at}}
+ write(d);if(m)setMeta(d.name,m);me=d;last='';return store(true)}
 /* achievements of Chapters 4 and 5 with coins to claim */
 function claims(){const d=me&&(read(me.name)||me);if(!d)return 0;let five={};try{five=JSON.parse(d.ch5).a||{}}catch(e){}return[(acc4(d)||{}).ach||{},five].reduce((n,l)=>n+Object.values(l).filter(x=>x===1).length,0)}
 /* a line in the account box that tells how the sync goes */
@@ -185,4 +189,4 @@ function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:
  Promise.resolve(g.ready).then(async()=>{let d=found();if(SRV)care();if(d&&SRV&&(meta(d.name)||{}).t){me=d;loading=true;box=el('div',{id:'pixsave'},el('div',{className:'pw'},el('h3',{textContent:'LOADING YOUR SAVE'})));keys(box);document.body.append(box);await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);loading=false;close();d=me&&read(me.name)||d}
   if(d)use(d);else badge();if(g.begin&&g.menu())g.begin();if(d)askClash()});
  setInterval(()=>{badge();store(false)},500);const now=()=>store(true);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()});window.addEventListener('pagehide',now)}
-return{start,mount,open,out,look,saved,claims,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{start,mount,open,out,look,saved,claims,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
