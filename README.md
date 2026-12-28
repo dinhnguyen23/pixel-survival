@@ -35,10 +35,10 @@
 | 1 | **Desert Island** | Chop trees, craft tools and armor, fight, and find one of 2 endings |
 | 2 | **Contain and sanity** | Find a way out and fight |
 | 3 | **The Under World** | Kill the Demorgon and find a way to the Overworld |
-| 4 | **The haunted school** 🔒 | Search the lockers, desks and toilets, find the key, the code and the spear, then beat everybody in the right hall |
-| 5 | **Step into the Unknown** 🔒 | Beat the Trinity Spawnity, three entities one after the other. Your decisions change what happens |
+| 4 | **The haunted school** | Search the lockers, desks and toilets, find the key, the code and the spear, then beat everybody in the right hall |
+| 5 | **Step into the Unknown** | Beat the Trinity Spawnity, three entities one after the other. Your decisions change what happens |
 
-🔒 Chapters 4 and 5 open when you finish any one of Chapters 1 to 3.
+🔓 All chapters are open from the start. Chapters 4 and 5 need an account (free).
 
 ---
 
@@ -139,13 +139,13 @@ Add its page, then a line in `CHAPTERS`, `HOW` and `CREDITS` in `js/shared.js`, 
 </details>
 
 <details>
-<summary>🔒 The lock of Chapters 4 and 5</summary>
+<summary>🔓 All chapters are open</summary>
 
-Chapters with `lock:true` in `CHAPTERS` (`js/shared.js`) all open when any one of Chapters 1 to 3 is finished. The texts are there, in `js/hub.js` and in `js/lang-vi.js`.
+Every chapter is open from the start. Chapters 4 and 5 only ask the player to log in.
 
-A chapter calls `PIXUI.finish(number, SET)` at its ending. The finished chapters are `SET.done`, saved with the skin and the settings, so they sync.
+To lock a chapter again, add `lock:true` to its line in `CHAPTERS` (`js/shared.js`). It then opens when any chapter without a lock is finished. The texts about the lock name Chapters 4 and 5. They are in `js/shared.js`, `js/hub.js` and `js/lang-vi.js`.
 
-Players who played Chapter 4 or 5 before the locks came keep both open (`SET.open`). Starting over as a new player locks them again.
+A chapter still calls `PIXUI.finish(number, SET)` at its ending. The finished chapters are `SET.done`, saved with the skin and the settings, so they sync.
 
 </details>
 
