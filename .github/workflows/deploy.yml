@@ -45,13 +45,17 @@ jobs:
         if: steps.rooms.outputs.on == '1'
         run: echo 'window.PIXONLINE=1;' >> site/js/server.js
 
+      # Smaller files, and names that change when the file changes, so that browsers can keep them.
+      - name: Make the files quick to load
+        run: node scripts/build.mjs
+
       # There is no wrangler config file for the website on purpose: the database connection stays as set in the Cloudflare dashboard.
       - name: Send the game to Cloudflare
         env:
           CLOUDFLARE_API_TOKEN: ${{ steps.project.outputs.prefix }}${{ secrets.CLOUDFLARE_API_TOKEN }}
           PROJECT: ${{ steps.project.outputs.name }}
           BRANCH: ${{ steps.project.outputs.branch }}
-        run: npx --yes wrangler@4.177.0 pages deploy site --project-name="$PROJECT" --branch="$BRANCH" --commit-hash="$GITHUB_SHA" --commit-dirty=true
+        run: npx --yes wrangler@4.177.0 pages deploy dist --project-name="$PROJECT" --branch="$BRANCH" --commit-hash="$GITHUB_SHA" --commit-dirty=true
 
       - name: Check the live website
         env:

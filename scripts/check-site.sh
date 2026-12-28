@@ -15,6 +15,17 @@ for try in $(seq 1 12); do
   sleep 5
 done
 
+# The code of the Home screen must be there, and browsers must be allowed to keep it (scripts/build.mjs).
+page=$(curl -fsS -H 'Cache-Control: no-cache' "https://$SITE_HOST/?$GITHUB_RUN_ID")
+for file in $(grep -oE '(src|href)="(js|css|assets)/[^"]+"' <<<"$page" | cut -d'"' -f2 | sort -u); do
+  head=$(curl -fsSI "https://$SITE_HOST/$file")
+  if grep -qi '^content-type: text/html' <<<"$head" || ! grep -qi '^cache-control:.*immutable' <<<"$head"; then
+    echo "::error::$file is missing on the live website, or browsers do not keep it."
+    exit 1
+  fi
+done
+echo "The files of the Home screen are there."
+
 # Only asks if a name exists, so it does not make an account.
 answer=$(curl -sS -X POST "https://$SITE_HOST/api/name" -H 'Content-Type: application/json' -d '{"name":"deploy check"}')
 echo "Account server: $answer"

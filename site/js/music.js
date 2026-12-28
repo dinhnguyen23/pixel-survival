@@ -1,6 +1,7 @@
 /* ===== MUSIC =====
    Songs are in assets/music. play(name, loudness) every frame: it changes song softly only when the name changes.
    Each song has a start part and then repeats between two matching places, so there is no gap.
+   A song is downloaded when it is needed. It starts after its first seconds are here (feed), the rest joins in while it plays.
    Two ways to make sound: 'web' (Web Audio, smooth) and, if an app like Microsoft Teams blocks it, 'tag' (a normal <audio> player). */
 const PIXMUSIC=(()=>{const INFO={
  "desert_king": {"a": 17.99546, "b": 96.85261, "g": 0.692},
@@ -61,10 +62,33 @@ function hush(){const v=vs;vs=null;if(v&&v.s)try{v.s.stop()}catch(x){}if(vt&&!vt
 /* the sound button of Chapter 5: tries the other way of playing */
 function swap(){hush();if(mode==='web')useTag('you chose player 2');else{mode='web';if(tag&&tagN){keep(tagN,tag.currentTime);tag.pause()}tagN='';const w=want;want='';tok++;if(ac&&!run())ac.resume();start(w)}try{localStorage.setItem('pixplayer',mode)}catch(x){}}
 function bytes(n){const el=document.querySelector('script[data-song="'+n+'"]');if(!el||!el.textContent){missing=true;return null}const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
-async function load(n){if(bufs.has(n)){const b=bufs.get(n);bufs.delete(n);bufs.set(n,b);return b}const r=await fetch(fileOfSong(n));if(!r.ok)throw Error('song');const u=new Uint8Array(await r.arrayBuffer());const b=await new Promise((ok,no)=>{const p=ac.decodeAudioData(u.buffer,ok,no);if(p&&p.catch)p.catch(no)});bufs.set(n,b);while(bufs.size>2)bufs.delete(bufs.keys().next().value);return b}
+/* a song that is coming in: the bytes that are here already. It keeps coming when another song plays, so nothing is downloaded twice */
+const RATE=12000,coming=new Map(),silent=()=>mute||!vol; // RATE: bytes of one second, because all songs are mp3 with 96 kbit/s
+const good=r=>r&&r.ok&&!/html/.test(r.headers.get('content-type')||''),wait=ms=>new Promise(f=>setTimeout(f,ms));
+async function ask(u,o){let r=await fetch(u,o).catch(()=>null);if(!good(r)){await wait(500);r=await fetch(u,{cache:'reload'})}if(!good(r))throw Error('song');return r}
+function bring(n){let c=coming.get(n);if(c)return c;c={parts:[],size:0,done:false,bad:false,hear:new Set()};coming.set(n,c);
+ const tell=()=>{for(const f of c.hear)f();c.hear.clear()},read=async o=>{const r=await ask(fileOfSong(n),o);c.parts=[];c.size=0;if(!r.body||!r.body.getReader){c.parts=[new Uint8Array(await r.arrayBuffer())];c.size=c.parts[0].length;return}
+  const q=r.body.getReader();for(;;){const{done,value}=await q.read();if(done)return;c.parts.push(value);c.size+=value.length;tell()}};
+ read(ac?{}:{priority:'low'}).catch(()=>wait(1000).then(()=>read({}))).then(()=>{c.done=true},()=>{c.bad=true;coming.delete(n)}).then(tell);return c}
+function decode(c){const u=new Uint8Array(c.size);let i=0;for(const p of c.parts){u.set(p,i);i+=p.length}return new Promise((ok,no)=>{const p=ac.decodeAudioData(u.buffer,ok,no);if(p&&p.catch)p.catch(no)})}
+/* plays song n: after its first seconds are here, then again and again with more of it, until the whole song is here.
+   Each time it takes twice as much, or what there is when the sound is about to run out */
+async function feed(n,k){const b=bufs.get(n);if(b){bufs.delete(n);bufs.set(n,b);return put(n,b,0)}
+ const c=bring(n);let have=0;while(k===tok){
+  if(c.bad)throw Error('song');
+  if(c.done){const b=await decode(c);bufs.set(n,b);coming.delete(n);while(bufs.size>2)bufs.delete(bufs.keys().next().value);if(k===tok)put(n,b,0);return}
+  const sec=c.size/RATE-.3;if(sec>=(have?have*2:from(n)+3)||cur&&cur.sec&&sec>have+2&&cur.sec-at(cur,ac.currentTime)<1.5){have=sec;const b=await decode(c).catch(()=>null);if(k!==tok)return;if(b)put(n,b,Math.min(sec,b.duration,INFO[n].b));else have=1e9;continue}
+  await new Promise(f=>c.hear.add(f))}}
+/* sec: only so many seconds of the song are in b. 0 = all of it, then it repeats. When this song plays already, b goes on at the same place */
+function put(n,b,sec){const I=INFO[n],c=cur,t=ac.currentTime+.05,s=ac.createBufferSource(),h=ac.createGain();s.buffer=b;s.connect(h);let o,g;
+ if(c){o=at(c,t);g=c.g;h.gain.setValueAtTime(0,t);h.gain.linearRampToValueAtTime(1,t+.03);c.h.gain.setValueAtTime(1,t);c.h.gain.linearRampToValueAtTime(0,t+.03);c.s.stop(t+.05)}
+ else{o=Math.max(0,from(n));g=ac.createGain();g.gain.value=0;g.gain.setTargetAtTime(I.g*loud,t,o?.3:.04);g.connect(out)}
+ h.connect(g);if(sec)s.start(t,o,Math.max(.01,sec-o));else{s.loop=true;s.loopStart=I.a;s.loopEnd=Math.min(I.b,b.duration);s.start(t,o)}cur={n,s,h,g,t,o,sec}}
+const at=(c,t)=>{const p=c.o+(t-c.t);return c.sec?Math.min(p,c.sec):p}; // where in the song c is at time t
 const keep=(n,p)=>{const I=INFO[n];if(p>I.b)p=I.a+(p-I.a)%(I.b-I.a);left[n]=[p,Date.now()]},from=n=>{const l=left[n];return l&&Date.now()-l[1]<45e3?l[0]:0};
-function stop(){if(!cur)return;const c=cur,t=ac.currentTime;cur=null;keep(c.n,c.o+(t-c.t));c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,.22);c.s.stop(t+1.4)}
-async function start(n){want=n;const k=++tok;if(mode==='tag')return startTag(n);if(!ac)return;stop();if(!n||!INFO[n])return;let b=null;try{b=await load(n)}catch(e){if(k===tok)useTag('decode');return}if(!b||k!==tok)return;const I=INFO[n],s=ac.createBufferSource(),g=ac.createGain(),t=ac.currentTime+.05,o=from(n);s.buffer=b;s.loop=true;s.loopStart=I.a;s.loopEnd=Math.min(I.b,b.duration);g.gain.value=0;g.gain.setTargetAtTime(I.g*loud,t,o?.3:.04);s.connect(g);g.connect(out);s.start(t,Math.max(0,o));cur={n,s,g,t,o}}
+function stop(){if(!cur)return;const c=cur,t=ac.currentTime;cur=null;keep(c.n,at(c,t));c.g.gain.cancelScheduledValues(t);c.g.gain.setTargetAtTime(0,t,.22);c.s.stop(t+1.4)}
+async function start(n){want=n;const k=++tok;if(mode==='tag')return startTag(n);if(ac)stop();if(!n||!INFO[n]||silent())return;if(!ac){if(!bufs.has(n))bring(n);return} // no sound before the first tap, but the song comes in already
+ try{await feed(n,k)}catch(e){if(k===tok){stop();useTag('decode')}}}
 /* backup player */
 const song=()=>tag&&tag.src&&!tag.src.startsWith('data:audio/wav');
 const tagVol=()=>{if(tag&&tagN){const v=Math.min(1,gain()*INFO[tagN].g*loud*1.4);try{tag.volume=v}catch(e){}tag.muted=v===0}};
@@ -74,5 +98,6 @@ setInterval(()=>{if(mode==='tag'&&song()&&tagN){const I=INFO[tagN];if(tag.curren
 const status=()=>missing?'the songs are missing in this copy':mute||!vol?'music is off':mode==='tag'?(song()&&!tag.paused&&tagN&&tag.currentTime>0?'playing (backup player)':'blocked by this app ('+why+')'):!ac?'tap to start':run()?(cur?'playing':'quiet here'):'waiting ('+ac.state+')';
 setInterval(()=>{for(const e of document.querySelectorAll('.mstat'))e.textContent='Music: '+status()},400);
 return{play(n,v=1){n=n||'';if(n!==want){loud=v;start(n)}else if(v!==loud){loud=v;tagVol();if(cur)cur.g.gain.setTargetAtTime(INFO[n].g*v,ac.currentTime,.25)}},
-voice,hush,swap,set(v,m){if(!Number.isFinite(v))v=.6;if(v===vol&&!!m===mute)return;vol=Math.max(0,Math.min(1,v));mute=!!m;tagVol();if(out)out.gain.setTargetAtTime(gain(),ac.currentTime,.05)},
+voice,hush,swap,set(v,m){if(!Number.isFinite(v))v=.6;if(v===vol&&!!m===mute)return;const was=silent();vol=Math.max(0,Math.min(1,v));mute=!!m;tagVol();if(was&&!silent()&&want&&!cur&&mode==='web')start(want); // a song is not downloaded while the music is off
+ if(out)out.gain.setTargetAtTime(gain(),ac.currentTime,.05)},
 get info(){return{want,playing:mode==='tag'?(song()&&!tag.paused&&tag.duration>20?tagN:null):cur&&cur.n,state:ac&&ac.state,mode,why,mute,vol,gain:out&&out.gain.value,at:tag&&tag.currentTime,status:status()}}}})();
