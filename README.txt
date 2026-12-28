@@ -48,3 +48,8 @@ Test on your own computer, in two windows. Put window.PIXONLINE=1 in site/js/ser
 
 Accounts and saves are in the D1 database and also in each browser. The server never gets a password, only a scrambled key of it.
 Without an account server, make js/server.js empty: then accounts stay in each browser.
+
+SPECIAL CHARACTERS, PETS AND ITEMS
+js/characters.js has the list SPECIAL (name, price, place). Characters are drawn in HEROES, pets in PETS, items in deco (hand), behind and front.
+They are only looks and are the same in every chapter. A new chapter calls PIXHERO.pet(...) just before it draws the player.
+New ones must be this game's own designs, with a Vietnamese name in js/lang-vi.js.

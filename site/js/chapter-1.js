@@ -3180,6 +3180,7 @@
     ctx.outline(()=>drawPlayerOn(ctx, px, py, bob, player.facing==='left', player.invTimer>0 && Math.floor(player.invTimer*12)%2===0, armor.equipped));
     ctx.restore();
   }
+  function drawPet(ox=0, oy=0){ PIXHERO.pet(ctx, SKIN, scene, player.x+8, player.y+16, player.facing==='left', 1, ox, oy); }
   function drawPlayerOn(g, px, py, bob, flip, ghost, armored){
     g.save();
     if(flip){ g.translate(px+16, py); g.scale(-1,1); px=0; py=0; } else { g.translate(px,py); px=0; py=0; }
@@ -3333,7 +3334,7 @@
         drawPlayer(player.x-camX, player.y-camY-3);
         drawBoatRim(player.x-camX, player.y-camY, t);
       } else {
-        drawPlayer(Math.round(player.x)-camX, Math.round(player.y)-camY);
+        drawPet(camX, camY); drawPlayer(Math.round(player.x)-camX, Math.round(player.y)-camY);
       }
       if(fishCast){ // thrown line, bobber and the white circle where it landed
         const age = performance.now() - fishCast.t0;
@@ -3358,7 +3359,7 @@
         }
       }
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
-      drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y);
     } else if(scene==='inside'){
       const f = floors[currentFloor];
       for(let ty=0; ty<IH; ty++){
@@ -3367,7 +3368,7 @@
         }
       }
       f.monsters.forEach(m=>drawMonster(m));
-      drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y);
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
     } else if(scene==='merchantFight'){
       const f = merchantBossFloor;
@@ -3379,7 +3380,7 @@
       drawGasCloud(f);
       f.monsters.forEach(m=>drawMonster(m));
       drawMeteors(f);
-      drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y);
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
     } else if(scene==='voidFight'){
       const f = voidFloor;
@@ -3394,7 +3395,7 @@
       drawSwords(f, 'ground');
       drawMeteors(f);
       f.monsters.forEach(m=>drawMonster(m));
-      drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y);
       drawPillars(f, 'air');
       drawSwords(f, 'air');
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
@@ -3414,7 +3415,7 @@
       drawNukeGround(f);
       drawSwords(f, 'ground');
       f.monsters.forEach(m=>drawMonster(m));
-      drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y);
       drawSwords(f, 'air');
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
