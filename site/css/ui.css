@@ -41,7 +41,7 @@
 .pacc{display:flex;flex-wrap:wrap;gap:8px}.pcode{display:flex;gap:12px;align-items:center;justify-content:center}.pcode input{width:220px}.pmsg{min-height:28px;text-align:center;color:var(--ui-gold)}
 .pmodes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pmode{padding:10px 14px;text-align:left;border:4px solid var(--c);border-image:none;background:var(--ui-panel);display:flex;flex-direction:column;gap:4px}.pmode b{font:400 26px/1.1 VT323,monospace;color:var(--c)}.pmode span{font-size:20px;color:#dfe5ee}
 .pmodebox{display:flex;flex-direction:column;gap:8px;text-align:center}.pmodebox h3{text-align:left}.pmodebox .pmodes{grid-template-columns:repeat(4,1fr);gap:8px}.pmodebox .pmode{padding:8px 4px;text-align:center;border-color:var(--ui-line)}.pmodebox .pmode.on{border-color:var(--c);background:#3a2c1e}
-.pmline{display:flex;flex-direction:column;gap:2px;text-align:center}.pmline b{font-weight:400;font-size:24px;color:var(--c)}
+.pmline{display:flex;flex-direction:column;gap:2px;text-align:center}.pcoins{color:var(--ui-gold)}.pmline b{font-weight:400;font-size:24px;color:var(--c)}
 .prules{margin:0;padding-left:34px;display:flex;flex-direction:column;gap:8px;color:#e8ecf0}.prules li::marker{color:var(--ui-gold)}
 .ppic{align-self:center;width:min(100%,380px);height:auto;border:4px solid var(--ui-line);image-rendering:pixelated}.plast{text-align:center;color:#dfe5ee}
 
@@ -90,6 +90,7 @@ body:has(#pixui.over) #ui{visibility:hidden}
 #ui .grid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
 #ui input[type=checkbox]{border-color:var(--ui-line);background:#05070b}#ui .rules li::marker,#ui summary{color:var(--ui-gold)}
 #ui .phead{display:flex;flex-direction:column;gap:12px}#ui .phead h2{margin:0 0 6px;font-size:20px;text-align:center;text-shadow:3px 3px 0 #000}#ui .phead h3{margin:0;font:400 24px/1.2 VT323,monospace;color:var(--ui-gold)}#ui .phead .dim{margin:0;text-align:center}
+#ui .lives{--c:#e63946;text-align:center}#ui .lives>button{align-self:center;min-width:200px}
 #ui>.play>button[data-a=home]{align-self:center;min-width:180px}#ui .pmline{margin:0}
 #pixsnd{all:unset;position:fixed;left:8px;right:auto!important;top:8px!important;z-index:40;box-sizing:border-box;padding:8px 12px!important;background:var(--ui-panel)!important;border:4px solid var(--ui-line)!important;color:#fff;font:20px/1 PixIcons,VT323,monospace!important;cursor:pointer}
 #dlg,#help,#invite{border-color:var(--ui-line)!important;background:rgba(8,11,18,.96)!important}#chat{background:rgba(8,11,18,.96);border-left-color:var(--ui-line)}
@@ -98,6 +99,6 @@ body:has(#pixui.over) #ui{visibility:hidden}
 @media(max-height:820px){.pbox{gap:8px}.pbox h3{margin-top:2px}.prow{min-height:38px}.pback{margin-top:2px}}
 @media(max-width:640px){#ui.full>div:not(.bare){padding:0}
 .pcred{columns:1}.pheroes{grid-template-columns:repeat(3,1fr);gap:8px}.phero:nth-child(10):last-child{grid-column:2}
-.pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(3,1fr)}.pmodebox .pmodes{grid-template-columns:1fr 1fr}
+.pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(min(var(--n,3),3),1fr)}.pmodebox .pmodes{grid-template-columns:1fr 1fr}
 .pcode input{width:auto;flex:1;min-width:0}.pkeys{grid-template-columns:1fr 1fr}}
 @media(max-height:500px){#pixui,#ui.full{padding-top:14px}.ptitle h1{font-size:24px}.ptitle small{font-size:12px}.ppic{width:160px}.pmode{padding:6px 10px}}

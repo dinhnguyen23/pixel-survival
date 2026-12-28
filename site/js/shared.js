@@ -37,25 +37,35 @@ function look(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}c
   SET:Object.assign({light:1,zoom:1,music:.6},d.SET,{bind:Object.assign({},WASD,d.SET&&d.SET.bind)})}}
 const mine=k=>({...Object.fromEntries(PIXHERO.KEYS.map(n=>[n,k[n]])),long:k.long?1:0,skirt:k.skirt?1:0}),same=(a,b)=>JSON.stringify(mine(a))===JSON.stringify(mine(b));
 /* 'picked' remembers which settings were chosen in the shared screens. Chapters 4 and 5 kept their own settings before:
-   those stay until the player picks something new here. */
-function change(f,...names){const d=look();f(d);if(names.length){const p=d.SET.picked=Object.assign({},d.SET.picked);for(const n of names)p[n]=1}PIXSAVE.look(JSON.stringify(d))}
+   those stay until the player picks something new here. 'at': when the player picked, the newest pick wins between two devices (js/accounts.js) */
+function change(f,...names){const d=look();f(d);if(names.length){const p=d.SET.picked=Object.assign({},d.SET.picked);for(const n of names)p[n]=1;d.SET.at=Date.now()}PIXSAVE.look(JSON.stringify(d))}
 const four={ // chapters 4 and 5: A is their account. The look is the same as in the other chapters
- wear(A){let d=look();const p=d.SET.picked||{},K=A.skin,own=A.own.some(i=>!d.OWN[i]),first=!d.SKIN.in4,custom=first&&!K.who&&!PIXHERO.plain(K)&&!same(K,d.SKIN)&&!d.SKIN.old.some(o=>same(o,K));
-  if(first||own){change(x=>{const S=x.SKIN;S.in4=1;for(const i of A.own)x.OWN[i]=true;
+ wear(A){let d=look();const p=d.SET.picked||{},K=A.skin,even=(A.rs||0)===(d.SET.reset||0),own=even&&A.own.some(i=>!d.OWN[i]),first=!d.SKIN.in4,custom=first&&!K.who&&!PIXHERO.plain(K)&&!same(K,d.SKIN)&&!d.SKIN.old.some(o=>same(o,K));
+  if(first||own){change(x=>{const S=x.SKIN;S.in4=1;if(even)for(const i of A.own)x.OWN[i]=true;
     if(custom){S.old=[...S.old,mine(K)].slice(-2);if(!S.who&&PIXHERO.plain(S))Object.assign(S,mine(K))}   // a look made in Chapter 4 is kept, and used when there is no other
     if(first)for(const k of SLOTS)if(!S.eq[k]&&A.eq[k])S.eq[k]=A.eq[k]});d=look()}
   for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];if(d.SET.bind4)A.set.bind=Object.assign({},d.SET.bind4,{own:1});
-  for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
+  if(even)for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
+ /* start over as a new player: the look stays, the items are gone. at: when. It is in the account too (A.rs), so that items from before do not come back from another device */
+ reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';d.SKIN.in4=1;d.SET.reset=at})},
  put(k,i){change(d=>{d.OWN[i]=true;d.SKIN.eq[k]=i})}};
 
 /* ---------- the mode: picked once on the Home screen, for every new game in every chapter. A saved game keeps its own mode ---------- */
-const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.'],normal:['NORMAL','#2ea043','5 lives, lose gear when you die.'],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.'],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements."]};
+const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1],normal:['NORMAL','#2ea043','5 lives, lose gear when you die. Chapter 4 has 10 lives, and 10 more for 1 coin.',2],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements.",0]}; // the last one: how many times the coins of an achievement
+const LIFE={n:10,coins:1}; // Chapter 4 in normal mode: 10 lives, and 10 more for 1 coin
 const mode=()=>{const m=look().SET.mode;return Object.hasOwn(MODES,m)?m:'normal'};
 /* the line in a chapter that says which mode a new game gets. d: what this mode is in that chapter */
-const modeLine=d=>{const[n,c]=MODES[mode()],p=el('p',{className:'pmline'},el('b',{textContent:'MODE: '+n}),el('span',{textContent:d}),el('span',{className:'dim',textContent:'Change the mode in SETTING on the Home screen.'}));p.style.setProperty('--c',c);return p};
+const rateText=()=>{const r=MODES[mode()][3];return r?'Achievement coins: x'+r:'Achievement coins: none'};
+const modeLine=(d,coins)=>{const[n,c]=MODES[mode()],p=el('p',{className:'pmline'},el('b',{textContent:'MODE: '+n}),el('span',{textContent:d}),...(coins?[el('span',{textContent:rateText()})]:[]),el('span',{className:'dim',textContent:'Change the mode in SETTING on the Home screen.'}));p.style.setProperty('--c',c);return p};
+
+/* ---------- achievements of Chapters 4 and 5: a harder mode pays more. The mode is the one of the game that is played, not the one in SETTING.
+   A is the account, list its achievements (1 = done, 2 = coins claimed), key = chapter + id. A.am = the best mode so far, A.ap = what is paid already.
+   Done again in a harder mode, the difference can be claimed. earn gives true when there is something new. */
+const earn=(A,list,key,id,m)=>{const r=m?MODES[m][3]:1,was=A.am[key]||1;if(!list[id]){list[id]=1;if(r>1)A.am[key]=r;return true}if(r<=was)return false;if(list[id]===2)A.ap[key]=was;list[id]=1;A.am[key]=r;return true};
+const worth=(A,key,coins)=>coins*((A.am[key]||1)-(A.ap[key]||0));
 
 /* ---------- screens that belong together have tabs. nav(tab, back) opens one: js/menu.js and js/hub.js set it ---------- */
-const TABS={set:[['set','GAME'],['account','ACCOUNT'],['friends','FRIENDS']],skin:[['skin','CHARACTER'],['shop','SHOP'],['classes','CLASSES']]};let nav=null;
+const TABS={set:[['set','GAME'],['account','ACCOUNT'],['friends','FRIENDS']],shop:[['shop','ITEMS AND LIVES'],['classes','CLASSES']]};let nav=null;
 const row=(list,now,f)=>{const r=el('div',{className:'ptabs'},...list.map(([k,t])=>{const b=button(t,()=>f(k),k===now?'on':'');b.setAttribute('aria-pressed',k===now);return b}));r.style.setProperty('--n',list.length);return r};
 const tabs=(group,now)=>row(TABS[group],now,k=>k!==now&&nav(k,back));
 
@@ -86,13 +96,13 @@ function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('
  if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
  for(const g of m.keys){parts.push(el('h3',{textContent:g.title}));const r=el('div',{className:'pkeys'});for(const[k,t]of[['up','Forward'],['left','Left'],['down','Back'],['right','Right']]){const b=button(show(g.map[k]),b=>{if(rebind)rebind.b.textContent=show(rebind.map[rebind.k]);b.textContent='...';rebind={k,b,map:g.map,no:g.no,done:g.done}});r.append(el('div',{},el('span',{textContent:t}),b))}parts.push(r)}
  parts.push(el('p',{className:'dim',textContent:'Tap a moving key, then press the new key.'}));screen('SETTING',parts,onBack)}
-function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k});paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'dim',textContent:'For new games in every chapter. A saved game keeps its own mode.'}))};paint();return box}
+function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()+' (Chapters 4 and 5)'}),el('p',{className:'dim',textContent:'For new games in every chapter. A saved game keeps its own mode.'}))};paint();return box}
 /* the settings of the Home screen: for every chapter */
 function homeSettings(onBack){const d=look(),b4=Object.assign({},ARROWS,d.SET.bind4);settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k),
  keys:[{title:'MOVING KEYS, CHAPTERS 1 TO 3',map:d.SET.bind,no:NO[3],done(k,v){d.SET.bind[k]=v;change(x=>{x.SET.bind[k]=v})}},
   {title:'MOVING KEYS, CHAPTERS 4 AND 5',map:b4,no:NO[5],done(k,v){b4[k]=v;change(x=>{x.SET.bind4=Object.assign({},b4)})}}]},onBack)}
 /* the settings inside a chapter: 1 to 3 work on their own SET, 4 and 5 on their account */
-const gameSettings=(SET,changed,onBack)=>settings({get:k=>SET[k],set(k,v){SET[k]=v;(SET.picked=SET.picked||{})[k]=1;if(k==='music')SET.mute=0;changed(k)},keys:[{title:'MOVING KEYS',map:SET.bind,no:NO[3],done(k,v){SET.bind[k]=v;changed('bind')}}]},onBack);
+const gameSettings=(SET,changed,onBack)=>settings({get:k=>SET[k],set(k,v){SET[k]=v;(SET.picked=SET.picked||{})[k]=1;SET.at=Date.now();if(k==='music')SET.mute=0;changed(k)},keys:[{title:'MOVING KEYS',map:SET.bind,no:NO[3],done(k,v){SET.bind[k]=v;changed('bind')}}]},onBack);
 const fourSettings=(set,changed,onBack)=>settings({more:true,get:k=>set[k],set(k,v){set[k]=v;change(d=>{d.SET[k]=v},k);changed()},keys:[{title:'MOVING KEYS',map:set.bind,no:NO[5],done(k,v){set.bind[k]=v;set.bind.own=1;const{up,left,down,right}=set.bind;change(d=>{d.SET.bind4={up,left,down,right}});changed()}}]},onBack);
 
 /* ---------- HOW TO PLAY and CREDITS ---------- */
@@ -106,10 +116,10 @@ function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map
 
 /* ---------- SKIN: pick a character. It is the same one in every chapter ---------- */
 function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=layer.scrollTop;skin(onBack,m,more);layer.scrollTop=y},now=PIXHERO.get(S.who)||/^old/.test(S.who)?S.who:S.old.findIndex(o=>same(o,S))>=0?'old'+S.old.findIndex(o=>same(o,S)):'explorer';
- const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})});again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:S.eq,wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
- const parts=[tabs('skin','skin'),el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
+ const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})},'who');again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:S.eq,wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
+ const parts=[el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
  const have=Object.keys(PIXHERO.ITEMS).filter(i=>d.OWN[i]);
- if(have.length)parts.push(el('h3',{textContent:'ACCESSORIES'}),el('div',{className:'pacc'},...have.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i});again('')},on?'go':'');b.setAttribute('aria-pressed',on);return b})));
+ if(have.length)parts.push(el('h3',{textContent:'ACCESSORIES'}),el('div',{className:'pacc'},...have.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i},'who');again('')},on?'go':'');b.setAttribute('aria-pressed',on);return b})));
  if(more)parts.push(...more(again));
  const code=el('input',{maxLength:20,autocomplete:'off',placeholder:'.....'});code.setAttribute('aria-label','CODE');parts.push(el('div',{className:'pcode'},el('span',{textContent:'CODE'}),code,button('REDEEM',()=>{const c=CODES[code.value.toUpperCase().replace(/[^A-Z]/g,'')];if(!c)return again('Wrong code.');four.put(PIXHERO.ITEMS[c][1],c);again('Redeemed: '+PIXHERO.ITEMS[c][0]+'!')})),
   el('p',{className:'pmsg',textContent:msg,role:'status'}),el('p',{className:'dim',textContent:'You look like this in every chapter. A character does not change how strong you are.'}));screen('SKIN',parts,onBack,'BACK','wide')}
@@ -135,4 +145,4 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
  document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
-return{CHAPTERS,RULES,look,four,mode,modeLine,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
