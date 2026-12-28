@@ -38,7 +38,7 @@ const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+'
 /* only this chapter's own line changes, the other chapters keep theirs. Chapter 5 also changes the line of Chapter 4 (more: coins, friends and looks are the same account) */
 async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
  if(!now&&Date.now()-lastAt<15000)return;busy=true;
- try{const d=read(me.name)||me;mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;if(!g.quiet)d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
+ try{const d=read(me.name)||me;if(g.look)g.look=carry(d.look,g.look);mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;if(!g.quiet)d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
 const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.show(!!(game&&(game.lang||game.menu)()))};
 /* ===== THE ACCOUNT SERVER =====
    'pixsync player NAME.txt' remembers for one account: uid and t (the log in), and for each part of the save
@@ -59,7 +59,11 @@ const partOf=t=>/^Chapter 1/.test(t)?'ch1':/^Chapter [23]/.test(t)?'ch23':/^Chap
 /* before a save is written: remember what is new, so that it is sent */
 function mark(d,g){const m=SRV&&meta(d.name);if(!m)return;const id=game.id;if(core(id,g.data)!==core(id,d[id])){m.d[id]=1;m.s[id]=g.status;m.a[id]=Date.now()}for(const k in g.more||{})if(core(k,g.more[k])!==core(k,d[k])){m.d[k]=1;m.a[k]=Date.now()}if(g.look&&g.look!==d.look)m.d.look=1;setMeta(d.name,m)}
 const holds=slot=>!!game&&(game.id===slot||(game.also||[]).includes(slot)),playingNow=slot=>holds(slot)&&!loading&&!game.menu();
-const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other),x=(a.SET||{}).reset||0,y=(b.SET||{}).reset||0;if(x!==y)return x>y?mine:other;const newer=((a.SET||{}).at||0)>((b.SET||{}).at||0)?a:b,o=newer===a?b:a;for(const k in o.OWN)if(o.OWN[k]&&!newer.OWN[k])newer.OWN[k]=o.OWN[k];return JSON.stringify(newer)}catch(e){return other}}; // skins bought on either device stay, but not the ones from before the player started over
+/* the finished chapters (SET.done) and the open lock of Chapters 4 and 5 (SET.open) only grow, until the player starts over (SET.reset). gain: a gets what only b has */
+const gain=(a,b)=>{const x=a.SET=a.SET||{},y=b.SET||{};let n=0;for(const k in y.done||{})if(y.done[k]&&!(x.done||{})[k]){x.done={...x.done,[k]:1};n++}if(y.open&&!x.open){x.open=1;n++}return n};
+/* a look that a chapter writes from its own memory does not lose them */
+const carry=(was,t)=>{try{const a=JSON.parse(t),b=JSON.parse(was||'{}');return((a.SET||{}).reset||0)===((b.SET||{}).reset||0)&&gain(a,b)?JSON.stringify(a):t}catch(e){return t}};
+const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other),x=(a.SET||{}).reset||0,y=(b.SET||{}).reset||0;if(x!==y)return x>y?mine:other;const newer=((a.SET||{}).at||0)>((b.SET||{}).at||0)?a:b,o=newer===a?b:a;for(const k in o.OWN)if(o.OWN[k]&&!newer.OWN[k])newer.OWN[k]=o.OWN[k];gain(newer,o);return JSON.stringify(newer)}catch(e){return other}}; // skins bought on either device stay, but not the ones from before the player started over
 function take(d,m,slot,s){d[slot]=s.data;m.r[slot]=s.rev;m.s[slot]=s.status;m.a[slot]=s.at;delete m.d[slot];if(slot==='ch4')LS.set('pixch4new '+(acc4(d)||{}).key,'1');const top=Object.keys(PARTS).filter(k=>d[k]&&m.a[k]).sort((x,y)=>m.a[y]-m.a[x])[0];if(top&&m.s[top]){d.playing=m.s[top];d.saved=time(new Date(m.a[top]))}}
 function sync(){if(!SRV||!me||leaving)return Promise.resolve();if(syncing){again=true;return syncing}
  return syncing=trade().catch(()=>{net='off'}).finally(()=>{syncing=null;shown();if(again){again=false;return sync()}})}
@@ -108,7 +112,7 @@ async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;t
  return go()}
 /* skin and settings, which PIXUI changes: they are in 'di_save' for this browser and in the account */
 let lookT=0,joined=null,beside=()=>[]; // beside: more buttons next to LOG OUT on the Home screen
-function look(t){LS.set('di_save',t);if(!me)return;const d=read(me.name)||me;if(d.look===t)return;const m=SRV&&meta(d.name);if(m){m.d.look=1;setMeta(d.name,m)}d.look=t;try{write(d)}catch(e){return}me=d;clearTimeout(lookT);lookT=setTimeout(sync,1200)}
+function look(t){const d=me&&(read(me.name)||me);if(d)t=carry(d.look,t);LS.set('di_save',t);if(!d)return;if(d.look===t)return;const m=SRV&&meta(d.name);if(m){m.d.look=1;setMeta(d.name,m)}d.look=t;try{write(d)}catch(e){return}me=d;clearTimeout(lookT);lookT=setTimeout(sync,1200)}
 /* on the Home screen: the browser takes the look of the player who is logged in */
 function dress(){if(game||!me)return;const d=read(me.name)||me,t=LS.get('di_save');if(d.look)LS.set('di_save',d.look);else if(t)look(t)}
 /* is there a game to continue in chapter n? here: yes, any: the shared save of Chapters 2 and 3 is in use ('here' or the number of the other one) */
@@ -117,6 +121,12 @@ function saved(n){const d=me&&(read(me.name)||me),no={here:false,any:'',status:'
  if(n===4){const a=acc4(d);return{here:!!(a&&Array.isArray(a.slots)&&a.slots.some(Boolean)),any:'',status:s}}
  if(n===5)try{return{here:JSON.parse(v).s.some(Boolean),any:'',status:s}}catch(e){return no}
  return{here:true,any:'here',status:s}}
+/* what the saves themselves show, also the ones from before Chapters 4 and 5 had a lock. done: finished chapters, open: played Chapter 4 or 5 already.
+   The achievements in HUB_ACH don't count for that, because they also come from the shop and from codes */
+const HUB_ACH=['cls','gun','c500','cont','tester','idea','phone'];
+function past(){const d=me&&(read(me.name)||me),done=[];if(!d)return{done,open:false};const c=String(d.ch23||'').split('-'),v=(c[1]||'').split('.');let five={};
+ try{if(JSON.parse(d.ch1).voidFightState==='ended')done.push(1)}catch(e){}if(c[0]==='PS2'&&v[8]==='1')done.push(2);if(c[0]==='PS3'&&v[11]==='1')done.push(3);try{five=JSON.parse(d.ch5)||{}}catch(e){}
+ const a=acc4(d)||{},some=l=>Array.isArray(l)&&l.some(Boolean);return{done,open:some(a.slots)||a.deaths>0||Object.keys(a.ach||{}).some(k=>!HUB_ACH.includes(k))||some(five.s)||Object.keys(five.a||{}).length>0}}
 /* start over as a new player: the games of all other chapters are gone here and, with the next sync, on every device. Chapter 4 does its own part first */
 function reset(){const d=Object.assign({},read(me.name)||me),m=SRV&&meta(d.name),at=Date.now();
  for(const[k,v]of[['ch1',''],['ch23',''],['ch5',JSON.stringify({slot:0,at,s:[null,null,null],a:{}})]]){if(!d[k]&&!v)continue;d[k]=v;if(m){m.d[k]=1;m.s[k]='';m.a[k]=at}}
@@ -132,7 +142,9 @@ function use(d){me=d;last='';lastAt=0;ask=null;LS.set('pixlast',d.name);LS.set('
 function found(){const n=LS.get('pixon');if(n!==null)return read(n);
  // first visit since the accounts became one: a player who stayed logged in to Chapter 4 stays logged in
  try{const o=JSON.parse(LS.get('ps4_db')||'null'),a=o&&o.on&&Object.values(o.accs).find(q=>q.key===o.on);if(!a)return null;const w=owner(a);if(w)return w;const name=clean(a.u);if(!name||read(name))return null;const d=from4(a,name,a.px||'c4.'+a.salt+'.'+a.h);write(d);return d}catch(e){return null}}
-async function out(){await store(true);if(SRV&&me){const n=me.name;await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);const m=meta(n);if(m&&m.t){call('logout',{},m.t).catch(()=>{});delete m.t;setMeta(n,m)}for(const k in clash)delete clash[k];net=''}me=null;ask=null;msg='';LS.set('pixon','');if(game&&game.out)game.out();badge();draw()}
+/* the next player on this device starts with their own finished chapters */
+const fresh4=()=>{try{const o=JSON.parse(LS.get('di_save'));delete o.SET.done;delete o.SET.open;LS.set('di_save',JSON.stringify(o))}catch(e){}};
+async function out(){await store(true);if(SRV&&me){const n=me.name;await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);const m=meta(n);if(m&&m.t){call('logout',{},m.t).catch(()=>{});delete m.t;setMeta(n,m)}for(const k in clash)delete clash[k];net=''}me=null;ask=null;msg='';LS.set('pixon','');fresh4();if(game&&game.out)game.out();badge();draw()}
 const free=n=>{let i=2;while(read(n.slice(0,17)+' '+i)||find4(n.slice(0,17)+' '+i))i++;return n.slice(0,17)+' '+i};
 function enterHere(raw,p,mode=''){const n=clean(raw);if(!n)return say('Type your name.');if(!p)return say('Type your password.');
  let d=read(n)||read(clean(raw.replace(/\./g,''))),a=find4(raw),o=a&&owner(a);if(!d&&o)d=o;
@@ -214,4 +226,4 @@ function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:
 const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(path,body,m.t).catch(e=>{if(e.code==='out')sync();throw e}):Promise.reject(Object.assign(new Error('out'),{code:'out'}))};
 /* usernames of the friends from before there was one list for all players */
 const oldFriends=()=>{const a=me&&acc4(read(me.name)||me);return[...new Set((a&&Array.isArray(a.fr)?a.fr:[]).map(f=>clean(f&&f.u)).filter(Boolean))]};
-return{start,mount,open,out,look,saved,claims,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{start,mount,open,out,look,saved,past,claims,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();

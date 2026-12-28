@@ -1649,6 +1649,7 @@
     voidFightState = 'ended';
     const debris = [];
     for(let i=0;i<28;i++) debris.push({ a:Math.random()*Math.PI*2, r0:26+Math.random()*70, delay:Math.random()*1.2, c: i%2 ? '#4a4a55' : '#26262e' });
+    PIXUI.finish(1, SET, FINAL_TBC_AT+1.5);
     startCutscene('finalEnd', { boss, bx:boss.x+boss.w/2, by:boss.y+boss.h/2, px:player.x, py:player.y, debris });
   }
   function updateCutscene(dt){
@@ -2068,6 +2069,7 @@
   function endStorm(){
     stormActive = false;
     stormOverlayOpen = true;
+    PIXUI.finish(1, SET);                                // the other ending
     document.getElementById('stormOverlay').classList.remove('hidden');
   }
 

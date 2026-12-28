@@ -7,8 +7,8 @@ const CHAPTERS=[
  {n:1,page:'chapter-1',name:'Desert Island',pic:'chapter-1.png'},
  {n:2,page:'chapter-2-3',name:'Contain and sanity',pic:'chapter-2.png'},
  {n:3,page:'chapter-2-3',name:'The Under World',pic:'chapter-3.png'},
- {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true},
- {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true}];
+ {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true,lock:true},
+ {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true,lock:true}];
 const WIN='Hoàng Anh <img src="assets/pics/verified.png" alt="verified" width="18" height="18">';
 const CREDITS={
  1:[['Storyline','Đình Nguyên'],['Bosses','Đình Nguyên, Anh Kiệt'],['Characters','Đình Nguyên, Anh Kiệt'],['Fishing idea','Tuấn Ngọc, Hoàng Anh'],['Menu','Đình Nguyên'],['Tester','Đình Nguyên, Hoàng Anh'],['First-winner',WIN]],
@@ -47,7 +47,7 @@ const four={ // chapters 4 and 5: A is their account. The look is the same as in
   for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];
   if(even)for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
  /* start over as a new player: the look stays, the items are gone. at: when. It is in the account too (A.rs), so that items from before do not come back from another device */
- reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';if(PIXHERO.ITEMS[d.SKIN.who])Object.assign(d.SKIN,PIXHERO.colours('explorer'),{who:'explorer',long:0,skirt:0});d.SKIN.in4=1;d.SET.reset=at})},
+ reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';if(PIXHERO.ITEMS[d.SKIN.who])Object.assign(d.SKIN,PIXHERO.colours('explorer'),{who:'explorer',long:0,skirt:0});d.SKIN.in4=1;d.SET.reset=at;d.SET.done={};d.SET.open=0})},
  put(k,i){change(d=>{d.OWN[i]=true;if(k!=='who')return d.SKIN.eq[k]=i;const h=PIXHERO.get(i);Object.assign(d.SKIN,PIXHERO.colours(i),{who:i,long:h.long?1:0,skirt:h.skirt?1:0})},'who')}};
 
 /* ---------- the mode: picked once on the Home screen, for every new game in every chapter. A saved game keeps its own mode ---------- */
@@ -107,6 +107,27 @@ function howAll(onBack,n=1){const top=row([...CHAPTERS.map(c=>[c.n,'Chapter '+c.
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
  p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
 
+/* ---------- the lock of Chapters 4 and 5 (lock in CHAPTERS): finish 2 of Chapters 1 to 3, in any mode ----------
+   SET.done = the finished chapters, SET.open = this player already played Chapter 4 or 5 when the lock came. Both are in the look, so they sync with the account */
+const NEED=2,FREE=CHAPTERS.filter(c=>!c.lock);
+function progress(){const S=look().SET,had=S.done||{};let done=FREE.filter(c=>had[c.n]).map(c=>c.n),open=!!S.open||done.length>=NEED;
+ if(!open){const p=PIXSAVE.past(),more=p.done.filter(n=>!had[n]);if(p.open||more.length){change(d=>{d.SET.done={...d.SET.done};for(const n of more)d.SET.done[n]=1;if(p.open)d.SET.open=1});done=[...done,...more].sort();open=p.open||done.length>=NEED}}
+ return{done,open,text:'Finish '+NEED+' of Chapters 1 to 3 ('+Math.min(done.length,NEED)+'/'+NEED+')'}}
+/* chapter n is finished. SET: the settings in the memory of that chapter. wait: seconds until the ending is over and the news can show */
+function finish(n,SET,wait=0){const was=progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});if(was.open)return;
+ const p=el('p',{id:'pixnews',textContent:progress().open?'Chapters 4 and 5 are open now!':'Chapter '+n+' finished! Finish 1 more of Chapters 1 to 3 to open Chapters 4 and 5.'});p.setAttribute('role','status');setTimeout(()=>{document.body.append(p);setTimeout(()=>p.remove(),9000)},wait*1000)}
+/* the screen of a locked chapter. why: 'invite' = a friend calls, 'online' = PLAY ONLINE and TEAM UP. login: what LOG IN does for a player who is not logged in */
+function locked(n,onBack,{why='',word='BACK',login}={}){const p=progress(),c=chapter(n);
+ screen(why==='online'?'PLAY ONLINE':'',[...(why==='online'?[]:[title(c)]),el('div',{className:'plock',innerHTML:LOCK}),
+  el('p',{className:'plast',textContent:why==='invite'?'Your friend invites you to play Chapter '+n+', but it is still locked for you.':why==='online'?'You play online in Chapters 4 and 5. They are still locked for you.':'This chapter is still locked.'}),
+  el('p',{className:'pmsg',textContent:p.text}),el('div',{},...FREE.map(f=>{const ok=p.done.includes(f.n);return el('div',{className:'prow'},el('span',{},el('span',{textContent:'Chapter '+f.n}),': ',el('span',{textContent:f.name})),el('b',{className:ok?'pdone':'dim',textContent:ok?'FINISHED':'NOT FINISHED'}))})),
+  el('p',{className:'dim',textContent:'Then Chapters 4 and 5 both open.'}),...(why==='invite'?[el('p',{className:'dim',textContent:'Ask your friend for a new invite when they are open.'})]:[]),
+  ...(login&&!PIXSAVE.name?[el('p',{className:'dim',textContent:'Did you open it before? Then log in.'}),button('LOG IN / REGISTER',login,'go')]:[])],onBack,word)}
+/* in Chapters 4 and 5: their menu shows only when the lock is open. blank: empties the screen, go: into the online game of an invite link */
+function gate(n,{UI,blank,go}){const menu=UI.menu;let shut=false;const call=/^#play$/.test(location.hash)?'invite':/^#new$/.test(location.hash)?'online':'';
+ UI.menu=m=>{if(!PIXSAVE.name||progress().open){if(shut){shut=false;close()}return menu(m)}shut=true;blank();locked(n,home,{word:'HOME',why:call})};
+ return{go(){if(progress().open)go()},again(){if(shut&&progress().open){UI.menu();go()}}}}
+
 /* ---------- PLAY ONLINE: start a game or join a friend. go(code, make) opens the chapter (js/menu.js) ---------- */
 function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el('input',{maxLength:120,autocomplete:'off',autocapitalize:'characters',spellcheck:false,placeholder:'5-ABC234'}),join=()=>{const c=PIXNET.read(box.value);if(c)go(c,false);else msg.textContent='Type the code from your friend. It looks like 5-ABC234.'};
  box.setAttribute('aria-label','Code from your friend');
@@ -156,4 +177,5 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
  document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
-return{key,dir,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+const LOCK='<svg viewBox="0 0 11 12" width="66" height="72" shape-rendering="crispEdges" aria-hidden="true"><path fill="#c9d2e0" d="M3 0h5v1h-5zM2 1h2v4h-2zM7 1h2v4h-2z"/><path fill="#f2d24a" d="M1 5h9v7h-9z"/><path fill="#805a1c" d="M1 11h9v1h-9zM5 7h1v3h-1zM4 7h3v1h-3z"/></svg>';
+return{key,dir,LOCK,progress,finish,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();

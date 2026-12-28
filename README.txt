@@ -32,6 +32,11 @@ A NEW CHAPTER
 Add its page, then a line in CHAPTERS, HOW and CREDITS in js/shared.js, a picture of 800 x 450 in assets/pics,
 and its save slot in js/accounts.js and _worker.js. The Home screen shows it by itself.
 
+THE LOCK OF CHAPTERS 4 AND 5
+Chapters with lock:true in CHAPTERS open when 2 of the others are finished (NEED in js/shared.js; the texts with these numbers are there and in js/lang-vi.js).
+A chapter calls PIXUI.finish(number, SET) at its ending. The finished chapters are SET.done, saved with the skin and the settings, so they sync.
+Players who played Chapter 4 or 5 before the lock came keep them open (SET.open). Starting over as a new player locks them again.
+
 UPDATES
 The website files are in the folder site/. Every change on the main branch goes to
 https://pixel-survival-d8t.pages.dev by itself (.github/workflows/deploy.yml).

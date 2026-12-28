@@ -140,7 +140,7 @@ function killBoss(b){if(b.k==='seek'){bs.splice(bs.indexOf(b),1);seek.done=1;max
  bs.splice(bs.indexOf(b),1);gems+=5;
  if(B.n===2){done2=true;say('The purple skeleton falls. You are teleported back.',4);home(900)}
  else if(B.ph===1){B.ph=2;B.t=2;fx=[];ents=[];bs=[{k:'sk',x:-T,y:5*T,hp:40,mh:40,v:1,r:60},{k:'fl',x:11*T,y:5*T,hp:40,mh:40,v:1,r:34}];say('The purple skeleton walks in! All the attacks come at once. Both have 40 health.',5)}
- else if(!bs.length){done3=true;startDemo()}}
+ else if(!bs.length){done3=true;PIXUI.finish(2,SET,11);startDemo()}}
 /* ---------- player actions ---------- */
 const DASH=5;let nums=[];const pop=(x,y,d)=>nums.push({x:x+R(-10,10),y,d,t:.9});      // the dash does 5 to every enemy, once per dash
 function hitAt(x,y,r,d,sw,seen){let n=0;
