@@ -9,7 +9,7 @@ const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32,VW=480,VH=320;
 const SK={shirt:'#2f6fb0',backpack:'#255a92',pants:'#5c3a22',hair:'#4a3018',skin:'#f2c396',wing:'#ffffff',flame:0,bat:0,wings:0,horns:0},
  OWN={flame:0,bat:0,wings:0,horns:0},SET={light:1,zoom:1,music:.6,mute:0,bind:{up:'w',left:'a',right:'d',down:'s'}};
 try{const d=JSON.parse(localStorage.getItem('di_save')||'null');if(d){Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET)}}catch(e){}
-GAME.share={SK,OWN,SET};
+GAME.share={SK,OWN,SET};GAME.modes=D=>Object.keys(D).map(k=>({k,n:D[k].n,c:D[k].c,d:D[k].d}));
 const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,SET}))}catch(e){}};
 function fit(){const q=2*(window.devicePixelRatio||1),s0=Math.min(innerWidth/VW,innerHeight/VH)*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;$('w').style.transform='scale('+s+')';C.style.filter='brightness('+SET.light+')'}
 addEventListener('resize',fit);fit();
@@ -17,7 +17,7 @@ addEventListener('resize',fit);fit();
 const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'},normal:{n:'NORMAL',c:'#2ea043',l:5,d:'5 lives, lose gear when you die.'},
  hardcore:{n:'HARDCORE',c:'#d63a2f',l:1,d:'1 life. Die and the world is deleted.'},tester:{n:'TESTER',c:'#e8c04a',l:Infinity,d:"Can't die. Every gear."}};
 let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,gems=0,inv=0,skillCd=0,att=0,face=[1,0],now=0,toastS='',toastT=0,
- keys={},P={x:0,y:0},L=null,fx=[],ents=[],bs=[],pr=[],hd=[],seek={done:0,gone:0},seekPrev=5,B=null,done1=false,done2=false,done3=false,city=null,rb=null,sk2=null;
+ keys={},P={x:0,y:0},L=null,fx=[],ents=[],bs=[],pr=[],hd=[],seek={done:0,gone:0},seekPrev=5,B=null,done1=false,done2=false,done3=false,city=null,sk2=null;
 const hub=(()=>{const t=new Uint8Array(150);return{id:0,w:15,h:10,t,hub:1,por:[{x:2,y:3,to:1},{x:6,y:3,to:2},{x:10,y:3,to:3}]}})();
 const say=(s,t=3)=>{toastS=PIXLANG.t(s);toastT=t};
 /* ---------- the save, as text for the account ---------- */
@@ -25,54 +25,20 @@ function encode(a){const b=a.map(n=>Math.max(0,Math.floor(n)).toString(36).toUpp
 function decode(code){const p=String(code||'').trim().toUpperCase().split('-');if(p.length!==3||p[0]!=='PS2')return null;let h=7;for(const c of p[1])h=(h*31+c.charCodeAt(0))%1679616;
  if(h.toString(36).toUpperCase()!==p[2])return null;const a=p[1].split('.').map(x=>parseInt(x,36));if(a.length===9)a.push(0);return a.length===10&&!a.some(isNaN)&&Object.keys(DIFF)[a[1]]?a:null}
 const saveCode=()=>encode([1,Object.keys(DIFF).indexOf(diff),lives===Infinity?0:lives,dmg*2,B&&B.n===4?seekPrev:maxHp,spd>90?1:0,gems,done2?1:0,done3?1:0,(seek.done?1:0)|(seek.gone?2:0)|(done1?4:0)]);
-function pause(on){if(scene!==(on?'play':'paused'))return;scene=on?'paused':'play';$('pause').classList.toggle('hid',!on)}
-$('bc').onpointerdown=e=>{e.stopPropagation();pause(true)};
-$('cx').onclick=()=>pause(false);
-addEventListener('keydown',e=>{if(e.key==='Escape'&&!rb)pause(scene==='play')});
+/* the same pause screen as in the other chapters (js/shared.js) */
+function pause(quiet){if(scene!=='play')return;scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();if(!quiet)PIXUI.pause(2,{SET,resume,changed})}
+const resume=()=>{scene='play'},changed=()=>{fit();tune();save()};PIXUI.bar({on:()=>GAME.on===2&&scene==='play',stop:()=>pause(true),go:resume,set:back=>PIXUI.gameSettings(SET,changed,back)});
+$('bc').onpointerdown=e=>{e.stopPropagation();pause()};
+addEventListener('keydown',e=>{if(e.key==='Escape')pause()});
 /* ---------- menus ---------- */
-const show=id=>{for(const k of['menu','sub','dif','story','over','end'])$(k).classList.toggle('hid',k!==id)};
-const PAL=['#e63946','#f4a261','#f2d24a','#2ea043','#2f6fb0','#6a2fa8','#e87fb0','#ffffff','#9aa0a6','#222222','#5c3a22','#4a3018','#ffe0c2','#f2c396','#d9a066','#a8703f','#6b4226','#3b2412'];
-const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'};
-ROOT.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>b.dataset.m==='play'?(show('dif')):b.dataset.m==='three'?GAME.three():sub(b.dataset.m));
-$('sbk').onclick=()=>{rb=null;show('menu')};
-function sub(k){show('sub');const b=$('sb');$('st').textContent={set:'SETTING',how:'HOW TO PLAY',cred:'CREDITS',skin:'SKIN'}[k];
- if(k==='how')b.innerHTML='<p><b style="color:#f2d24a">Chapter 2:</b> Find a way out and fight.</p><p><b style="color:#f2d24a">Chapter 3:</b> Kill the Demorgon and try to find a way to the Overworld.</p><p>Move: W A S D / arrows / the thumb stick<br>Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>Pause: ESC or the II button<br>Items: tap the inventory bar, or 1 to 6<br>Music on / off: M</p>';
- else if(k==='cred'){b.innerHTML=[['Storyline','Đình Nguyên'],['Purple Bosses','Hoàng Anh, Tuấn Ngọc'],['Ending','Hoàng Anh, Đình Nguyên'],['Fishlemon','Tuấn Ngọc'],['Entity','Đình Nguyên, Hoàng Anh']].map(r=>'<div style="display:flex;justify-content:space-between"><span>'+r[0].toUpperCase()+':</span><span>'+r[1]+'</span></div>').join('')+
-  '<canvas id=po width=76 height=76 style="width:152px;height:152px;margin:8px auto 0;display:block;image-rendering:pixelated"></canvas>';
-  const q=PIXL($('po'));q.imageSmoothingEnabled=false;q.fillStyle='#160c0c';q.fillRect(0,0,76,76);q.strokeStyle='#e63946';q.lineWidth=2;q.strokeRect(1,1,74,74);
-  q.fillStyle='#f2d24a';q.font='bold 8px monospace';q.textAlign='center';q.fillText('PIXEL',38,12);q.fillText('SURVIVAL',38,22);
-  q.save();q.translate(24,26);q.scale(1.5,1.5);q.outline(()=>sprite(q,0,0,0,0),'#e63946');q.restore();q.fillStyle='#fff';q.fillText('NEEDS',38,62);q.fillText('YOU',38,71)}
- else if(k==='set'){b.innerHTML='LIGHT <input type=range id=sl min=.5 max=1.5 step=.05><br>ZOOM IN <input type=range id=sz min=.8 max=1.6 step=.05><br>MUSIC <input type=range id=sm min=0 max=1 step=.05><br><span class=mstat style=color:#9fd0ff></span><br>MOVING KEYS (tap, then press a key)<br>'+
-  [['up','Forward'],['left','Left'],['right','Right'],['down','Back']].map(r=>r[1]+' <button data-k="'+r[0]+'" style="padding:2px 8px">'+SET.bind[r[0]].toUpperCase()+'</button>').join(' ');
-  $('sm').value=SET.music;$('sm').oninput=e=>{SET.music=+e.target.value;SET.mute=0;tune();save()};$('sl').value=SET.light;$('sz').value=SET.zoom;$('sl').oninput=e=>{SET.light=+e.target.value;fit();save()};$('sz').oninput=e=>{SET.zoom=+e.target.value;fit();save()};
-  b.querySelectorAll('[data-k]').forEach(x=>x.onclick=()=>{x.textContent='...';rb=x})}
- else skin('')}
-addEventListener('keydown',e=>{if(rb){e.preventDefault();e.stopImmediatePropagation();const nk=e.key.toLowerCase();if([' ','q','m','enter','escape','tab'].includes(nk)||/^[1-9]$/.test(nk)||Object.keys(SET.bind).some(d=>d!==rb.dataset.k&&SET.bind[d]===nk)){rb.textContent='IN USE';return}SET.bind[rb.dataset.k]=nk;rb.textContent=e.key.toUpperCase();rb=null;save()}},true);
-function skin(msg){const b=$('sb'),cats=[['shirt','SHIRT'],['backpack','BACKPACK'],['pants','PANTS'],['hair','HAIR'],['skin',PIXLANG.lang==='vi'?'DA':'SKIN']];if(OWN.wings)cats.push(['wing','WINGS COLOUR']);
- b.innerHTML='<div style="display:flex;gap:8px"><div style="flex:1;text-align:left">'+cats.map(c=>'<div>'+c[1]+'<br>'+PAL.map(p=>'<span class="sw'+(SK[c[0]]===p?' on':'')+'" data-k="'+c[0]+'" data-c="'+p+'" style="background:'+p+'"></span>').join('')+'</div>').join('')+
- '</div><div><canvas id=pv width=26 height=28 style="width:104px;height:112px;background:#223;border:2px solid #000"></canvas><br>CODE<br><input id=ci size=10><br><button id=cg style="padding:2px 8px">REDEEM</button><div>'+msg+'</div></div></div>'+
- ['flame','bat','wings','horns'].filter(k=>OWN[k]).map(k=>'<label><input type=checkbox data-a="'+k+'"'+(SK[k]?' checked':'')+'> '+k+'</label> ').join('');
- const pg=$('pv').getContext('2d');pg.imageSmoothingEnabled=false;sprite(pg,6,8,0,0);
- b.querySelectorAll('.sw').forEach(x=>x.onclick=()=>{SK[x.dataset.k]=x.dataset.c;save();skin('')});
- b.querySelectorAll('[data-a]').forEach(x=>x.onchange=()=>{SK[x.dataset.a]=x.checked?1:0;save();skin('')});
- $('cg').onclick=()=>{const c=CODES[$('ci').value.toUpperCase().replace(/[^A-Z]/g,'')];if(c){OWN[c]=1;SK[c]=1;save();skin('Redeemed!')}else skin('Wrong code.')}}
-$('dl').innerHTML=Object.keys(DIFF).map((k,i)=>'<div class="card" data-d="'+k+'" style="--c:'+DIFF[k].c+'"><b>'+(i+1)+'. '+DIFF[k].n+'</b><br>'+DIFF[k].d+'</div>').join('');
-ROOT.querySelectorAll('[data-d]').forEach(c=>c.onclick=()=>pick(c.dataset.d));
+const show=id=>{for(const k of['story','over','end'])$(k).classList.toggle('hid',k!==id)};
 function pick(k){diff=k;lives=DIFF[k].l;show('story')}
 function begin(a){show('');scene='play';hp=maxHp=5;dmg=1;spd=90;gems=0;if(diff==='tester')gear({sword:1,armor:1,boots:1});
  if(a){diff=Object.keys(DIFF)[a[1]];lives=a[2]===0?Infinity:Math.max(1,a[2]);dmg=a[3]/2;maxHp=a[4];spd=a[5]?112:90;gems=a[6];done2=!!a[7];done3=!!a[8];seek.done=a[9]&1;seek.gone=(a[9]>>1)&1;done1=!!(a[9]&4)||done2||done3;hp=maxHp}
  goto(0);say(a?'Progress loaded. Welcome back!':'You got teleported into a green dimension. There are 3 holes in the ground.',5)}
 $('go').onclick=()=>begin(null);
-addEventListener('keydown',e=>{if(scene==='menu'&&!$('dif').classList.contains('hid')&&e.key>='1'&&e.key<='4')pick(Object.keys(DIFF)[+e.key-1])});
 /* ---------- player sprite (same look + accessories as chapter 1) ---------- */
-function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);
- if(SK.wings){c.fillStyle=SK.wing;c.fillRect(-4,2-bob,4,6);c.fillRect(-6,0-bob,3,4);c.fillRect(-3,7,3,3)}
- c.fillStyle=SK.pants;c.fillRect(4,11-bob,3,5+bob);c.fillRect(9,11+bob,3,5-bob);
- c.fillStyle=SK.shirt;c.fillRect(3,5,10,7);if(SK.flame){c.fillStyle='#ff7a1a';c.fillRect(4,10,2,2);c.fillRect(7,8,2,4);c.fillRect(10,9,2,3)}
- c.fillStyle=SK.skin;c.fillRect(4,0,8,6);c.fillStyle=SK.hair;c.fillRect(3,-1,10,3);
- if(SK.horns){c.fillStyle='#15151c';c.fillRect(3,-2,10,3);c.fillStyle='#2a4bd0';c.fillRect(4,-1,8,1);c.fillStyle='#fff';c.fillRect(3,-6,2,4);c.fillRect(11,-6,2,4)}
- c.fillStyle='#2a2018';c.fillRect(9,3,2,2);c.fillStyle=SK.backpack;c.fillRect(0,6,3,5);
- if(SK.bat){c.fillStyle='#c98a4b';c.fillRect(1,1,2,6)}c.restore()}
+function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,SK,bob);c.restore()}
 /* ---------- levels ---------- */
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
 const tile=(l,x,y)=>x<0||y<0||x>=l.w||y>=l.h?1:l.t[y*l.w+x];
@@ -299,5 +265,5 @@ const song=()=>{if(scene==='menu')return['last_light',.8];if(scene==='dead')retu
 let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();g.end();PIXMUSIC.play(...song());$('mu').classList.toggle('hid',!['play','paused','ask'].includes(scene));invBar.draw(['play','paused','ask'].includes(scene));requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 GAME.get2=()=>scene==='dead'&&lives<=0?{data:'',status:'Chapter 2: game over',look:JSON.stringify({SKIN:SK,OWN,SET})}:['play','paused','ask'].includes(scene)&&hp>0?{data:saveCode(),status:'Chapter 2: '+gems+(gems===1?' gem':' gems')+(lives===Infinity?'':', '+lives+' lives')+', '+DIFF[diff].n.toLowerCase(),look:JSON.stringify({SKIN:SK,OWN,SET})}:null;
-GAME.load2=c=>{const a=decode(c);if(!a)return false;begin(a);return true};GAME.menu2=()=>scene==='menu'&&!$('menu').classList.contains('hid');GAME.look=d=>{Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET);fit();tune();save()};
+GAME.load2=c=>{const a=decode(c);if(!a)return false;begin(a);return true};GAME.menu2=()=>scene==='menu'&&$('story').classList.contains('hid');GAME.start2=()=>PIXUI.start(2,{load:()=>GAME.load2(PIXSAVE.data('ch23')),modes:GAME.modes(DIFF),pick});GAME.look=d=>{Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET);fit();tune();save()};
 /*HOOK2*/})();

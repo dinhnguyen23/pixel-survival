@@ -1,0 +1,99 @@
+/* ===== ONE STYLE FOR ALL MENUS =====
+   Used by the Home screen and by every chapter, after the chapter's own css file. The games themselves keep their own colours. */
+:root{--ui-bg:#080b12;--ui-panel:#10161f;--ui-line:#6a5236;--ui-gold:#f2d24a;--ui-sub:#9aaedd;--ui-dim:#a9b4c9;
+--ui-frame:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%23f2d24a%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%236a5236%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%233a2c1e%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%231c130b%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E');
+--ui-frame-go:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%23f2d24a%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%23c79a3a%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%23805a1c%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%234a3310%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E')}
+
+/* ---------- buttons: one frame everywhere ---------- */
+.pb,.pmode,.pw button,.btnPixel,.ov button,#ui button:not(.sw),#dlg button,#help button,#invite button,#chat button,#pixbtn{all:unset;box-sizing:border-box;cursor:pointer;min-height:48px;padding:2px 12px;border:6px solid transparent;border-image:var(--ui-frame) 30 fill;border-radius:0;box-shadow:none;background:none;color:#fff;font:22px/1.1 PixIcons,VT323,monospace;text-align:center;-webkit-tap-highlight-color:transparent}
+.pb.go,.pw button.go,#ui button.go:not(.sw),#dlg button.go,#help button.go,#invite button.go,#chat button.go,.pb.on{border-image-source:var(--ui-frame-go)}
+:is(.pb,.pmode,.pw button,.btnPixel,.ov button,#ui button,#pixbtn):is(:hover,:focus-visible):not(:disabled){filter:brightness(1.25)}
+:is(.pb,.pmode,.pw button,.btnPixel,.ov button,#ui button,.pcard):focus-visible{outline:3px solid #fff;outline-offset:1px}
+:is(.pb,.pw button,.btnPixel,.ov button,#ui button):active{transform:translateY(2px)}
+#ui button:disabled{opacity:.45;cursor:default}
+#ui button.s{min-height:40px;padding:0 6px;font-size:20px}
+#pixbtn{position:fixed;right:8px;top:60px;z-index:9990;display:none}
+
+/* ---------- the title on the Home screen, at the start of a chapter and in the menus of Chapters 4 and 5 ---------- */
+.ptitle{text-align:center;color:var(--ui-gold)}
+.ptitle small{display:block;font:clamp(12px,3.6vw,20px)/1.5 var(--pf),monospace;text-shadow:2px 2px 0 #000}
+.ptitle h1{margin:0;font:400 clamp(24px,7.4vw,44px)/1.3 var(--pf),monospace;color:var(--ui-gold);text-shadow:4px 4px 0 #000}
+.ptitle p{margin:4px 0 0;font:24px/1.1 VT323,monospace;color:var(--ui-sub)}
+
+/* ---------- the shared screens (js/shared.js) ---------- */
+#pixui{position:fixed;inset:0;z-index:9000;overflow-y:auto;touch-action:pan-y;display:flex;padding:calc(env(safe-area-inset-top,0px) + 62px) 14px calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--ui-bg);color:#fff;font:22px/1.25 PixIcons,VT323,monospace;user-select:none;-webkit-user-select:none}
+#pixui *{box-sizing:border-box}
+#pixui.over{background:rgba(8,11,18,.72)}#pixui.over .pbox{padding:16px;background:var(--ui-bg);border:4px solid var(--ui-line)}
+.pbox{margin:auto;width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}.pbox.wide{max-width:920px}
+.pbox h2{margin:0 0 6px;font:400 20px/1.4 var(--pf),monospace;color:var(--ui-gold);text-shadow:3px 3px 0 #000;text-align:center}
+.pbox h3{margin:8px 0 0;font:400 24px/1.2 VT323,monospace;color:var(--ui-gold)}
+.pbox p{margin:0}.pbox .ptitle p{margin-top:4px}.pbox .dim{color:var(--ui-dim);font-size:20px;line-height:1.2;text-align:center}
+.pback{align-self:center;min-width:180px;margin-top:6px}
+.prow{margin:0;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.prow input{width:56%}.ptick{min-width:96px;min-height:44px}.ptick[aria-pressed=true]{border-image-source:var(--ui-frame-go)}
+.pkeys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.pkeys .pb{display:block;width:100%}
+.ptext{display:flex;flex-direction:column;gap:12px;line-height:1.3;color:#e8ecf0}.ptext b{color:var(--ui-gold);font-weight:400}.ptext .dim{text-align:left}
+.ptabs{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}.ptabs .pb{padding:2px}
+.pcred{columns:2;column-gap:56px}.pcred section{break-inside:avoid;padding-bottom:18px}.pcred h3{margin:0;padding-bottom:4px;border-bottom:3px solid var(--ui-line);margin-bottom:4px}.pcred .prow{min-height:30px;align-items:baseline;line-height:1.15}.pcred .prow span{color:var(--ui-dim);flex:none}.pcred .prow b{font-weight:400;text-align:right}.pcred img{vertical-align:-2px;image-rendering:pixelated}
+.pposter{display:flex;flex-direction:column;align-items:center;gap:4px;width:210px;margin:0 auto;padding:12px 8px!important;background:#160c0c;border:4px solid #e63946}.pposter b{text-align:center;font:400 14px/1.4 var(--pf),monospace;color:var(--ui-gold)}.pposter canvas{width:104px;height:112px;image-rendering:pixelated;background:none;border:0;box-shadow:none;outline:0;filter:none;transform:none}
+.pheroes{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.phero{all:unset;box-sizing:border-box;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px 10px;background:var(--ui-panel);border:4px solid var(--ui-line);-webkit-tap-highlight-color:transparent}.phero:hover,.phero:focus-visible{border-color:#fff}.phero.on{border-color:var(--ui-gold);background:#3a2c1e}
+.phero canvas{width:104px;height:112px;max-width:100%;object-fit:contain;image-rendering:pixelated;background:none;border:0;box-shadow:none;outline:0;filter:none;transform:none}.phero b{font:400 24px/1 VT323,monospace;text-align:center}.phero.on b{color:var(--ui-gold)}
+.pacc{display:flex;flex-wrap:wrap;gap:8px}.pcode{display:flex;gap:12px;align-items:center;justify-content:center}.pcode input{width:220px}.pmsg{min-height:28px;text-align:center;color:var(--ui-gold)}
+.pmodes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pmode{padding:10px 14px;text-align:left;border:4px solid var(--c);border-image:none;background:var(--ui-panel);display:flex;flex-direction:column;gap:4px}.pmode b{font:400 26px/1.1 VT323,monospace;color:var(--c)}.pmode span{font-size:20px;color:#dfe5ee}
+.ppic{align-self:center;width:min(100%,380px);height:auto;border:4px solid var(--ui-line);image-rendering:pixelated}.plast{text-align:center;color:#dfe5ee}
+
+/* ---------- HOME and SETTING while playing: top right in every chapter ---------- */
+#pixbar{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:6px}#pixbar[hidden]{display:none}
+#pixbar .pb{width:46px;min-height:46px;height:46px;padding:0;display:flex;align-items:center;justify-content:center;opacity:.92}
+body:has(#pz) #pixbar{right:calc(env(safe-area-inset-right,0px) + 64px)}#hudRight{margin-top:52px}body:has(#pz) #hp{padding-right:168px}
+body:has(#pixui.over) #ui{visibility:hidden}
+
+/* ---------- fields and sliders ---------- */
+:is(#pixui,#ui,.pw,#chat) :is(input:not([type=range],[type=checkbox],[type=file]),textarea),.ov input:not([type]){box-sizing:border-box;min-height:46px;padding:6px 10px;background:#05070b;color:#fff;border:4px solid var(--ui-line);border-radius:0;font:22px/1.1 VT323,monospace;user-select:text;-webkit-user-select:text}
+:is(#pixui,#ui,.pw,#chat) :is(input,textarea):focus-visible{outline:0;border-color:var(--ui-gold)}
+:is(#pixui,#ui) input[type=range]{-webkit-appearance:none;appearance:none;height:30px;padding:0;border:0;background:linear-gradient(var(--ui-line),var(--ui-line)) center/100% 8px no-repeat;cursor:pointer}
+:is(#pixui,#ui) input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:28px;background:var(--ui-gold);border:3px solid #000;border-radius:0}
+:is(#pixui,#ui) input[type=range]::-moz-range-thumb{width:10px;height:22px;background:var(--ui-gold);border:3px solid #000;border-radius:0}
+
+/* ---------- the account box ---------- */
+.pw{box-sizing:border-box;padding:16px 18px;background:var(--ui-panel);border:4px solid var(--ui-line);display:flex;flex-direction:column;gap:10px;font:22px/1.15 VT323,monospace;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
+.pw h3{margin:0;font:400 15px/1.4 var(--pf),monospace;color:var(--ui-gold);overflow-wrap:anywhere}.pw p{margin:0;color:#fff}.pw p.s{font-size:20px;color:var(--ui-dim)}.pw p.pm{color:var(--ui-gold);min-height:25px}
+.pw label{margin:0;display:flex;align-items:center;gap:12px;text-align:left;color:#fff}.pw label input{flex:1;min-width:0;width:200px;margin-left:auto;max-width:250px}
+#pixsave{position:fixed;inset:0;z-index:9999;background:rgba(4,6,10,.88);display:flex;overflow:auto;touch-action:auto;padding:14px}#pixsave .pw{margin:auto;width:min(420px,100%)}
+
+/* ---------- the language buttons ---------- */
+#pixlang{border:4px solid var(--ui-line);background:var(--ui-line);gap:4px}#pixlang button{background:var(--ui-panel);font-size:20px}#pixlang button[aria-pressed=true]{background:var(--ui-gold);color:#14100a}
+
+/* ---------- windows inside Chapter 1 ---------- */
+.overlay{background:rgba(8,11,18,.94)!important}
+.overlay h1{font:400 20px/1.4 var(--pf),monospace!important;color:var(--ui-gold);text-shadow:3px 3px 0 #000}
+.overlay p,.overlay p[style],#questBody,#vaultText{font:22px/1.3 PixIcons,VT323,monospace!important;color:#e8ecf0;max-width:460px!important}
+.overlay .btnPixel{min-width:180px}#questBody{max-width:460px!important}
+#craftList,#shopList{max-width:460px}.craftRow{border:4px solid var(--ui-line);background:var(--ui-panel)}.craftInfo{font:21px/1.2 PixIcons,VT323,monospace}.craftRow .btnPixel,.srow button{min-width:0;min-height:44px;font-size:21px}
+.srow{font:20px/1.2 PixIcons,VT323,monospace;max-width:460px;border:4px solid var(--ui-line);background:var(--ui-panel)}
+#pauseBtn{pointer-events:auto;cursor:pointer;color:#fff;font:12px/1 'Press Start 2P',monospace}
+
+/* ---------- windows inside Chapters 2 and 3: drawn small and made bigger by the game, so the sizes are half ---------- */
+.ov{background:rgba(8,11,18,.95)}.ov h1,.ov h2{color:var(--ui-gold)}.ov button{min-height:0;padding:3px 10px;border-width:5px;font-size:16px}
+
+/* ---------- menus of Chapters 4 and 5 ---------- */
+#ui{--p:#080b12;--p2:#3a2c1e;--v:#6a5236;--m:#f2d24a;--ink:#fff;--dim:#a9b4c9;--y:#f2d24a;color:#fff;background:rgba(8,11,18,.72);font-size:22px}
+#ui.full{background:var(--ui-bg);padding-top:calc(env(safe-area-inset-top,0px) + 62px)}
+#ui>div:not(.bare){max-width:560px;background:var(--ui-bg);border:0;box-shadow:none;padding:16px}#ui:not(.full)>div:not(.bare){border:4px solid var(--ui-line)}#ui>div.wide{max-width:920px}#ui>div.bare{max-width:560px;padding:0}
+#ui>div>h2:first-child{font-size:20px;text-align:center;color:var(--ui-gold);text-shadow:3px 3px 0 #000}#ui h2{color:var(--ui-gold)}
+#ui .card{background:var(--ui-panel);border:4px solid var(--c,var(--ui-line));box-shadow:none}#ui .card b{font-size:24px}
+#ui>div>button[data-a=back]{align-self:center;min-width:180px;margin-top:6px}
+#ui .menu .big{font:18px/1.2 var(--pf),monospace;min-height:64px}#ui .menu :is(.big,.full){grid-column:1/-1}#ui .row>button{flex:1}#ui .row>button.f0{flex:0 0 auto}#ui .card>button{margin-top:auto}
+#ui .grid{grid-template-columns:repeat(auto-fit,minmax(min(190px,100%),1fr))}
+#ui input[type=checkbox]{border-color:var(--ui-line);background:#05070b}#ui .rules li::marker,#ui summary{color:var(--ui-gold)}
+#ui button.face{padding:4px 8px;font-size:18px}
+#pixsnd{all:unset;position:fixed;right:8px!important;top:62px!important;z-index:40;box-sizing:border-box;padding:8px 12px!important;background:var(--ui-panel)!important;border:4px solid var(--ui-line)!important;color:#fff;font:20px/1 PixIcons,VT323,monospace!important;cursor:pointer}
+#dlg,#help,#invite{border-color:var(--ui-line)!important;background:rgba(8,11,18,.96)!important}#chat{background:rgba(8,11,18,.96);border-left-color:var(--ui-line)}
+
+@media(min-width:900px){#pixui{padding-top:24px}}
+@media(max-height:820px){.pbox{gap:8px}.pbox h3{margin-top:2px}.prow{min-height:38px}.pback{margin-top:2px}}
+@media(max-width:640px){
+.pcred{columns:1}.pheroes{grid-template-columns:repeat(3,1fr);gap:8px}.phero:nth-child(10):last-child{grid-column:2}
+.pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(6,1fr)}.ptabs .pb{grid-column:span 2}.ptabs .pb:nth-child(n+4){grid-column:span 3}
+.pcode input{width:auto;flex:1;min-width:0}.pkeys{grid-template-columns:1fr 1fr}}
+@media(max-height:500px){#pixui{padding-top:14px}.ptitle h1{font-size:24px}.ptitle small{font-size:12px}.ppic{width:160px}.pmode{padding:6px 10px}}

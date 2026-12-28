@@ -1,18 +1,22 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Pixel Survival</title>
-<meta name="claude:search" content="Pixel Survival is a set of three pixel art survival games in one page: a desert island, a strange green dimension with an under world, and a haunted school with three bosses. Pick a chapter and play with keys or touch buttons. Each player makes one account with a username and a password on the menu, and it works in all chapters. It is saved in the browser. The game is in Vietnamese and English, with a language button in the top right corner.">
+<meta name="claude:search" content="Pixel Survival is a pixel art survival game in five chapters: a desert island, a strange green dimension, an under world, a haunted school with three bosses, and a step into the unknown. Pick a chapter and play with keys or touch buttons. Each player makes one account with a username and a password on the menu, and it works in all chapters. It is saved in the browser. The game is in Vietnamese and English, with a language button in the top right corner.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="preload" href="assets/fonts/pixicons.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/press-start-2p-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/fonts.css">
+<link rel="stylesheet" href="css/ui.css">
 <link rel="stylesheet" href="css/menu.css"></head><body>
-<main><h1>PIXEL SURVIVAL</h1><nav><a href="#chapter-1"><img src="assets/pics/chapter-1.png" alt="" width="800" height="450"><b>Chapter 1</b><span>Desert Island</span></a><a href="#chapter-2-3"><img src="assets/pics/chapter-2-3.png" alt="" width="800" height="450"><b>Chapter 2 + 3</b><span>Contain and sanity, The Under World</span></a><a href="#chapter-4"><img src="assets/pics/chapter-4.png" alt="" width="800" height="450"><b>Chapter 4</b><span>The haunted school</span></a></nav>
+<main><h1>PIXEL SURVIVAL</h1><nav aria-label="Chapters"></nav><div class="pmenu"></div>
 <section id="account"></section></main>
 <iframe id="game" title="Game" allow="autoplay; fullscreen; clipboard-write" hidden></iframe>
 <script src="js/lang-vi.js"></script>
 <script src="js/lang.js"></script>
 <script src="js/server.js"></script>
 <script src="js/accounts.js"></script>
+<script src="js/pixel-painter.js"></script>
+<script src="js/characters.js"></script>
+<script src="js/shared.js"></script>
 <script src="js/menu.js"></script></body></html>
