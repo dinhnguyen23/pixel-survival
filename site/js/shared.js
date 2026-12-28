@@ -7,8 +7,8 @@ const CHAPTERS=[
  {n:1,page:'chapter-1',name:'Desert Island',pic:'chapter-1.png'},
  {n:2,page:'chapter-2-3',name:'Contain and sanity',pic:'chapter-2.png'},
  {n:3,page:'chapter-2-3',name:'The Under World',pic:'chapter-3.png'},
- {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true,lock:1},
- {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true,lock:2}];
+ {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true,lock:true},
+ {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true,lock:true}];
 const WIN='Hoàng Anh <img src="assets/pics/verified.png" alt="verified" width="18" height="18">';
 const CREDITS={
  1:[['Storyline','Đình Nguyên'],['Bosses','Đình Nguyên, Anh Kiệt'],['Characters','Đình Nguyên, Anh Kiệt'],['Fishing idea','Tuấn Ngọc, Hoàng Anh'],['Menu','Đình Nguyên'],['Tester','Đình Nguyên, Hoàng Anh'],['First-winner',WIN]],
@@ -158,26 +158,26 @@ function howAll(onBack,n=1){const top=row([...CHAPTERS.map(c=>[c.n,'Chapter '+c.
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
  p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
 
-/* ---------- the locks: lock in CHAPTERS is how many of the chapters before it must be finished, in any mode ----------
+/* ---------- the lock of Chapters 4 and 5 (lock in CHAPTERS): finish any one of Chapters 1 to 3, in any mode, and both open ----------
    SET.done = the finished chapters, SET.open = this player already played Chapter 4 or 5 when the locks came. Both are in the look, so they sync with the account */
+const FREE=CHAPTERS.filter(c=>!c.lock);
 // plain: only what is written down, without a look at the saves
-const before=n=>CHAPTERS.filter(c=>c.n<n);
 function progress(plain){let S=null;try{S=JSON.parse(PIXSAVE.data('look')).SET}catch(e){}S=S||look().SET;const had=S.done||{},done=CHAPTERS.map(c=>c.n).filter(n=>had[n]);let all=!!S.open;
- const count=n=>before(n).filter(c=>done.includes(c.n)).length,open=n=>all||count(n)>=(chapter(n).lock||0),shut=()=>CHAPTERS.map(c=>c.n).filter(n=>!open(n));
- // a save of Chapter 4 opens everything only when nothing was finished yet: it is from before the locks. Later it only says that Chapter 4 was open
- if(!plain&&shut().length){const p=PIXSAVE.past(),more=p.done.filter(n=>!had[n]),old=p.five||p.four&&!done.length;if(old||more.length){change(d=>{d.SET.done={...d.SET.done};for(const n of more)d.SET.done[n]=1;if(old)d.SET.open=1});done.push(...more);all=old}}
- return{done,all,open,shut:shut(),text:n=>{const k=chapter(n).lock;return'Finish '+k+' of Chapters 1 to '+(n-1)+' ('+Math.min(count(n),k)+'/'+k+')'}}}
+ const open=n=>all||!chapter(n).lock||FREE.some(c=>done.includes(c.n)),shut=()=>CHAPTERS.map(c=>c.n).filter(n=>!open(n));
+ // still shut, but there is a save of Chapter 4 or 5: it is from before the locks, so both stay open
+ if(!plain&&shut().length){const p=PIXSAVE.past(),more=p.done.filter(n=>!had[n]),old=p.five||p.four;if(old||more.length){change(d=>{d.SET.done={...d.SET.done};for(const n of more)d.SET.done[n]=1;if(old)d.SET.open=1});done.push(...more);all=old}}
+ return{done,all,open,shut:shut(),text:'Finish 1 of Chapters 1 to 3'}}
 /* chapter n is finished. SET: the settings in the memory of that chapter. wait: seconds until the ending is over and the news can show */
 function finish(n,SET,wait=0){const was=progress(true);progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});
  const now=progress(),fresh=now.all?[]:was.shut.filter(k=>now.open(k));if(!fresh.length)return;
- setTimeout(()=>news([...fresh.map(k=>'Chapter '+k+' is open now!'),...now.shut.map(k=>'Finish 1 more chapter to open Chapter '+k+'.')],9),wait*1000)}
+ setTimeout(()=>news(['Chapters 4 and 5 are open now!'],9),wait*1000)}
 /* the buttons that start an online game, for PLAY ONLINE and TEAM UP. A locked chapter shows its lock */
 const starts=(go,again)=>{const p=progress();return CHAPTERS.filter(c=>c.account).map(c=>{const b=button('Chapter '+c.n,p.open(c.n)?x=>go(c.n,x):()=>locked(c.n,again,{why:'online'}),p.open(c.n)?'go':'pshut');if(!p.open(c.n))b.insertAdjacentHTML('afterbegin',LOCK);return b})};
 /* the screen of a locked chapter. why: 'invite' = a friend calls, 'online' = PLAY ONLINE and TEAM UP. login: what LOG IN does for a player who is not logged in */
 function locked(n,onBack,{why='',word='BACK',login}={}){const p=progress(),c=chapter(n);
  screen(why==='online'?'PLAY ONLINE':'',[...(why==='online'?[]:[title(c)]),el('div',{className:'plock',innerHTML:LOCK}),
   el('p',{className:'plast',textContent:why==='invite'?'Your friend invites you to play Chapter '+n+', but it is still locked for you.':why==='online'?'Chapter '+n+' is still locked for you, online too.':'This chapter is still locked.'}),
-  el('p',{className:'pmsg',textContent:p.text(n)}),el('div',{},...before(n).map(f=>{const ok=p.done.includes(f.n);return el('div',{className:'prow'},el('span',{},el('span',{textContent:'Chapter '+f.n}),': ',el('span',{textContent:f.name})),el('b',{className:ok?'pdone':'dim',textContent:ok?'FINISHED':'NOT FINISHED'}))})),
+  el('p',{className:'pmsg',textContent:p.text}),el('div',{},...FREE.map(f=>{const ok=p.done.includes(f.n);return el('div',{className:'prow'},el('span',{},el('span',{textContent:'Chapter '+f.n}),': ',el('span',{textContent:f.name})),el('b',{className:ok?'pdone':'dim',textContent:ok?'FINISHED':'NOT FINISHED'}))})),
   ...(why==='invite'?[el('p',{className:'dim',textContent:'Ask your friend for a new invite when it is open.'})]:[]),
   ...(login&&!PIXSAVE.name?[el('p',{className:'dim',textContent:'Did you open it before? Then log in.'}),button('LOG IN / REGISTER',login,'go')]:[])],onBack,word)}
 /* in Chapters 4 and 5: their menu shows only when the lock is open. blank: empties the screen, go: into the online game of an invite link */
