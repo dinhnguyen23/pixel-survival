@@ -1,6 +1,6 @@
 /* ===== ONE STYLE FOR ALL MENUS =====
    Used by the Home screen and by every chapter, after the chapter's own css file. The games themselves keep their own colours. */
-:root{--ui-bg:#080b12;--ui-panel:#10161f;--ui-line:#6a5236;--ui-gold:#f2d24a;--ui-sub:#9aaedd;--ui-dim:#a9b4c9;
+:root{--ui-frame-v:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%239c50ce%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%234d2a6c%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%23391c54%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%23241037%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E');--ui-frame-g:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%2358e0a0%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%2335a075%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%2317694a%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%230b3b29%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E');--ui-bg:#080b12;--ui-panel:#10161f;--ui-line:#6a5236;--ui-gold:#f2d24a;--ui-sub:#9aaedd;--ui-dim:#a9b4c9;
 --ui-frame:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%23f2d24a%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%236a5236%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%233a2c1e%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%231c130b%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E');
 --ui-frame-go:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%23f2d24a%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%23c79a3a%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%23805a1c%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%234a3310%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E')}
 
@@ -53,7 +53,7 @@
 .pbox .pbank{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 28px;font-size:26px}.plive{color:#ff5a6e}
 
 /* ---------- CHOOSE MODE: over the scene of the chapter, in its own purple ---------- */
-#pixui.scene{image-rendering:pixelated;background:rgba(6,2,12,.5);--ui-frame-v:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%239c50ce%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%234d2a6c%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%23391c54%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%23241037%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E')}
+#pixui.scene{image-rendering:pixelated;background:rgba(6,2,12,.5)}
 #pixui.scene .pick{max-width:836px;gap:14px;padding:18px 16px;background:#1b0b26;border:4px solid #9b50d1;box-shadow:0 0 0 4px #0b0513}
 .pick h2{margin:0;text-align:left;font-size:16px;color:#7ee0a4;text-shadow:none}.pick .plast{text-align:left;color:var(--ui-gold)}
 .pick .pb{border-image-source:var(--ui-frame-v)}.pick .pback{align-self:stretch;margin:0}
@@ -63,6 +63,22 @@
 @media(max-width:760px){.pchoices{grid-template-columns:1fr 1fr}.pchoice{padding:10px 8px 8px;gap:6px;font-size:20px}.pchoice .pay{font-size:18px}#pixui.scene .pick{padding:12px 10px;gap:10px}}
 body:has(#pixui.scene) #pixsnd{display:none!important}
 @media(max-height:500px){body:has(#pixui.scene) #pixlang{display:none!important}}
+
+/* ---------- SKINS and SHOP: the same purple, over the school of Chapter 4 ---------- */
+#pixui.shop,#ui.full.shop{background:linear-gradient(rgba(6,2,12,.35),rgba(6,2,12,.35)),#150720 url('../assets/pics/school.webp') center/cover;image-rendering:pixelated}
+.pick h3{margin:4px 0 0;font:400 16px/1.4 var(--pf),monospace;color:#7ee0a4}.pick .pb.go,.pick .pb.on{border-image-source:var(--ui-frame-g)}.pick .dim{text-align:left}.pick .pmsg{text-align:left;min-height:0}.pick .pmsg:empty{display:none}
+.pmaker{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:start}.pview{position:sticky;top:0;z-index:1;min-width:200px;display:flex;justify-content:center;background:#1b0b26}.pview canvas{max-width:100%;object-fit:contain;image-rendering:pixelated}
+.prows{display:flex;flex-direction:column;gap:12px}.pcolours{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.psw{all:unset;box-sizing:border-box;width:30px;height:30px;border:3px solid #000;cursor:pointer;-webkit-tap-highlight-color:transparent}.psw.on{outline:3px solid #fff}.psw:focus-visible{outline:3px solid var(--ui-gold)}
+.pick .phero{background:#1f102d;border-color:#9b50d1}.pick .phero:is(:hover,:focus-visible){border-color:#fff}.pick .phero.on{border-color:#58e0a0;background:#173a33}.pick .phero.on b{color:#7ee0a4}
+.pick .pcode{justify-content:flex-start}#pixui .pick input{border-color:#9b50d1!important}
+#ui.shop>div:not(.bare){max-width:836px;padding:18px 16px;background:#1b0b26;border:4px solid #9b50d1;box-shadow:0 0 0 4px #0b0513}
+#ui.shop h2{font-size:16px;text-align:left;color:#7ee0a4;text-shadow:none}#ui.shop .phead :is(h2,.dim){text-align:left}#ui.shop .phead h2{margin:0;font-size:16px;text-shadow:none}
+#ui.shop button,#ui.shop .pb{border-image-source:var(--ui-frame-v)}#ui.shop button:is(.go,.on){border-image-source:var(--ui-frame-g)}
+#ui.shop .card{border-color:var(--c,#9b50d1);background:#1f102d}#ui.shop .card b{color:#7ee0a4}#ui.shop input{border-color:#9b50d1!important}
+#ui.shop .goods{grid-template-columns:repeat(4,1fr)}#ui.shop .goods .card{min-width:0}#ui.shop>div>button[data-a=back]{align-self:stretch}
+@media(max-width:760px){#ui.shop .goods{grid-template-columns:1fr 1fr}#ui.full.shop{padding-left:10px;padding-right:10px}#ui.full.shop>div:not(.bare){padding:12px 10px}.pcolours{gap:4px}.pview{top:calc(-62px - env(safe-area-inset-top,0px))}
+.pmaker{grid-template-columns:1fr;gap:8px}.psw{width:32px;height:32px}}
 
 /* ---------- HOME and SETTING while playing: top right in every chapter ---------- */
 #pixbar{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:6px}#pixbar[hidden]{display:none}
