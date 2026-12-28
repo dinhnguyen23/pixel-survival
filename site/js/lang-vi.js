@@ -1410,5 +1410,18 @@ window.PIXVI={
 "This can not be undone. After that, anybody can use your username.": "Không thể hoàn tác. Sau đó, ai cũng có thể dùng tên đăng nhập của bạn.",
 "Press again to delete your account for ever.": "Bấm lần nữa để xóa tài khoản vĩnh viễn.",
 "The account is deleted.": "Đã xóa tài khoản.",
-"This account was deleted. Press the button again to make a new one with this name.": "Tài khoản này đã bị xóa. Bấm nút lần nữa để tạo tài khoản mới với tên này."
+"This account was deleted. Press the button again to make a new one with this name.": "Tài khoản này đã bị xóa. Bấm nút lần nữa để tạo tài khoản mới với tên này.",
+"Finish 2 of Chapters 1 to 3 ({}/2)": "Hoàn thành 2 trong các Chương 1, 2, 3 ({}/2)",
+"Chapters 4 and 5 are open now!": "Chương 4 và 5 đã mở khóa!",
+"Chapter {} finished! Finish 1 more of Chapters 1 to 3 to open Chapters 4 and 5.": "Đã xong Chương {}! Hoàn thành thêm 1 chương trong các Chương 1, 2, 3 để mở Chương 4 và 5.",
+"This chapter is still locked.": "Chương này còn khóa.",
+"Chapters 4 and 5 are still locked.": "Chương 4 và 5 còn khóa.",
+"Your friend invites you to play Chapter {}, but it is still locked for you.": "Một người bạn mời bạn chơi Chương {}, nhưng bạn chưa mở khóa chương này.",
+"You play online in Chapters 4 and 5. They are still locked for you.": "Chơi online là ở Chương 4 và 5. Hai chương này của bạn còn khóa.",
+"FINISHED": "ĐÃ XONG",
+"NOT FINISHED": "CHƯA XONG",
+"Then Chapters 4 and 5 both open.": "Sau đó cả Chương 4 và 5 đều mở.",
+"Ask your friend for a new invite when they are open.": "Khi mở được rồi, hãy nhờ bạn mời lại.",
+"Did you open it before? Then log in.": "Bạn đã mở chương này rồi? Hãy đăng nhập.",
+"Chapters 4 and 5 are locked again until you finish 2 of Chapters 1 to 3.": "Chương 4 và 5 bị khóa lại cho đến khi bạn hoàn thành 2 trong các Chương 1, 2, 3."
 };

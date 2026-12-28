@@ -12,6 +12,9 @@ nav{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:14px}
 .pcard span{padding:0 6px 10px;color:var(--ui-sub)}
 .pcard i{margin:auto 8px 8px;min-height:40px;display:flex;align-items:center;justify-content:center;font-style:normal;border:6px solid transparent;border-image:var(--ui-frame) 30 fill}
 .pcard i.go{border-image-source:var(--ui-frame-go)}
+/* a locked chapter */
+.pcard{position:relative}.pcard .plock{display:none}.pcard.locked .plock{display:flex;position:absolute;left:0;right:0;top:0;aspect-ratio:16/9;align-items:center;justify-content:center}.pcard.locked .plock svg{height:56%;width:auto}
+.pcard.locked img{filter:brightness(.35) saturate(.4)}.pcard.locked b{color:var(--ui-dim)}.pcard.locked i{border:0;padding:2px 4px;line-height:1.1;color:var(--ui-gold)}
 .pmenu{display:grid;grid-template-columns:repeat(6,1fr);gap:14px}
 .pmenu .pb:first-child:nth-last-child(odd){grid-column:1/-1}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--ui-bg)}

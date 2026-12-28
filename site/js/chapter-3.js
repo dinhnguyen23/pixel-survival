@@ -130,7 +130,7 @@ function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;lcd-=dt;
  sp=sp.filter(o=>(o.t-=dt)>0);
  fx=fx.filter(f=>{if(now>=f.b&&now<f.c&&!f.hit&&P.x+7>f.x&&P.x-7<f.x+f.w&&P.y+7>f.y&&P.y-7<f.y+f.h){const ok=inv<=0;hurt(f.d);if(f.kb&&ok)knock(f.ox,f.oy);f.hit=1}return now<f.c});
  if(castT>0){castT-=dt;if(castT<=0){castP=null;startMini()}}
- if(cr&&Math.hypot(P.x-cr.x,P.y-cr.y)<26){scene='end';$('tb').style.display=$('js').style.display='none';show('end')}}
+ if(cr&&Math.hypot(P.x-cr.x,P.y-cr.y)<26){scene='end';PIXUI.finish(3,SET);$('tb').style.display=$('js').style.display='none';show('end')}}
 /* ---------- HUD in pixels: hearts, boss bar, message box ---------- */
 function heart(x,y,on){const F=(k,a,b,w,h)=>{g.fillStyle=k;g.fillRect(x+a*2,y+b*2,w*2,h*2)};g.outline(()=>{const k=on?'#e63946':'#4a1524';F(k,1,0,2,1);F(k,4,0,2,1);F(k,0,1,7,2);F(k,1,3,5,1);F(k,2,4,3,1);F(k,3,5,1,1);if(on){F('#ffb0b0',1,1,1,1);F('#a01f30',5,2,1,1);F('#a01f30',4,3,1,1);F('#a01f30',3,4,1,1)}})}
 function bossBar(b,i,name,k){const y=6+i*16;g.fillStyle='#0b0610';g.fillRect(234,y,240,14);g.fillStyle='#3a2030';g.fillRect(236,y+2,236,10);g.fillStyle=k;g.fillRect(236,y+2,Math.ceil(118*Math.max(0,b.hp)/b.mh)*2,10);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(236,y+2,Math.ceil(118*Math.max(0,b.hp)/b.mh)*2,2);g.font='8px "Press Start 2P"';g.fillStyle='#000';g.fillText(name,242,y+12);g.fillStyle='#fff';g.fillText(name,241,y+11)}
