@@ -9,6 +9,7 @@ chapter-5.html          Step into the Unknown
 css/ui.css              the one style for the menus of all chapters
 css/                    how the Home screen and each game look
 js/shared.js            the screens all chapters share: chapter list, setting, how to play, credits, skin, pause
+js/hub.js               shop, classes, achievements, account and friends of the Home screen. They run on the page of Chapter 5
 js/characters.js        the ready-made characters, and the one drawing of the player for every chapter
 js/chapter-1.js ...     the game code for each chapter
 js/music.js             plays the songs            (used by all chapters)
@@ -21,6 +22,10 @@ assets/music, assets/voices, assets/pics, assets/fonts
 _worker.js              the account server (Cloudflare): log in, passwords, saves
 _routes.json, _headers  settings for Cloudflare
 js/server.js            tells the game that this website has an account server
+
+THE HOME SCREEN AND THE CHAPTERS
+Every menu is on the Home screen. A chapter only has: continue, new game (or slots), pause, HOME and SETTING while playing.
+The mode (easy, normal, hardcore, tester) is SET.mode, picked in SETTING on the Home screen. New games use PIXUI.mode(). A saved game keeps its own.
 
 A NEW CHAPTER
 Add its page, then a line in CHAPTERS, HOW and CREDITS in js/shared.js, a picture of 800 x 450 in assets/pics,
