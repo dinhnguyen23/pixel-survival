@@ -78,7 +78,7 @@ function cleanPro(o){if(!o||typeof o!=='object'||typeof o.p!=='string'||!/^[a-z0
 /* short friend code: ps-<look, class, achievements, player>-<check>-<username> */
 const plain=t=>String(t).replace(/[\u200b-\u200f\u2060\ufeff\u00ad]/g,'').replace(/[\u2010-\u2015\u2212]/g,'-').replace(/\u00a0/g,' ');
 const PX=[...PAL,'#255a92','#b04a80'],b36=n=>Math.max(0,n).toString(36),SLK=['head','shirt','back','eye','hand','hood'],CK=['shirt','pants','hair','skin','backpack','wing'],IK=()=>Object.keys(ITEM),chk=s=>H(s).slice(-2).padStart(2,'0');
-const frCode=a=>{const m=myPro(a),b=CK.map(k=>b36(PX.indexOf(m.s[k]))).join('')+b36((m.s.skirt?1:0)+(m.s.long?2:0)+(m.w?4:0))+b36(Object.keys(CLS).indexOf(m.c)+1)+SLK.map(k=>b36(IK().indexOf(m.e[k])+1)).join('')+b36(m.a)+m.p,n=encodeURIComponent(m.u).toLowerCase();return'ps-'+b+'-'+chk(b+n)+'-'+n};
+const frCode=a=>{const m=myPro(a),b=CK.map(k=>b36(PX.indexOf(m.s[k]))).join('')+b36((m.s.skirt?1:0)+(m.s.long?2:0)+(m.w?4:0))+b36(Object.keys(CLS).indexOf(m.c)+1)+SLK.map(k=>b36((IK().indexOf(m.e[k])+1)%36)).join('')+b36(m.a)+m.p,n=encodeURIComponent(m.u).toLowerCase();return'ps-'+b+'-'+chk(b+n)+'-'+n};
 function rdShort(t){t=plain(t);const m=/ps-([a-z0-9]{18,27})-([a-z0-9]{2})-(\S+)/i.exec(t);if(!m)return null;const b=m[1].toLowerCase(),n=m[3].toLowerCase();if(chk(b+n)!==m[2].toLowerCase())return null;const v=i=>parseInt(b[i],36),s={},e={};CK.forEach((k,i)=>s[k]=PX[v(i)]);s.skirt=v(6)&1;s.long=v(6)&2;SLK.forEach((k,i)=>e[k]=IK()[v(8+i)-1]);let u='';try{u=decodeURIComponent(n)}catch(x){return null}return cleanPro({p:b.slice(15),u,n:u,s,e,c:Object.keys(CLS)[v(7)-1],a:v(14),w:v(6)&4})}
 /* online friends (claude.ai page only). Everybody writes just their own document: their profile and whom they added.
    Two players who added each other are friends. */
@@ -522,9 +522,10 @@ async function mpJoin(){const{code,make}=mpWant;duo=0;panel('PLAY ONLINE','<p>Jo
 document.addEventListener('visibilitychange',()=>{if(MP&&!document.hidden&&MP.host){MP.host=false;MP.wait=now}});
 function mpLeave(){if(!MP)return;const m=MP;MP=null;m.r.leave();$('mpb').classList.add('hid');$('chat').classList.add('hid');$('help').classList.add('hid')}
 function mpEnd(t){if(!MP)return;mpLeave();ui('menu');ui('multi',t)}
-const looks=new Map();function lookOf(k){if(!looks.has(k)){if(looks.size>200)looks.clear();looks.set(k,rdShort(k))}return looks.get(k)}
+/* who a player is comes from the friend code k. That code is too short for the character and the pet, so the look comes beside it: lk = {s, e} */
+const looks=new Map();function lookOf(k,lk){const j=lk&&typeof lk==='object'?JSON.stringify(lk):'',id=k+j;if(!looks.has(id)){if(looks.size>200)looks.clear();const L=rdShort(k);looks.set(id,L&&j&&j.length<600&&lk.s&&typeof lk.s==='object'?cleanPro({...L,s:lk.s,e:lk.e}):L)}return looks.get(id)}
 function mpPeers(c){if(!MP)return;const ids=new Set();for(const p of c.peers){if(p.me){MP.me=p.peer;continue}const q=p.presence;if(!q||q.v!==4)continue;ids.add(p.peer);let o=MP.peers.get(p.peer);
-  const L=lookOf(String(q.k).slice(0,400));if(!L)continue;if(!o){o={id:p.peer,x:num(q.x,0,2e3),y:num(q.y,0,2e3),cs:-1,as:0,at:0,ph:0};MP.peers.set(p.peer,o);if(q.a)o.as=num(q.a,0,1e9);mpLog('',L.n+' joined.')}
+  const L=lookOf(String(q.k).slice(0,400),q.lk);if(!L)continue;if(!o){o={id:p.peer,x:num(q.x,0,2e3),y:num(q.y,0,2e3),cs:-1,as:0,at:0,ph:0};MP.peers.set(p.peer,o);if(q.a)o.as=num(q.a,0,1e9);mpLog('',L.n+' joined.')}
   o.L=L;o.n=clean4(lab(q.n)||L.u);const r0=o.r;o.r=lab(q.r);o.tx=num(q.x,0,2e3);o.ty=num(q.y,0,2e3);if(r0!==o.r){o.x=o.tx;o.y=o.ty}o.fl=q.l?1:0;o.mv=q.m?1:0;o.w=lab(q.w);o.hp=num(q.h,0,20);o.mh=num(q.mh,1,20);o.pv=q.pv?1:0;o.aw=q.aw?1:0;o.de=clean4(lab2(q.de));o.vf=num(q.vf,0,1e9);o.fq=Array.isArray(q.fq)?q.fq.map(lab).slice(0,40):[];
   o.d=Array.isArray(q.d)?[lab(q.d[0]),num(q.d[1],0,1e6)]:['',0];o.kl=Array.isArray(q.kl)?q.kl.slice(0,20):[];o.b=q.b&&typeof q.b==='object'?q.b:null;
   if(num(q.a,0,1e9)>o.as){o.as=num(q.a,0,1e9);o.at=.22;o.ak=Array.isArray(q.ak)?[lab(q.ak[0]),num(q.ak[1],-1,1),num(q.ak[2],-1,1)]:['m',1,0];if(o.ak[0]!=='m'&&o.r===(room&&room.id))MP.sp.push({k:o.ak[0],x:o.x,y:o.y-8,vx:o.ak[1]*420,vy:o.ak[2]*420,t:1})}
@@ -575,7 +576,7 @@ function mpTick(dt){if(!MP)return;for(const o of MP.peers.values()){const k=Math
  /* "is fighting a boss" card */
  const f=[...MP.peers.values()].find(o=>o.r==='right'&&o.b&&o.b.st==='f'&&o.b.f!==MP.ign),show=f&&room&&room.id!=='right'&&scene==='play';$('help').classList.toggle('hid',!show);if(show&&MP.x!==f.b.f+f.n){MP.x=f.b.f+f.n;MP.hf=f.b.f;$('hname').textContent=f.n+' is fighting '+(BN[num(f.b.k,0,2)|0])+'!'}
  MP.send-=dt;if(MP.send<=0){MP.send=.1;mpSend()}}
-let lastP='';function mpSend(force){if(!MP||!S||!room)return;const on=scene==='play'||scene==='cut'||scene==='talk',q={v:4,k:frCode(A),n:A.name,r:on?room.id:'',x:Math.round(P.x),y:Math.round(P.y),l:P.fx<0?1:0,m:P.mv?1:0,w:W,h:Math.max(0,P.hp),mh:maxHp(),a:MP.a,ak:MP.at.map(v=>typeof v==='number'?rnd(v):v),g:MP.flags,c:MP.chat,pv:pvpOn?1:0,aw:P.awT>0?1:0,de:A.desc.slice(0,100),hv:MP.hits,fq:[...MP.fq].slice(0,40),d:[MP.f,MP.d],kl:MP.kills.slice(-16),
+let lastP='';function mpSend(force){if(!MP||!S||!room)return;const on=scene==='play'||scene==='cut'||scene==='talk',q={v:4,k:frCode(A),lk:{s:A.skin,e:A.eq},n:A.name,r:on?room.id:'',x:Math.round(P.x),y:Math.round(P.y),l:P.fx<0?1:0,m:P.mv?1:0,w:W,h:Math.max(0,P.hp),mh:maxHp(),a:MP.a,ak:MP.at.map(v=>typeof v==='number'?rnd(v):v),g:MP.flags,c:MP.chat,pv:pvpOn?1:0,aw:P.awT>0?1:0,de:A.desc.slice(0,100),hv:MP.hits,fq:[...MP.fq].slice(0,40),d:[MP.f,MP.d],kl:MP.kills.slice(-16),
  b:MP.host&&room.id==='right'&&on?{f:MP.f,k:MP.st==='x'?MP.xk:B?B.k:0,t:B?rnd(B.t):0,hp:B?Math.max(0,B.hp):0,mh:B?B.mh:1,st:MP.st,e:MP.ev}:null};
  if(q.b)q.it=null;else socialOut(q);
  const s=JSON.stringify(q);if(s===lastP&&!force)return;lastP=s;MP.r.presence(q)}
@@ -585,7 +586,7 @@ function pvpHit(d,r){if(!MP||!pvpOn||!room||room.id==='right')return;for(const o
 const HELD={sword:'sword',spear:'spear',saw:'saw',dagger:'dagger',fist:'fist',chain:'chain',great:'great',axe:'axe',claw:'claw'};
 function dMate(o,acc,cls,name,c){if(acc)PIXHERO.pet(g,acc,name,o.x,o.y+8,o.fl);if(o.aw)aura(o.x,o.y);g.save();if(o.hp<=0||o.down>0)g.globalAlpha=.4;g.translate(Math.round(o.x/2)*2-16,Math.round(o.y/2)*2-24);g.scale(2,2);sprite(g,{acc,cls,flip:o.fl,bob:o.mv?Math.round(Math.sin(o.ph)):0,held:HELD[o.w]||'sword'});g.restore();
  if(o.at>0&&(!o.ak||o.ak[0]==='m')){const a=o.fl?Math.PI:0;g.strokeStyle='#fff';g.globalAlpha=o.at/.22;g.lineWidth=3;g.beginPath();g.arc(o.x,o.y-4,34,a-1,a+1);g.stroke();g.globalAlpha=1}
- label(name,o.x,o.y-44,'center',c||'#cfe');F(g,'#000',o.x-14,o.y-40,28,6);F(g,'#ff4d63',o.x-12,o.y-38,24*cl(o.hp/(o.mh||7)),2)}
+ const y=o.y-(acc&&acc.eq&&acc.eq.head?54:40);label(name,o.x,y-4,'center',c||'#cfe');F(g,'#000',o.x-14,y,28,6);F(g,'#ff4d63',o.x-12,y+2,24*cl(o.hp/(o.mh||7)),2)}
 /* ===== two players on one computer ===== */
 function duoHit(){const q=LP[1];if(!q||q.down>0||scene!=='play'||q.cd>0)return;q.cd=.6;q.at=.22;const k=S.spear?'spear':'sword',w=WP[k];q.w=k;for(const e of targets()){if(hyp(e.x-q.x,(e.y-(e.tall||0)*.25)-q.y)-(e.r||14)<w.r){hit(e,w.d,k);if(scene!=='play')return}}}
 function duoTick(dt){const q=LP[1];if(!q)return;q.cd-=dt;q.at-=dt;q.inv-=dt;q.slow-=dt;for(const z of LP)if(z.down>0&&(z.down-=dt)<=0){z.hp=2;z.inv=2;say('Back in the fight!',1.5)}if(q.down>0)return;
