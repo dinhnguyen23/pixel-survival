@@ -16,13 +16,20 @@ for try in $(seq 1 12); do
 done
 
 # The code of the Home screen must be there, and browsers must be allowed to keep it (scripts/build.mjs).
+# Right after an update, some files can need a few seconds more.
 page=$(curl -fsS -H 'Cache-Control: no-cache' "https://$SITE_HOST/?$GITHUB_RUN_ID")
 for file in $(grep -oE '(src|href)="(js|css|assets)/[^"]+"' <<<"$page" | cut -d'"' -f2 | sort -u); do
-  head=$(curl -fsSI "https://$SITE_HOST/$file")
-  if grep -qi '^content-type: text/html' <<<"$head" || ! grep -qi '^cache-control:.*immutable' <<<"$head"; then
-    echo "::error::$file is missing on the live website, or browsers do not keep it."
-    exit 1
-  fi
+  for try in $(seq 1 10); do
+    head=$(curl -sS -o /dev/null -D - "https://$SITE_HOST/$file?$GITHUB_RUN_ID-$try")
+    if grep -qE '^HTTP/[0-9.]+ 200' <<<"$head" && ! grep -qi '^content-type: text/html' <<<"$head" && grep -qi '^cache-control:.*immutable' <<<"$head"; then break; fi
+    if [ "$try" = 10 ]; then
+      echo "$head"
+      echo "::error::$file is missing on the live website, or browsers do not keep it."
+      exit 1
+    fi
+    [ "$try" = 1 ] && echo "$file is not ready:" && echo "$head"
+    sleep 5
+  done
 done
 echo "The files of the Home screen are there."
 
