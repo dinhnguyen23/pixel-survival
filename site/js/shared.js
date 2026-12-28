@@ -51,8 +51,8 @@ const four={ // chapters 4 and 5: A is their account. The look is the same as in
  put(k,i){change(d=>{d.OWN[i]=true;if(k!=='who')return d.SKIN.eq[k]=i;const h=PIXHERO.get(i);Object.assign(d.SKIN,PIXHERO.colours(i),{who:i,long:h.long?1:0,skirt:h.skirt?1:0})},'who')}};
 
 /* ---------- the mode: picked once on the Home screen, for every new game in every chapter. A saved game keeps its own mode ---------- */
-const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1],normal:['NORMAL','#2ea043','5 lives, lose gear when you die. Chapter 4 has 10 lives, and 10 more for 1 coin.',2],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements.",0]}; // the last one: how many times the coins of an achievement
-const LIFE={n:10,coins:1}; // Chapter 4 in normal mode: 10 lives, and 10 more for 1 coin
+const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1],normal:['NORMAL','#2ea043','5 lives, lose gear when you die. Chapters 4 and 5 have 3 lives, and 3 more for 1 coin.',2],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements.",0]}; // the last one: how many times the coins of an achievement
+const LIFE={free:3,n:3,coins:1}; // Chapters 4 and 5 in normal mode: 3 lives, and 3 more for 1 coin. The texts with these numbers are in MODES here and in DIFF of both chapters
 const mode=()=>{const m=look().SET.mode;return Object.hasOwn(MODES,m)?m:'normal'};
 /* the line in a chapter that says which mode a new game gets. d: what this mode is in that chapter */
 const rateText=()=>{const r=MODES[mode()][3];return r?'Achievement coins: x'+r:'Achievement coins: none'};
