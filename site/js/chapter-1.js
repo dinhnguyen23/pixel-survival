@@ -28,8 +28,8 @@
   const DIFFICULTIES = {
     easy:     { name:'EASY',     color:'#9aa0a6', lives:Infinity, keepGear:true,
                 desc:'Infinite lives, keep your gear. Good for someone who just started playing.' },
-    normal:   { name:'NORMAL',   color:'#2ea043', lives:5,        keepGear:false,
-                desc:'5 lives. You lose your gear when you die. Good for average players.' },
+    normal:   { name:'NORMAL',   color:'#2ea043', lives:PIXUI.LIFE.free, keepGear:false,
+                desc:'3 lives, lose gear when you die. More lives cost coins.' },
     hardcore: { name:'HARDCORE', color:'#d63a2f', lives:1,        keepGear:false,
                 desc:'1 life. If you die, the world is deleted and you start over. Good for pros.' },
     tester:   { name:'TESTER',   color:'#e8c04a', lives:Infinity, keepGear:true, invincible:true, infinite:true,
@@ -297,7 +297,7 @@
           hit.add(m); m.hp -= 5; m.hurtTimer = 0.3;
           const killed = m.hp<=0;
           spawnSlash(mcx, mcy, killed, 'inside');
-          if(killed){ m.alive = false; if(!m.isSummon) m.respawnTimer = MONSTER_RESPAWN; }
+          if(killed){ m.alive = false; dropCoin(m); if(!m.isSummon) m.respawnTimer = MONSTER_RESPAWN; }
         }
       });
     }
@@ -2300,7 +2300,7 @@
       if(tools.secretRod && (Math.random()<0.06 || !rb.dataset.on)){ rb.dataset.on = 1; document.getElementById('rodText').textContent = '🎣 '+glitchName(); } }
     document.getElementById('potionText').textContent = '🧪 '+potions+'/'+POTION_MAX;
     document.getElementById('skillText').textContent = skillCd>0 ? '⚡ '+Math.ceil(skillCd)+'s' : '⚡ SKILL (Q)';
-    lifeText.textContent = tester ? 'TESTER' : ('LIVES ' + (livesLeft===Infinity ? '∞' : livesLeft));
+    lifeText.textContent = tester ? 'TESTER' : ('LIVES ' + (livesLeft===Infinity ? '∞' : difficulty==='normal' ? PIXUI.total(livesLeft) : livesLeft));
     colaBadge.style.display = hasSpiderCola ? 'flex' : 'none';
     let h = '';
     for(let i=0;i<maxHp;i++) h += '<div class="heart">'+heartSVG(i<player.hp)+'</div>';
@@ -2471,6 +2471,8 @@
     }
   }
 
+  /* 0 or 1 coin, more often in a harder mode (js/shared.js). The void monster falls in a hole first: that is not the end of it */
+  function dropCoin(m){ if(!m.isVoidBoss) PIXUI.drop(difficulty, m.x+m.w/2, m.y); }
   function doActionInside(f){
     const [fx,fy] = facingVector(player.facing);
     const ax = player.x+8+fx*10, ay = player.y+8+fy*10;
@@ -2484,7 +2486,7 @@
         const killed = m.hp<=0;
         spawnSlash(mcx, mcy, killed, 'inside');
         if(killed){
-          m.alive = false;
+          m.alive = false; dropCoin(m);
           if(!m.isSummon) m.respawnTimer = m.isBoss ? BOSS_RESPAWN : MONSTER_RESPAWN;
           toast(m.isBoss ? 'The boss is weakening...' : (m.isSpider ? 'Spider Cola crushed!' : (m.isSummon ? 'Slime destroyed!' : 'Monster defeated!')));
         }
@@ -2687,9 +2689,12 @@
     refreshHUD();
   }
   function respawn(){
-    if(scene!=='gameover') return;
+    if(scene!=='gameover' || livesLeft===0 && difficulty==='normal') return;
     if(performance.now() - gameoverAt < 600) return;      // don't skip the screen by accident
     if(livesLeft <= 0){ location.reload(); return; }       // out of lives: the world is deleted, start fresh
+    comeBack();
+  }
+  function comeBack(){
     document.getElementById('gameoverOverlay').classList.add('hidden');
     if(!DIFFICULTIES[difficulty].keepGear) loseGear();
     player.hp = maxHp;
@@ -2703,6 +2708,12 @@
     if(tools.boat) spawnBoatAtDock();
     if(restoredCola) toast('You still have the Spider Cola');
   }
+  /* normal mode, and no lives left: buy lives, or a new game */
+  let wiped = false;
+  function noLives(){
+    paused = true; for(const k in keys) keys[k] = false; stickVec = {x:0,y:0}; refreshHUD(); PIXSAVE.now();
+    PIXUI.out(1, { go:()=>{ livesLeft = 1; refreshHUD(); playOn(); PIXSAVE.now(); }, fresh:async()=>{ wiped = true; await PIXSAVE.now(); location.reload(); } });
+  }
   function gameOver(){
     if(scene==='gameover') return;
     if(DIFFICULTIES[difficulty].invincible){ player.hp = maxHp; return; }   // tester can't die
@@ -2710,6 +2721,10 @@
     scene = 'gameover';
     gameoverAt = performance.now();
     livesLeft -= 1;                                      // Infinity stays Infinity
+    if(livesLeft<=0 && difficulty==='normal'){
+      if(PIXUI.life()) livesLeft = 1;                    // an extra life from the shop
+      else { livesLeft = 0; setTimeout(()=>{ comeBack(); noLives(); }, 0); return; }   // after this step of the game
+    }
     const t = document.getElementById('gameoverTitle');
     const p = document.getElementById('gameoverText');
     const b = document.getElementById('respawnBtn');
@@ -2719,7 +2734,7 @@
       b.textContent = 'NEW WORLD';
     } else if(!DIFFICULTIES[difficulty].keepGear){
       t.textContent = 'DEFEATED';
-      p.innerHTML = 'You were defeated and lost all your gear.<br>Lives left: <b>'+livesLeft+'</b>';
+      p.innerHTML = 'You were defeated and lost all your gear.<br>Lives left: <b>'+PIXUI.total(livesLeft)+'</b>';
       b.textContent = 'RESPAWN';
     } else {
       t.textContent = 'DEFEATED';
@@ -3422,6 +3437,8 @@
       drawNukeAir(f);
     }
 
+    if(scene!=='outside' && scene!=='cave') PIXUI.drawDrops(ctx, 1);
+
     if(stormActive){
       ctx.fillStyle = 'rgba(5,8,15,0.55)';
       ctx.fillRect(0,0,CVW,CVH);
@@ -3586,7 +3603,7 @@
 
   /* ================= PLAYER ACCOUNT: save everything, load everything ================= */
   function snapshot(){
-    if(scene==='gameover' && livesLeft<=0) return { data:'', status:'Chapter 1: game over', look:JSON.stringify({SKIN,OWN,SET}) };
+    if(wiped || scene==='gameover' && livesLeft<=0 && difficulty!=='normal') return { data:'', status:'Chapter 1: game over', look:JSON.stringify({SKIN,OWN,SET}) };
     if(!['outside','cave','inside'].includes(scene) || cutscene || player.hp<=0 || stormActive || stormOverlayOpen || merchantBossState==='fighting' || hermitFightState==='fighting' || voidFightState==='fighting') return null;
     const s = { v:1, difficulty, lives: livesLeft===Infinity ? -1 : livesLeft, scene, currentFloor, maxHp, playerDamage, playerSpeedMultiplier,
       player:{ x:Math.round(player.x*10)/10, y:Math.round(player.y*10)/10, facing:player.facing, hp:player.hp, onBoat:player.onBoat },
@@ -3612,8 +3629,10 @@
     computeWaterDist();
     scene=s.scene; currentFloor=s.currentFloor||0; Object.assign(player, s.player); player.invTimer=1.5;
     updateActionIcon(); refreshHUD(); toast('Welcome back! You play on from here.');
+    if(livesLeft===0) noLives();
     return true;
   }
+  PIXUI.purse = SET;
   PIXSAVE.start({ id:'ch1', menu:()=>scene==='title', get:snapshot,
     begin:()=>PIXUI.start(1, { load:()=>loadSnapshot(PIXSAVE.data('ch1')), pick:startGame, modes:DIFF_ORDER.map(k=>({ k, n:DIFFICULTIES[k].name, c:DIFFICULTIES[k].color, d:DIFFICULTIES[k].desc })) }),
     look:d=>{ Object.assign(SKIN,d.SKIN); Object.assign(OWN,d.OWN); Object.assign(SET,d.SET); applySettings(); persist(); } });

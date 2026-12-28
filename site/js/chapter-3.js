@@ -10,7 +10,7 @@ const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,S
 function fit(){const q=2*(window.devicePixelRatio||1),s0=Math.min(innerWidth/VW,innerHeight/VH)*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;$('w').style.transform='scale('+s+')';C.style.filter='brightness('+SET.light+')'}
 addEventListener('resize',fit);fit();
 /* ---------- game state ---------- */
-const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'},normal:{n:'NORMAL',c:'#2ea043',l:5,d:'5 lives, lose gear when you die.'},
+const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity,d:'Infinite lives, keep gear.'},normal:{n:'NORMAL',c:'#2ea043',l:PIXUI.LIFE.free,d:'3 lives, lose gear when you die. More lives cost coins.'},
  hardcore:{n:'HARDCORE',c:'#d63a2f',l:1,d:'1 life. Die and the world is deleted.'},tester:{n:'TESTER',c:'#e8c04a',l:Infinity,d:"Can't die. Every gear."}};
 let scene='menu',diff='easy',lives=1,hp=5,maxHp=5,dmg=1,spd=90,inv=0,skillCd=0,att=0,face=[1,0],now=0,toastS='',toastT=0,keys={},P={x:0,y:0},fx=[],ents=[],bs=[],pr=[],B=null,
  rod=0,lemon=0,jar=0,q1=0,q2=0,vk=0,lh=0,arena=0,bossDead=0,lcd=0,castT=0,castP=null,cr=null,ct=0,npcs=[],map=null;
@@ -43,11 +43,11 @@ function mk(){map=new Uint8Array(W*H).fill(1);const o=(x0,x1,y0,y1)=>{for(let y=
  o(1,37,4,6);o(38,50,1,9);ents=[];const v=(x,y)=>ents.push({k:'v',x:(x+.5)*T,y:(y+.5)*T,hp:3,mh:3,cd:0,h:0,ph:Math.random()*6});
  for(let x=1;x<=37;x++){v(x,3);v(x,7)}for(let x=38;x<=50;x++){v(x,0);v(x,10)}for(let y=1;y<=9;y++)v(51,y);   // a straight path with vines on both sides; the boss room is ringed by vines
  npcs=[{x:12.5*T,y:5.5*T,id:1,cool:0},{x:22.5*T,y:5.5*T,id:2,cool:0}]}
-function begin(a){show('');if(a){diff=Object.keys(DIFF)[a[1]];lives=a[2]===0?Infinity:Math.max(1,a[2])}
+function begin(a){show('');if(a){diff=Object.keys(DIFF)[a[1]];lives=DIFF[diff].l===Infinity?Infinity:diff==='normal'?a[2]:1}
  scene='play';hp=maxHp=5;dmg=1;spd=90;inv=1;rod=lemon=jar=q1=q2=vk=lh=arena=bossDead=0;bs=[];pr=[];fx=[];cr=null;castT=0;mk();
  if(diff==='tester'){rod=lemon=jar=1;q1=q2=2}
  if(a){rod=a[3];lemon=a[4];jar=a[5];q1=a[6];q2=a[7];vk=a[8];lh=a[9];arena=a[10];bossDead=a[11];if(bossDead)cr={x:44.5*T,y:5.5*T}}
- P.x=(arena?35.5:2.5)*T;P.y=5.5*T;$('tb').style.display=$('js').style.display='';say(a?'Progress loaded. Welcome back!':'You wake up in the Under World. Everything is foggy.',5)}
+ P.x=(arena?35.5:2.5)*T;P.y=5.5*T;$('tb').style.display=$('js').style.display='';say(a?'Progress loaded. Welcome back!':'You wake up in the Under World. Everything is foggy.',5);if(!lives)noLives()}
 /* ---------- talking ---------- */
 function ask(text,btns){scene='ask';$('dt').innerHTML=text;const d=$('db');d.innerHTML='';
  btns.forEach(b=>{const x=document.createElement('button');x.textContent=b[0];x.onclick=()=>{$('dlgp').classList.add('hid');scene='play';if(b[1])b[1]()};d.appendChild(x)});$('dlgp').classList.remove('hid')}
@@ -66,12 +66,16 @@ function npcTalk(n){
 /* ---------- combat ---------- */
 const add=o=>fx.push(Object.assign({a:now,b:now+.9,c:now+1.4,d:1,hit:0,col:'#8a6a3a'},o));
 function hurt(n){if(inv>0||diff==='tester')return;hp-=n;inv=1;if(hp<=0)die()}
-function die(){lives--;if(lives<=0){scene='dead';show('over');return}
- say('You died. You respawn before the dimension.',4);hp=maxHp;bs=[];fx=[];pr=[];castT=0;castP=null;P.x=(arena?35.5:2.5)*T;P.y=5.5*T;inv=1}
+/* normal mode, and no lives left: buy lives, or a new game */
+function noLives(){scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();PIXUI.out(3,{go(){lives=1;resume();PIXSAVE.now()},async fresh(){scene='dead';diff='hardcore';await PIXSAVE.now();location.replace('#3');location.reload()}})}
+function die(){lives--;if(diff==='normal'&&lives<=0)lives=PIXUI.life()?1:0;else if(lives<=0){scene='dead';show('over');return}
+ say('You died. You respawn before the dimension.',4);hp=maxHp;bs=[];fx=[];pr=[];castT=0;castP=null;P.x=(arena?35.5:2.5)*T;P.y=5.5*T;inv=1;if(!lives)noLives()}
+/* a vine grows back at once, so only the first time it can drop a coin */
+function vineDown(e){e.hp=e.mh;vk++;if(!e.paid){e.paid=1;PIXUI.drop(diff,e.x,e.y-16)}}
 function bossHit(b,d){if(b.st==='fell'||b.st==='burn')return;b.hp-=d;b.h=.2;
- if(b.hp<=0){b.hp=0;if(jar){scene='cut';ct=0;b.st='burn'}else{b.st='fell';b.t=3;b.v=0;b.head=0;say('Its head fell off...',3)}}}
+ if(b.hp<=0){b.hp=0;if(jar){PIXUI.drop(diff,b.x,b.y-60);scene='cut';ct=0;b.st='burn'}else{b.st='fell';b.t=3;b.v=0;b.head=0;say('Its head fell off...',3)}}}
 function hitAt(x,y,r,d,dash,seen){let n=0;
- for(const e of ents)if(!(seen&&seen.has(e))&&Math.hypot(e.x-x,e.y-y)<r){if(seen)seen.add(e);e.hp-=d;e.h=.2;n++;if(e.hp<=0){e.hp=e.mh;vk++}}      // a killed vine respawns instantly
+ for(const e of ents)if(!(seen&&seen.has(e))&&Math.hypot(e.x-x,e.y-y)<r){if(seen)seen.add(e);e.hp-=d;e.h=.2;n++;if(e.hp<=0)vineDown(e)}      // a killed vine respawns instantly
  if(!dash)for(const b of bs)if(b.v&&Math.hypot(b.x-x,b.y-y)<r+b.r){bossHit(b,d);n++}return n}
 function attack(){if(att>0||scene!=='play')return;att=.3;hitAt(P.x,P.y-6,48,dmg)}
 function skill(){if(skillCd>0||scene!=='play')return;skillCd=diff==='tester'?1:30;const seen=new Set();
@@ -100,7 +104,7 @@ function miniTick(dt){if(!fg)return;if(fg.done){fz-=dt;if(fz<=0){$('fishp').clas
  if(fg.pr>=1||fg.pr<=0){fg.done=1;fz=1.6;if(fg.pr>=1&&!lemon&&Math.random()<.005){lemon=1;$('fm').textContent='You caught the FISHLEMON! (R to shoot)'}else $('fm').textContent='You caught nothing.'}}
 $('fishp').onpointerdown=()=>{fh=true};addEventListener('pointerup',()=>{fh=false});
 function knock(x0,y0){const dx=P.x-x0,dy=P.y-y0,m=Math.hypot(dx,dy)||1;for(let i=0;i<8;i++){const nx=P.x+dx/m*4,ny=P.y+dy/m*4;if(blocked(nx,ny))break;P.x=nx;P.y=ny}}   // knocked back 1 block
-function splash(x,y){sp.push({x,y,t:.6});for(const e of ents)if(Math.hypot(e.x-x,e.y-y)<45){e.hp-=15;e.h=.2;lh++;if(e.hp<=0){e.hp=e.mh;vk++}}
+function splash(x,y){sp.push({x,y,t:.6});for(const e of ents)if(Math.hypot(e.x-x,e.y-y)<45){e.hp-=15;e.h=.2;lh++;if(e.hp<=0)vineDown(e)}
  for(const b of bs)if(b.v&&Math.hypot(b.x-x,b.y-y)<b.r+45)bossHit(b,15)}   // yellow juice, about 2x2 blocks
 /* ---------- update ---------- */
 function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;lcd-=dt;
@@ -177,13 +181,14 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu'
  if(castT>0&&castP){g.strokeStyle='#fff';g.lineWidth=1;g.beginPath();g.moveTo(P.x,P.y-8);g.lineTo(castP.x,castP.y);g.stroke();g.beginPath();g.ellipse(castP.x,castP.y,6+Math.sin(now*8)*2,3,0,0,7);g.stroke()}
  for(const o of sp){const u=1-o.t/.6;g.fillStyle='rgba(255,224,51,'+(o.t/.6)+')';g.beginPath();g.arc(o.x,o.y,10+22*u,0,7);g.fill();for(let i=0;i<10;i++){const a=i/10*6.283+o.x;g.fillRect(o.x+Math.cos(a)*(14+22*u)-2,o.y+Math.sin(a)*(14+22*u)-2,4,4)}}
  for(const q of pr)g.outline(()=>{g.fillStyle='#ffe033';g.fillRect(q.x-8,q.y-4,16,10);g.fillRect(q.x-6,q.y-6,12,14);g.fillStyle='#fff6a0';g.fillRect(q.x-4,q.y-4,4,2);g.fillStyle='#d9a800';g.fillRect(q.x-4,q.y+6,8,2);g.fillStyle='#5fae3a';g.fillRect(q.x,q.y-10,4,4)});
+ PIXUI.drawDrops(g);
  if(att>0){g.strokeStyle='rgba(255,255,255,'+(att/.3)+')';g.lineWidth=3;g.beginPath();g.arc(P.x,P.y-6,34,Math.atan2(face[1],face[0])-.9,Math.atan2(face[1],face[0])+.9);g.stroke()}
  if(inv<=0||Math.floor(inv*10)%2){PIXHERO.pet(g,SK,'me',P.x,P.y+8,face[0]<0);g.save();g.translate(Math.round(P.x/2)*2,Math.round(P.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,walk&&Math.floor(now*7)%2?1:0,face[0]<0));g.restore()}
  g.restore();
  const sx=P.x-cam.x,sy=P.y-cam.y,gr=g.createRadialGradient(sx,sy,40,sx,sy,arena?300:190);gr.addColorStop(0,'rgba(12,18,18,0)');gr.addColorStop(1,'rgba(12,18,18,.96)');g.fillStyle=gr;g.fillRect(0,0,VW,VH);   // fog
  for(let i=0;i<maxHp;i++)heart(8+i*18,8,i<hp);
  let hx=8;const T8=(s,z=8)=>{s=PIXLANG.t(s);g.font=z+'px "Press Start 2P"';g.fillStyle='#000';if(z===8)g.fillText(s,hx+1,37);g.fillStyle='#fff';g.fillText(s,hx,z===8?36:38);hx+=z===8?s.length*8+10:20};
- T8((lives===Infinity?'LIVES ∞':'LIVES '+lives));T8('VINES '+vk);T8('SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'));
+ T8((lives===Infinity?'LIVES ∞':'LIVES '+(diff==='normal'?PIXUI.total(lives):lives)));T8('VINES '+vk);T8('SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'));
  bs.forEach((b,i)=>bossBar(b,i,'DEMORGON','#a83a4a'));
  $('bt').style.display=nearNpc()&&scene==='play'?'':'none';$('bf').style.display=rod?'':'none';$('bl').style.display=lemon?'':'none';
  if(toastT>0)msgBox(toastS)}
