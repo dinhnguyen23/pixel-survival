@@ -3,10 +3,14 @@
 const frame=document.getElementById('game'),main=document.querySelector('main'),nav=main.querySelector('nav'),menu=main.querySelector('.pmenu'),cards=[];let now=0,look=null,want='',early=null;
 const HTML=window.PIXSERVER?'':'.html'; // Cloudflare sends chapter-1.html on to chapter-1, which costs time
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
-nav.style.setProperty('--n',PIXUI.CHAPTERS.length);
-for(const c of PIXUI.CHAPTERS){const word=make('i',{textContent:'PLAY'}),a=make('a',{href:'#chapter-'+c.n,className:'pcard'},make('img',{src:'assets/pics/'+c.pic,alt:'',width:800,height:450}),make('b',{textContent:'Chapter '+c.n}),make('span',{textContent:c.name}),word);
+// chapters that share a page (2 and 3) share a card, and it asks which one to play
+const card=(c,name,text,...k)=>make('a',{href:'#chapter-'+c.n,className:'pcard'},make('img',{src:'assets/pics/'+c.pic,alt:'',width:800,height:450}),make('b',{textContent:name}),make('span',{textContent:text}),...k);
+const which=(l,back)=>PIXUI.screen('CHAPTER '+l.map(c=>c.n).join(' + '),[make('div',{className:'ptwo'},...l.map(c=>card(c,'Chapter '+c.n,c.name,make('i',{textContent:PIXSAVE.saved(c.n).here?'CONTINUE':'PLAY'}))))],back,'BACK','mid');
+const groups=[...new Set(PIXUI.CHAPTERS.map(c=>c.page))].map(p=>PIXUI.CHAPTERS.filter(c=>c.page===p));
+nav.style.setProperty('--n',groups.length);
+for(const l of groups){const c=l[0],word=make('i',{hidden:true}),a=card(c,'Chapter '+l.map(c=>c.n).join(' + '),l.map(c=>c.name).join(', '),word);
  // Chapters 4 and 5 are locked at first, and are played with an account: log in first, then the chapter opens by itself
- a.onclick=e=>{const enter=()=>login('Chapter '+c.n+' needs an account. Log in or register here.','chapter-'+c.n);if(!PIXUI.progress().open(c.n)){e.preventDefault();PIXUI.locked(c.n,()=>{PIXUI.close();a.focus({preventScroll:true})},{login:enter})}else if(c.account&&!PIXSAVE.name){e.preventDefault();enter()}};
+ a.onclick=e=>{if(l.length>1){e.preventDefault();return void which(l,()=>{PIXUI.close();a.focus({preventScroll:true})})}const enter=()=>login('Chapter '+c.n+' needs an account. Log in or register here.','chapter-'+c.n);if(!PIXUI.progress().open(c.n)){e.preventDefault();PIXUI.locked(c.n,()=>{PIXUI.close();a.focus({preventScroll:true})},{login:enter})}else if(c.account&&!PIXSAVE.name){e.preventDefault();enter()}};
  if(c.lock)a.append(make('div',{className:'plock',innerHTML:PIXUI.LOCK}));cards.push([c,word,a]);nav.append(a)}
 /* shop, classes, achievements and the account open in the frame (js/hub.js) and need the account. The other screens are in js/shared.js.
    The skin screen opens there too for a player who made own items, to pick one of them */
@@ -18,8 +22,8 @@ const online=back=>PIXSAVE.name?PIXUI.progress().open(4)?PIXUI.online(back,play)
 const open=(k,back)=>LOCAL[k]?LOCAL[k](back):PIXSAVE.name?void(location.hash='hub-'+k):login(NEED[k],'hub-'+k);
 PIXUI.nav=open;PIXPLAYERS.start({play,home:()=>!now});let ach=null;
 for(const[t,f]of[...(PIXNET.on?[['PLAY ONLINE',online]]:[]),['SETTING',b=>open('set',b)],['HOW TO PLAY',b=>PIXUI.howAll(b)],['SKIN',b=>open('skin',b)],['SHOP',b=>open('shop',b)],['ACHIEVEMENTS',b=>open('ach',b)],['CREDITS',PIXUI.credits]]){const b=make('button',{type:'button',className:'pb',textContent:t,onclick:()=>f(()=>{PIXUI.close();b.focus({preventScroll:true})})});if(t==='PLAY ONLINE')b.classList.add('go');if(t==='ACHIEVEMENTS')ach=b;menu.append(b)}
-// which chapters have a game to continue; a new player sees that Chapter 1 is the start
-const words=()=>{const p=PIXUI.progress(),s=cards.map(([c])=>PIXSAVE.saved(c.n).here),any=s.includes(true);cards.forEach(([c,w,a],i)=>{const shut=!p.open(c.n),t=shut?p.text:s[i]?'CONTINUE':!any&&c.n===1?'START HERE':'PLAY',old=w.dataset.t;if(old!==t){w.dataset.t=t;w.textContent=t}a.classList.toggle('locked',shut);w.className=!shut&&s[i]||t==='START HERE'?'go':''});const n=PIXSAVE.claims(),t='ACHIEVEMENTS'+(n?' ('+n+')':'');if(ach.dataset.t!==t)ach.dataset.t=ach.textContent=t};
+// a locked chapter says how to open it
+const words=()=>{const p=PIXUI.progress();cards.forEach(([c,w,a])=>{const shut=!p.open(c.n),t=shut?p.text:'';if(w.dataset.t!==t){w.dataset.t=t;w.textContent=t}w.hidden=!shut;a.classList.toggle('locked',shut)});const n=PIXSAVE.claims(),t='ACHIEVEMENTS'+(n?' ('+n+')':'');if(ach.dataset.t!==t)ach.dataset.t=ach.textContent=t};
 // each chapter is its own page: #chapter-1 ... The number after # tells the page of Chapters 2 and 3 which one to start
 const show=()=>{const g=/^#(new|play)-(\w+)$/.exec(location.hash),code=g&&PIXNET.read(g[2]);
  if(code&&!PIXSAVE.name){history.replaceState(null,'',location.pathname);login('Your friend invites you to play! Log in or register here.',g[1]+'-'+code)}
