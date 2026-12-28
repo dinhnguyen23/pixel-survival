@@ -9,7 +9,7 @@ chapter-5.html          Step into the Unknown
 css/ui.css              the one style for the menus of all chapters
 css/                    how the Home screen and each game look
 js/shared.js            the screens all chapters share: chapter list, setting, how to play, credits, skin, pause
-js/hub.js               shop, classes, achievements, account and friends of the Home screen. They run on the page of Chapter 5
+js/hub.js               shop, classes, achievements and the account of the Home screen. They run on the page of Chapter 5
 js/characters.js        the ready-made characters, and the one drawing of the player for every chapter
 js/chapter-1.js ...     the game code for each chapter
 js/music.js             plays the songs            (used by all chapters)
@@ -18,6 +18,7 @@ js/pixel-painter.js     draws the pixel shapes     (used by all chapters)
 js/lang.js              the Tiếng Việt / English buttons and how texts are swapped
 js/lang-vi.js           all Vietnamese texts (new English text? add a line here)
 js/online.js            playing online: connects a player to the game server
+js/players.js           PLAYERS on the Home screen: all players and clans, friends, team up
 assets/music, assets/voices, assets/pics, assets/fonts
 _worker.js              the account server (Cloudflare): log in, passwords, saves
 _routes.json, _headers  settings for Cloudflare
@@ -45,6 +46,12 @@ Without that permission the website still updates, but the PLAY ONLINE button is
 Test on your own computer, in two windows. Put window.PIXONLINE=1 in site/js/server.js for the test:
   npx wrangler dev -c rooms/wrangler.jsonc --port 8790
   npx wrangler pages dev site --d1 DB --service ROOMS=pixel-survival-rooms --port 8788
+
+PLAYERS, FRIENDS AND CLANS
+The PLAYERS button is beside LOG OUT. The lists are in the D1 database (people, links, clans, teams in _worker.js, made by themselves).
+Only players who are logged in can see them, and only a name, a character, a clan and the day of the last login. Everybody can block others
+or leave the list. Friends, clans and teams need a yes from the other side. There is no chat outside an online game: keep it like that.
+TEAM UP starts an online game and calls the picked friends or clan members. They see it on their Home screen for 10 minutes.
 
 Accounts and saves are in the D1 database and also in each browser. The server never gets a password, only a scrambled key of it.
 Without an account server, make js/server.js empty: then accounts stay in each browser.

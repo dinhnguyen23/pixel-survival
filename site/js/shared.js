@@ -65,7 +65,7 @@ const earn=(A,list,key,id,m)=>{const r=m?MODES[m][3]:1,was=A.am[key]||1;if(!list
 const worth=(A,key,coins)=>coins*((A.am[key]||1)-(A.ap[key]||0));
 
 /* ---------- screens that belong together have tabs. nav(tab, back) opens one: js/menu.js and js/hub.js set it ---------- */
-const TABS={set:[['set','GAME'],['account','ACCOUNT'],['friends','FRIENDS']],shop:[['shop','ITEMS AND LIVES'],['classes','CLASSES']]};let nav=null;
+const TABS={set:[['set','GAME'],['account','ACCOUNT']],shop:[['shop','ITEMS AND LIVES'],['classes','CLASSES']]};let nav=null;
 const row=(list,now,f)=>{const r=el('div',{className:'ptabs'},...list.map(([k,t])=>{const b=button(t,()=>f(k),k===now?'on':'');b.setAttribute('aria-pressed',k===now);return b}));r.style.setProperty('--n',list.length);return r};
 const tabs=(group,now)=>row(TABS[group],now,k=>k!==now&&nav(k,back));
 
@@ -120,6 +120,7 @@ function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el(
  const pvp=button('',()=>{change(x=>{x.SET.pvp=x.SET.pvp===false});paint()},'ptick'),paint=()=>{const on=look().SET.pvp!==false;pvp.textContent=on?'ON':'OFF';pvp.setAttribute('aria-pressed',on)};paint();
  screen('PLAY ONLINE',[el('p',{textContent:'Play with up to '+(PIXNET.CAP-1)+' friends, each on their own phone or computer. Only friends with the code or the link can come in.'}),
   el('h3',{textContent:'START A GAME'}),el('div',{className:'ponline'},...CHAPTERS.filter(c=>c.account).map(c=>button('Chapter '+c.n,()=>go(PIXNET.code(c.n),true),'go'))),
+  button('TEAM UP WITH FRIENDS',()=>nav('team',()=>online(onBack,go))),
   el('h3',{textContent:'JOIN A FRIEND'}),el('div',{className:'pcode'},box,button('JOIN GAME',join)),msg,
   el('label',{className:'prow'},el('span',{textContent:'Players can hurt each other (PVP)'}),pvp),
   el('p',{className:'dim',textContent:'Keys, codes and open doors count for everybody. Online games are not saved, but you keep your coins and achievements. The mode is the one from SETTING.'})],onBack)}
@@ -156,4 +157,4 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
  document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
-return{CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();

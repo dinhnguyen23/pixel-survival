@@ -104,7 +104,7 @@ async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;t
  if(a&&!x.ch4&&!m.r.ch4){if(ok4(a,p))add();else{ask={text:'There is also an old Chapter 4 account with this name. It has a different password. Type that password to join them.',yes:v=>{if(!ok4(a,v))return say('Wrong password.');add();return go()},no:go};return draw()}}
  return go()}
 /* skin and settings, which PIXUI changes: they are in 'di_save' for this browser and in the account */
-let lookT=0,joined=null;
+let lookT=0,joined=null,beside=()=>[]; // beside: more buttons next to LOG OUT on the Home screen
 function look(t){LS.set('di_save',t);if(!me)return;const d=read(me.name)||me;if(d.look===t)return;const m=SRV&&meta(d.name);if(m){m.d.look=1;setMeta(d.name,m)}d.look=t;try{write(d)}catch(e){return}me=d;clearTimeout(lookT);lookT=setTimeout(sync,1200)}
 /* on the Home screen: the browser takes the look of the player who is logged in */
 function dress(){if(game||!me)return;const d=read(me.name)||me,t=LS.get('di_save');if(d.look)LS.set('di_save',d.look);else if(t)look(t)}
@@ -170,7 +170,7 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
  else if(ask){const a=ask,go=()=>a.yes(q('.pp').value);w.append(el('h3',{textContent:'JOIN YOUR ACCOUNTS'}),el('p',{textContent:a.text}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'off'}),B('JOIN',go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(me){w.append(el('h3',{textContent:'HELLO '+me.name.toUpperCase()}),el('p',{textContent:'Last time: '+(me.playing||'new player')}));
   if(box)w.append(B('CLOSE',close,'go'));else w.append(small('You are logged in to all chapters. The game saves by itself.'));
-  w.append(B('LOG OUT',out),SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account stays in this browser on this device.'))}
+  w.append(el('div',{className:'pwb'},...(box?[]:beside()),B('LOG OUT',out)),SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account stays in this browser on this device.'))}
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
    field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
    B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));
@@ -181,7 +181,7 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
 function keys(b){for(const t of['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchmove','mousedown','click'])b.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Enter'&&e.target.tagName==='INPUT'){const g=b.querySelector('.go');if(g)g.click()}})}
 function open(name){const m=msg;close();msg=m;box=el('div',{id:'pixsave'},el('div',{className:'pw'}));keys(box);document.body.append(box);draw();if(name&&q('.pn'))q('.pn').value=name}
 /* the menu page */
-function mount(place,f){spot=place;joined=f;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg='';ask=null;if(d){me=d;LS.set('pixon',d.name);dress()}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon')look()});return look}
+function mount(place,f,buttons){spot=place;joined=f;beside=buttons||beside;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg='';ask=null;if(d){me=d;LS.set('pixon',d.name);dress()}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon')look()});return look}
 /* a chapter */
 function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:'NOT SAVED!'});
  for(const t of['pointerdown','mousedown','touchstart'])btn.addEventListener(t,e=>e.stopPropagation());
@@ -189,4 +189,8 @@ function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:
  Promise.resolve(g.ready).then(async()=>{let d=found();if(SRV)care();if(d&&SRV&&(meta(d.name)||{}).t){me=d;loading=true;box=el('div',{id:'pixsave'},el('div',{className:'pw'},el('h3',{textContent:'LOADING YOUR SAVE'})));keys(box);document.body.append(box);await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);loading=false;close();d=me&&read(me.name)||d}
   if(d)use(d);else badge();if(g.begin&&g.menu())g.begin();if(d)askClash()});
  setInterval(()=>{badge();store(false)},500);const now=()=>store(true);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()});window.addEventListener('pagehide',now)}
-return{start,mount,open,out,look,saved,claims,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+/* ask the account server something as the player who is logged in, for js/players.js */
+const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(path,body,m.t):Promise.reject(Object.assign(new Error('out'),{code:'out'}))};
+/* usernames of the friends from before there was one list for all players */
+const oldFriends=()=>{const a=me&&acc4(read(me.name)||me);return[...new Set((a&&Array.isArray(a.fr)?a.fr:[]).map(f=>clean(f&&f.u)).filter(Boolean))]};
+return{start,mount,open,out,look,saved,claims,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();

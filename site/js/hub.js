@@ -1,9 +1,9 @@
 /* ===== THE HOME SCREENS THAT NEED THE ACCOUNT =====
-   Shop, classes, achievements, account and friends of Chapters 4 and 5 belong to the Home screen. They use the code of Chapter 5,
+   Shop, classes, achievements and the account of Chapters 4 and 5 belong to the Home screen. They use the code of Chapter 5,
    so the Home screen opens this page as chapter-5.html#hub-shop (js/menu.js). Then no game starts, only these screens show. */
 const HUB=(()=>{const m=/^#hub-(\w+)$/.exec(location.hash);if(!m)return null;
-const GROUP={shop:'shop',classes:'shop',account:'set',friends:'set',bye:'account',follow:'friends',ach:'ach'},TITLE={shop:'SHOP',set:'SETTING',ach:'ACHIEVEMENTS'},
- NOTE={shop:'Characters, pets and items look the same in every chapter and do not make you stronger. You earn ECOH Coins with achievements in Chapters 4 and 5.',classes:'Classes work in Chapters 4 and 5.',account:'Your name, description, coins and own items are for Chapters 4 and 5.',friends:'Friends are for Chapters 4 and 5.',ach:'Only Chapters 4 and 5 have achievements.'};
+const GROUP={shop:'shop',classes:'shop',account:'set',bye:'account',follow:'account',ach:'ach'},TITLE={shop:'SHOP',set:'SETTING',ach:'ACHIEVEMENTS'},
+ NOTE={shop:'Characters, pets and items look the same in every chapter and do not make you stronger. You earn ECOH Coins with achievements in Chapters 4 and 5.',classes:'Classes work in Chapters 4 and 5.',account:'Your name, description, coins and own items are for Chapters 4 and 5.',ach:'Only Chapters 4 and 5 have achievements.'};
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};let at=Object.hasOwn(GROUP,m[1])?m[1]:'shop';
 /* every screen gets the title and the tabs of its group */
 const panel0=panel;panel=(title,html,back,wide)=>{panel0(title,html,back,wide);const tab=GROUP[curUI],group=GROUP[tab]||tab;if(!group)return;const box=U.firstChild,own=tab in GROUP&&tab!==group&&!TITLE[tab],head=make('div',{className:'phead'},make('h2',{textContent:TITLE[group]}));
