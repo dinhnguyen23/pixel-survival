@@ -7,7 +7,7 @@ const requestAnimationFrame=f=>window.requestAnimationFrame(t=>GAME.on===2?f(t):
 const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32,VW=480,VH=320;
 /* ---------- saved skin / settings (same save as chapter 1) ---------- */
 const SK={shirt:'#2f6fb0',backpack:'#255a92',pants:'#5c3a22',hair:'#4a3018',skin:'#f2c396',wing:'#ffffff',flame:0,bat:0,wings:0,horns:0},
- OWN={flame:0,bat:0,wings:0,horns:0},SET={light:1,zoom:1,music:.6,mute:0,bind:{up:'w',left:'a',right:'d',down:'s'}};
+ OWN={flame:0,bat:0,wings:0,horns:0},SET={light:1,zoom:1,music:.6,mute:0};
 try{const d=JSON.parse(localStorage.getItem('di_save')||'null');if(d){Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET)}}catch(e){}
 GAME.share={SK,OWN,SET};GAME.modes=D=>Object.keys(D).map(k=>({k,n:D[k].n,c:D[k].c,d:D[k].d}));
 const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,SET}))}catch(e){}};
@@ -151,8 +151,8 @@ function hitAt(x,y,r,d,sw,seen){let n=0;
 function attack(){if(att>0||scene!=='play')return;att=.3;hitAt(P.x,P.y-6,48,dmg,1)}
 function skill(){if(skillCd>0||scene!=='play')return;skillCd=diff==='tester'?1:30;const seen=new Set(),b0=bs;inv=Math.max(inv,.8);hitAt(P.x,P.y,20,5,0,seen);
  for(let i=0;i<24;i++){const nx=P.x+face[0]*4,ny=P.y+face[1]*4;if(blocked(L,nx,ny))break;P.x=nx;P.y=ny;hitAt(P.x,P.y,20,5,0,seen);if(scene!=='play'||bs!==b0)return}say([...seen].some(q=>q.mh>=20)?'Dash hit the boss! '+DASH+' damage':'Dash!',1.5)}
-addEventListener('keydown',e=>{const k=e.key.toLowerCase();keys[k]=1;if(k===' '){e.preventDefault();attack()}if(k==='q')skill()});
-addEventListener('keyup',e=>keys[e.key.toLowerCase()]=0);
+addEventListener('keydown',e=>{const k=PIXUI.key(e);keys[k]=1;if(k.startsWith('arrow'))e.preventDefault();if(k===' '){e.preventDefault();attack()}if(k==='q')skill()});
+addEventListener('keyup',e=>keys[PIXUI.key(e)]=0);
 $('bs').onpointerdown=e=>{e.stopPropagation();attack()};$('bq').onpointerdown=e=>{e.stopPropagation();skill()};
 /* thumb stick: drag the knob to move */
 const js=$('js'),jk=$('jk');let joy=null,jid=null;
@@ -164,7 +164,7 @@ const jend=e=>{if(e.pointerId===jid){jid=null;joy=null;jk.style.transform=''}};j
 /* ---------- update ---------- */
 function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;if(scene==='demo'){demoT+=dt;if(demoT>10.8&&!demoDone){demoDone=1;scene='end';show('end');$('on3').focus()}return}
  if(scene!=='play')return;
- const b=SET.bind;let dx=(keys.arrowright||keys[b.right]?1:0)-(keys.arrowleft||keys[b.left]?1:0),dy=(keys.arrowdown||keys[b.down]?1:0)-(keys.arrowup||keys[b.up]?1:0);
+ let[dx,dy]=PIXUI.dir(keys);
  if(joy){dx=joy.x;dy=joy.y}
  const m=Math.hypot(dx,dy);walk=m>0;if(m){dx/=m;dy/=m;face=[dx,dy];const nx=P.x+dx*spd*dt,ny=P.y+dy*spd*dt;if(!blocked(L,nx,P.y))P.x=nx;if(!blocked(L,P.x,ny))P.y=ny}
  const tx=Math.floor(P.x/T),ty=Math.floor(P.y/T);
@@ -253,7 +253,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==='demo'){draw
  if(toastT>0)msgBox(toastS)}
 /* ---------- music ---------- */
 function muteIt(){SET.mute=SET.mute?0:1;tune();save()}function tune(){PIXMUSIC.set(SET.music,SET.mute);for(const b of document.querySelectorAll('.mu'))b.textContent=SET.mute?'🔇':'🔊'}
-$('mu').onclick=()=>{muteIt();$('mu').blur()};addEventListener('keydown',e=>{if(!e.repeat&&e.key.toLowerCase()==='m'&&e.target.tagName!=='INPUT')muteIt()});tune();
+$('mu').onclick=()=>{muteIt();$('mu').blur()};addEventListener('keydown',e=>{if(!e.repeat&&PIXUI.key(e)==='m'&&e.target.tagName!=='INPUT')muteIt()});tune();
 /* ---------- inventory bar ---------- */
 const invBar=PIXBAR($('bar'),5,()=>{const L=[],put=(ok,i,t,n)=>{if(ok)L.push({i,t,n})};put(gems>0,'💎','Gems. You need 5 to fight Seek.',gems);put(dmg>=2,'🗡️','Iron Sword: 2 damage.');put(maxHp===7||(maxHp===10&&seekPrev===7),'🛡️','Leather Armor: 7 hearts.');put(spd>90,'👢','Swift Boots: you run faster.');return L},()=>scene!=='play',t=>say(t,2.5));
 addEventListener('keydown',e=>{if(!e.repeat&&e.key>='1'&&e.key<='6')invBar.tap(+e.key-1)},true);

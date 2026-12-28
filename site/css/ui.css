@@ -30,7 +30,7 @@
 .pbox p{margin:0}.pbox .ptitle p{margin-top:4px}.pbox .dim{color:var(--ui-dim);font-size:20px;line-height:1.2;text-align:center}
 .pback{align-self:center;min-width:180px;margin-top:6px}
 .prow{margin:0;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.prow input{width:56%}.ptick{min-width:96px;min-height:44px}.ptick[aria-pressed=true]{border-image-source:var(--ui-frame-go)}
-.pkeys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;text-align:center}.pkeys .pb{display:block;width:100%}
+
 .ptext{display:flex;flex-direction:column;gap:12px;line-height:1.3;color:#e8ecf0}.ptext b{color:var(--ui-gold);font-weight:400}.ptext .dim{text-align:left}
 .ptabs{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:8px}.ptabs .pb{padding:2px}
 .pcred{columns:2;column-gap:56px}.pcred section{break-inside:avoid;padding-bottom:18px}.pcred h3{margin:0;padding-bottom:4px;border-bottom:3px solid var(--ui-line);margin-bottom:4px}.pcred .prow{min-height:30px;align-items:baseline;line-height:1.15}.pcred .prow span{color:var(--ui-dim);flex:none}.pcred .prow b{font-weight:400;text-align:right}.pcred img{vertical-align:-2px;image-rendering:pixelated}
@@ -102,7 +102,7 @@ body:has(#pixui.over) #ui{visibility:hidden}
 @media(max-width:640px){#ui.full>div:not(.bare){padding:0}
 .pcred{columns:1}.pheroes{grid-template-columns:repeat(3,1fr);gap:8px}.phero:nth-child(10):last-child{grid-column:2}
 .pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(min(var(--n,3),3),1fr)}.pmodebox .pmodes{grid-template-columns:1fr 1fr}
-.pcode input{width:auto;flex:1;min-width:0}.pkeys{grid-template-columns:1fr 1fr}}
+.pcode input{width:auto;flex:1;min-width:0}}
 @media(max-height:500px){#pixui,#ui.full{padding-top:14px}.ptitle h1{font-size:24px}.ptitle small{font-size:12px}.ppic{width:160px}.pmode{padding:6px 10px}}
 .pacc canvas{vertical-align:middle;margin-right:6px}
 /* the shop on a phone: two things beside each other */

@@ -16,17 +16,17 @@ const CREDITS={
  3:[['Storyline','Đình Nguyên'],['Fishlemon','Tuấn Ngọc'],['Entity','Đình Nguyên, Hoàng Anh']],
  4:[['Storyline','Đình Nguyên'],['Map','Khánh Chi'],['Boss','Anh Tuấn, Đình Nguyên, Khánh Chi, Anh Dũng'],['Spear of Justice','Đình Nguyên, Ice'],['@$#','Khánh Minh, Tuấn Ngọc']],
  5:[['Storyline','Hoàng Anh'],['Map','Anh Tuấn, Khánh Minh'],['Boss','Đình Nguyên, Ice'],['Anh Bá Khí','Tuấn Ngọc']]};
-const FIGHT='Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>',REST='Pause: ESC or the II button<br>Items: tap the inventory bar, or 1 to 6<br>Music on / off: M</p>',WALK='<p>Move: W A S D / arrows / the thumb stick<br>';
+const FIGHT='Hit: SPACE or the HIT button<br>Dash: Q or SKILL<br>',REST='Pause: ESC or the II button<br>Items: tap the inventory bar, or 1 to 6<br>Music on / off: M</p>',WALK='<p>Move: the joystick. On a computer also W A S D or the arrow keys<br>';
 const HOW={
  1:"<p>Chop trees for wood, make a pickaxe, break stone, get rock, make armor, buy a boat from gems you get from the tower, or get the quest from the hermit and talk to the merchant, fight him and the hermit, and do what he says after it.</p><p>I'm not gonna say all =)<br>You can get 2 endings from this!</p>"+WALK+'Action: SPACE or E, or the big button<br>Craft: C or the hammer button<br>Skill: Q &nbsp; Potion: H<br>Items: tap the inventory bar, or 1 to 9<br>Pause: ESC or the II button<br>Music on / off: M</p>',
  2:'<p>Find a way out and fight.</p>'+WALK+FIGHT+REST,
  3:'<p>Kill the Demorgon and try to find a way to the Overworld.</p>'+WALK+FIGHT+'Fish: E (needs the rod) &nbsp; Shoot lemon: R<br>Talk: T or the 💬 button (near a guy)<br>'+REST,
- 4:'<p>Search the lockers, the desks and the toilets. Find the key, the code and the spear. Then go to the right hall and beat everybody in there.</p><p>Move: stick, or the arrow keys<br>Hit: HIT, right click, or Space<br>Use / open: USE, or E<br>Skill: SKILL, or S<br>Gun: GUN, or F &nbsp; Grenade: NADE, or C<br>Change weapon: SWAP, or D<br>2 players on one computer: player 1 moves with W A S D, uses Q for skill, G for grenade and X to swap. Player 2 moves with the arrows and hits with Enter.<br>Chain knife: press HIT to aim, again to throw, again to pull back<br>Health potion: 1 &nbsp; Speed potion: 2<br>Inventory bar: tap a weapon to hold it, tap a potion or a paper to use it</p><p class="dim">Red marks on the floor show where the next attack lands.</p>',
- 5:'<p>Beat the <b>Trinity Spawnity</b>: three entities, one after the other. Then your decisions change what happens.</p><p>Move: stick, or the arrow keys<br><b>HIT</b>: 1 damage. Button, right click, or Space<br><b>THROW</b>: press to aim, press again to throw the chain knife, press again to pull it back. 1 damage. Button, or T<br><b>DASH</b>: button, or Shift<br>Use / talk: USE, or E<br>Class skill: SKILL, or S &nbsp; Gun: GUN, or F &nbsp; Grenade: NADE, or C<br>Change weapon: SWAP, or D<br>2 players on one computer: player 1 moves with W A S D, player 2 moves with the arrows and hits with Enter.<br>Health potion: 1 &nbsp; Speed potion: 2</p><p class="dim">Red marks on the floor show where the next attack lands. <b>Time back</b>: when a clock closes around him, he heals the damage from the last 5 seconds.</p>'};
+ 4:'<p>Search the lockers, the desks and the toilets. Find the key, the code and the spear. Then go to the right hall and beat everybody in there.</p><p>Move: the joystick. On a computer also W A S D or the arrow keys<br>Hit: HIT, right click, or Space<br>Use / open: USE, or E<br>Skill: SKILL, or Q<br>Gun: GUN, or F &nbsp; Grenade: NADE, or C<br>Change weapon: SWAP, or X<br>2 players on one computer: player 1 moves with W A S D, player 2 moves with the arrows and hits with Enter.<br>Chain knife: press HIT to aim, again to throw, again to pull back<br>Health potion: 1 &nbsp; Speed potion: 2<br>Inventory bar: tap a weapon to hold it, tap a potion or a paper to use it</p><p class="dim">Red marks on the floor show where the next attack lands.</p>',
+ 5:'<p>Beat the <b>Trinity Spawnity</b>: three entities, one after the other. Then your decisions change what happens.</p><p>Move: the joystick. On a computer also W A S D or the arrow keys<br><b>HIT</b>: 1 damage. Button, right click, or Space<br><b>THROW</b>: press to aim, press again to throw the chain knife, press again to pull it back. 1 damage. Button, or T<br><b>DASH</b>: button, or Shift<br>Use / talk: USE, or E<br>Class skill: SKILL, or Q &nbsp; Gun: GUN, or F &nbsp; Grenade: NADE, or C<br>Change weapon: SWAP, or X<br>2 players on one computer: player 1 moves with W A S D, player 2 moves with the arrows and hits with Enter.<br>Health potion: 1 &nbsp; Speed potion: 2</p><p class="dim">Red marks on the floor show where the next attack lands. <b>Time back</b>: when a clock closes around him, he heals the damage from the last 5 seconds.</p>'};
 const chapter=n=>CHAPTERS.find(c=>c.n===+n);
 
 /* ---------- skin and settings: one text in the browser for all chapters, and in the player's account ---------- */
-const KEY='di_save',WASD={up:'w',left:'a',down:'s',right:'d'},ARROWS={up:'arrowup',left:'arrowleft',down:'arrowdown',right:'arrowright'};
+const KEY='di_save';
 const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'},SLOTS=['shirt','back','head','eye','hand','hood','pet'];
 /* SKIN: who = the picked character ('' = nothing picked yet, 'old0' or 'old1' = a look of the player's own from before there were characters),
    its colours, and eq = what is worn. OWN: what the player has. */
@@ -34,7 +34,7 @@ function look(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}c
  const S=Object.assign({who:'',wing:'#ffffff',long:0,skirt:0,old:[]},PIXHERO.colours('explorer'),d.SKIN),W=PIXHERO.worn(S);S.eq=Object.fromEntries(SLOTS.map(k=>[k,W[k]||'']));for(const k of['flame','bat','wings','horns'])S[k]=false;
  if(!S.who&&!S.old.length&&!PIXHERO.plain(S))S.old=[mine(S)];
  return{SKIN:S,OWN:Object.assign({flame:false,bat:false,wings:false,horns:false},d.OWN),
-  SET:Object.assign({light:1,zoom:1,music:.6},d.SET,{bind:Object.assign({},WASD,d.SET&&d.SET.bind)})}}
+  SET:Object.assign({light:1,zoom:1,music:.6},d.SET)}}
 const mine=k=>({...Object.fromEntries(PIXHERO.KEYS.map(n=>[n,k[n]])),long:k.long?1:0,skirt:k.skirt?1:0}),same=(a,b)=>JSON.stringify(mine(a))===JSON.stringify(mine(b));
 /* 'picked' remembers which settings were chosen in the shared screens. Chapters 4 and 5 kept their own settings before:
    those stay until the player picks something new here. 'at': when the player picked, the newest pick wins between two devices (js/accounts.js) */
@@ -44,7 +44,7 @@ const four={ // chapters 4 and 5: A is their account. The look is the same as in
   if(first||own){change(x=>{const S=x.SKIN;S.in4=1;if(even)for(const i of A.own)x.OWN[i]=true;
     if(custom){S.old=[...S.old,mine(K)].slice(-2);if(!S.who&&PIXHERO.plain(S))Object.assign(S,mine(K))}   // a look made in Chapter 4 is kept, and used when there is no other
     if(first)for(const k of SLOTS)if(!S.eq[k]&&A.eq[k])S.eq[k]=A.eq[k]});d=look()}
-  for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];if(d.SET.bind4)A.set.bind=Object.assign({},d.SET.bind4,{own:1});
+  for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];
   if(even)for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
  /* start over as a new player: the look stays, the items are gone. at: when. It is in the account too (A.rs), so that items from before do not come back from another device */
  reset(at){change(d=>{for(const i of[...Object.keys(PIXHERO.ITEMS),...Object.keys(d.OWN)])d.OWN[i]=false;for(const k of SLOTS)d.SKIN.eq[k]='';if(PIXHERO.ITEMS[d.SKIN.who])Object.assign(d.SKIN,PIXHERO.colours('explorer'),{who:'explorer',long:0,skirt:0});d.SKIN.in4=1;d.SET.reset=at})},
@@ -70,40 +70,33 @@ const row=(list,now,f)=>{const r=el('div',{className:'ptabs'},...list.map(([k,t]
 const tabs=(group,now)=>row(TABS[group],now,k=>k!==now&&nav(k,back));
 
 /* ---------- the layer that holds these screens ---------- */
-let layer=null,back=null,rebind=null;
+let layer=null,back=null;
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const button=(t,f,c='')=>el('button',{type:'button',textContent:t,className:'pb '+c,onclick:e=>{e.stopPropagation();f(e.currentTarget)}});
-function close(){if(layer)layer.remove();layer=null;back=null;rebind=null}
+function close(){if(layer)layer.remove();layer=null;back=null}
 /* title, parts of the screen, what BACK does, the word on that button */
 function screen(title,parts,onBack,word='BACK',cls=''){close();back=onBack||null;const box=el('div',{className:'pbox '+cls});if(title)box.append(el('h2',{textContent:title}));box.append(...parts);
  if(onBack)box.append(button(word,()=>back&&back(),'pback'));layer=el('div',{id:'pixui'},box);layer.setAttribute('role','dialog');
  for(const t of['pointerdown','pointerup','mousedown','touchstart','click'])layer.addEventListener(t,e=>e.stopPropagation());
  document.body.append(layer);const f=layer.querySelector('.go')||layer.querySelector('button');if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});return box}
 addEventListener('keydown',e=>{if(!layer||document.getElementById('pixsave'))return;const k=e.key.toLowerCase();
- if(rebind){e.preventDefault();e.stopImmediatePropagation();const r=rebind;if(k==='escape'){rebind=null;r.b.textContent=show(r.map[r.k]);return}
-  if(r.no.includes(k)||Object.keys(r.map).some(q=>q!==r.k&&r.map[q]===k)){r.b.textContent='IN USE';return}rebind=null;r.b.textContent=show(k);r.done(r.k,k);return}
  e.stopImmediatePropagation();if(e.target.tagName==='INPUT'&&e.target.type!=='range'){if(k==='enter'){const g=layer.querySelector('.pcode button');if(g)g.click()}return}
  if(k==='escape'){e.preventDefault();if(back&&!e.repeat)back();return}
  if(k.startsWith('arrow')&&e.target.type!=='range'){const l=[...layer.querySelectorAll('button')],i=l.indexOf(document.activeElement);e.preventDefault();l[(i+(k==='arrowup'||k==='arrowleft'?-1:1)+l.length)%l.length].focus()}},true);
 
 /* ---------- SETTING ---------- */
-const show=k=>({arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→'})[k]||k.toUpperCase();
-const NO={3:[' ','e','q','h','c','m','r','t','enter','escape','tab','1','2','3','4','5','6','7','8','9'],5:[' ','e','q','f','g','x','t','shift','1','2','enter','escape','tab']};
-/* get(name), set(name, value), keys: [{title, map, no, done(direction, key)}], more: also the ones only Chapters 4 and 5 have */
+/* get(name), set(name, value), more: also the ones only Chapters 4 and 5 have */
 function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('span',{textContent:t}),x),range=(k,a,b)=>{const i=el('input',{type:'range',min:a,max:b,step:.05});i.value=m.get(k);i.oninput=()=>m.set(k,+i.value);return i};
  const tick=k=>{const b=button('',()=>{m.set(k,!m.get(k));paint()},'ptick'),paint=()=>{const on=m.get(k);b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};paint();return b},parts=m.home?[tabs('set','set'),modeBox()]:[];parts.push(line('LIGHT',range('light',.6,1.5)),line('ZOOM IN',range('zoom',.8,1.5)),line('MUSIC',range('music',0,1)));
  if(typeof PIXMUSIC!=='undefined')parts.push(el('p',{className:'dim mstat'}));
  if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
- for(const g of m.keys){parts.push(el('h3',{textContent:g.title}));const r=el('div',{className:'pkeys'});for(const[k,t]of[['up','Forward'],['left','Left'],['down','Back'],['right','Right']]){const b=button(show(g.map[k]),b=>{if(rebind)rebind.b.textContent=show(rebind.map[rebind.k]);b.textContent='...';rebind={k,b,map:g.map,no:g.no,done:g.done}});r.append(el('div',{},el('span',{textContent:t}),b))}parts.push(r)}
- parts.push(el('p',{className:'dim',textContent:'Tap a moving key, then press the new key.'}));screen('SETTING',parts,onBack)}
+ parts.push(el('h3',{textContent:'MOVING'}),el('p',{textContent:'Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.'}));screen('SETTING',parts,onBack)}
 function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()+' (Chapters 4 and 5)'}),el('p',{className:'dim',textContent:'For new games in every chapter. A saved game keeps its own mode.'}))};paint();return box}
 /* the settings of the Home screen: for every chapter */
-function homeSettings(onBack){const d=look(),b4=Object.assign({},ARROWS,d.SET.bind4);settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k),
- keys:[{title:'MOVING KEYS, CHAPTERS 1 TO 3',map:d.SET.bind,no:NO[3],done(k,v){d.SET.bind[k]=v;change(x=>{x.SET.bind[k]=v})}},
-  {title:'MOVING KEYS, CHAPTERS 4 AND 5',map:b4,no:NO[5],done(k,v){b4[k]=v;change(x=>{x.SET.bind4=Object.assign({},b4)})}}]},onBack)}
+function homeSettings(onBack){settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k)},onBack)}
 /* the settings inside a chapter: 1 to 3 work on their own SET, 4 and 5 on their account */
-const gameSettings=(SET,changed,onBack)=>settings({get:k=>SET[k],set(k,v){SET[k]=v;(SET.picked=SET.picked||{})[k]=1;SET.at=Date.now();if(k==='music')SET.mute=0;changed(k)},keys:[{title:'MOVING KEYS',map:SET.bind,no:NO[3],done(k,v){SET.bind[k]=v;changed('bind')}}]},onBack);
-const fourSettings=(set,changed,onBack)=>settings({more:true,get:k=>set[k],set(k,v){set[k]=v;change(d=>{d.SET[k]=v},k);changed()},keys:[{title:'MOVING KEYS',map:set.bind,no:NO[5],done(k,v){set.bind[k]=v;set.bind.own=1;const{up,left,down,right}=set.bind;change(d=>{d.SET.bind4={up,left,down,right}});changed()}}]},onBack);
+const gameSettings=(SET,changed,onBack)=>settings({get:k=>SET[k],set(k,v){SET[k]=v;(SET.picked=SET.picked||{})[k]=1;SET.at=Date.now();if(k==='music')SET.mute=0;changed(k)}},onBack);
+const fourSettings=(set,changed,onBack)=>settings({more:true,get:k=>set[k],set(k,v){set[k]=v;change(d=>{d.SET[k]=v},k);changed()}},onBack);
 
 /* ---------- HOW TO PLAY and CREDITS ---------- */
 const head=c=>el('h3',{},el('span',{textContent:'Chapter '+c.n}),': ',el('span',{textContent:c.name}));
@@ -136,6 +129,12 @@ function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=laye
  const code=el('input',{maxLength:20,autocomplete:'off',placeholder:'.....'});code.setAttribute('aria-label','CODE');parts.push(el('div',{className:'pcode'},el('span',{textContent:'CODE'}),code,button('REDEEM',()=>{const c=CODES[code.value.toUpperCase().replace(/[^A-Z]/g,'')];if(!c)return again('Wrong code.');four.put(PIXHERO.ITEMS[c][1],c);again('Redeemed: '+PIXHERO.ITEMS[c][0]+'!')})),
   el('p',{className:'pmsg',textContent:msg,role:'status'}),el('p',{className:'dim',textContent:'You look like this in every chapter. A character does not change how strong you are.'}));screen('SKIN',parts,onBack,'BACK','wide')}
 
+/* ---------- keys: W A S D and the arrow keys both move, in every chapter ---------- */
+/* which key it is. Letters go by their place on the keyboard, because Vietnamese typing turns W into Ư and DD into Đ */
+const key=e=>/^Key[A-Z]$/.test(e.code||'')?e.code[3].toLowerCase():String(e.key||'').toLowerCase();
+/* where the held keys point to. wasd: only these, when the arrows belong to player 2 */
+const dir=(keys,wasd)=>{const on=(a,b)=>keys[a]||(!wasd&&keys[b])?1:0;return[on('d','arrowright')-on('a','arrowleft'),on('s','arrowdown')-on('w','arrowup')]};
+
 /* ---------- into a chapter and out of it ---------- */
 async function home(){try{await PIXSAVE.now()}catch(e){}if(parent!==self)parent.postMessage('pix-home','*');else location.href='./'}
 const title=c=>el('div',{className:'ptitle'},el('small',{textContent:'PIXEL SURVIVAL'}),el('h1',{textContent:'CHAPTER '+c.n}),el('p',{textContent:c.name}));
@@ -157,4 +156,4 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
  document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
-return{el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{key,dir,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
