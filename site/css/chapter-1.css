@@ -105,7 +105,9 @@
   #hint{
     position:absolute; bottom:calc(env(safe-area-inset-bottom,0px) + 122px); left:0; right:0;
     text-align:center; font-size:8px; color:var(--ink-dim); pointer-events:none;
+    line-height:1.7;
   }
+  @media(min-width:641px){ #hint{ box-sizing:border-box; padding:0 76px; } } /* not under the buttons on the right */
 
   /* ---------- Overlays ---------- */
   .overlay{
