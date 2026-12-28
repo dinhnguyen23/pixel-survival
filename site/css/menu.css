@@ -36,3 +36,10 @@ nav{grid-template-columns:1fr 1fr;gap:12px}.pcard:first-child:nth-last-child(odd
 .pmenu{grid-template-columns:1fr 1fr;gap:12px}
 }
 @media(max-width:480px){.pcard b{font-size:13px}.pcard:first-child b{font-size:16px}.pcard span{font-size:20px;line-height:1.1}}
+/* a phone on its side: all chapters in one row */
+@media(max-width:911px) and (max-height:500px) and (min-width:600px){
+main{max-width:none;padding-top:12px;gap:10px}main>h1{font-size:26px;text-align:left}#account{max-width:620px}
+nav{grid-template-columns:repeat(var(--n,5),1fr);gap:8px}.pcard:first-child:nth-last-child(odd){grid-column:auto}
+.pcard b,.pcard:first-child b{padding-top:8px;font-size:12px}.pcard span{font-size:18px;line-height:1.1}
+.pmenu{grid-template-columns:repeat(4,1fr);gap:8px}
+}

@@ -1,11 +1,14 @@
 PIXEL SURVIVAL - website files (in site/)
 
-index.html              the menu with the three chapters (open this one first)
+index.html              the Home screen: all chapters, settings, account (open this one first)
 chapter-1.html          Desert Island
 chapter-2-3.html        Contain and sanity, The Under World
 chapter-4.html          The haunted school
+chapter-5.html          Step into the Unknown
 
-css/                    how each page looks
+css/ui.css              the one style for the menus of all chapters
+css/                    how the Home screen and each game look
+js/shared.js            the screens all chapters share: chapter list, setting, how to play, credits, skin, pause
 js/chapter-1.js ...     the game code for each chapter
 js/music.js             plays the songs            (used by all chapters)
 js/accounts.js          the one account for all chapters, and saves
@@ -13,10 +16,14 @@ js/pixel-painter.js     draws the pixel shapes     (used by all chapters)
 js/lang.js              the Tiếng Việt / English buttons and how texts are swapped
 js/lang-vi.js           all Vietnamese texts (new English text? add a line here)
 js/peerjs.min.js        PeerJS 1.5.4 for multiplayer, MIT licence, https://peerjs.com
-assets/music, assets/pics, assets/fonts
+assets/music, assets/voices, assets/pics, assets/fonts
 _worker.js              the account server (Cloudflare): log in, passwords, saves
 _routes.json, _headers  settings for Cloudflare
 js/server.js            tells the game that this website has an account server
+
+A NEW CHAPTER
+Add its page, then a line in CHAPTERS, HOW and CREDITS in js/shared.js, a picture of 800 x 450 in assets/pics,
+and its save slot in js/accounts.js and _worker.js. The Home screen shows it by itself.
 
 UPDATES
 The website files are in the folder site/. Every change on the main branch goes to

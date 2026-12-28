@@ -107,5 +107,5 @@ function choose(c,modes,pick,onBack,any){const grid=el('div',{className:'pmodes'
  screen('',[title(c),el('h2',{textContent:'CHOOSE MODE'}),grid,...(any?[el('p',{className:'dim',textContent:any==='here'?'If you start a new game, it takes the place of your old one.':'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+any+'.'})]:guest())],onBack,onBack===home?'HOME':'BACK');keysOn=k=>{const m=modes[+k-1];if(m)pick(m.k);return!!m}}
 /* chapters 1 to 3 while playing */
 function pause(n,{resume,SET,changed}){const again=()=>pause(n,{resume,SET,changed});
- screen('PAUSED',[button('RESUME',()=>{close();resume()},'go'),button('SETTING',()=>gameSettings(SET,changed,again)),button('HOW TO PLAY',()=>how(n,again)),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'The game saves by itself.'})]:guest())],null);back=()=>{close();resume()}}
+ screen('PAUSED',[button('RESUME',()=>{close();resume()},'go'),button('SETTING',()=>gameSettings(SET,changed,again)),button('HOW TO PLAY',()=>how(n,again)),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'The game saves by itself.'})]:guest())],null);layer.className='over';back=()=>{close();resume()}}
 return{CHAPTERS,look,four,settings:homeSettings,fourSettings,how,howAll,credits,skin,start,pause,home,close,get open(){return!!layer}}})();

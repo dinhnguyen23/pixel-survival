@@ -23,6 +23,7 @@
 /* ---------- the shared screens (js/shared.js) ---------- */
 #pixui{position:fixed;inset:0;z-index:9000;overflow-y:auto;touch-action:pan-y;display:flex;padding:calc(env(safe-area-inset-top,0px) + 62px) 14px calc(env(safe-area-inset-bottom,0px) + 20px);background:var(--ui-bg);color:#fff;font:22px/1.25 PixIcons,VT323,monospace;user-select:none;-webkit-user-select:none}
 #pixui *{box-sizing:border-box}
+#pixui.over{background:rgba(8,11,18,.72)}#pixui.over .pbox{padding:16px;background:var(--ui-bg);border:4px solid var(--ui-line)}
 .pbox{margin:auto;width:100%;max-width:560px;display:flex;flex-direction:column;gap:12px}.pbox.wide{max-width:920px}
 .pbox h2{margin:0 0 6px;font:400 20px/1.4 var(--pf),monospace;color:var(--ui-gold);text-shadow:3px 3px 0 #000;text-align:center}
 .pbox h3{margin:8px 0 0;font:400 24px/1.2 VT323,monospace;color:var(--ui-gold)}
@@ -83,7 +84,10 @@
 #pixsnd{all:unset;position:fixed;right:8px!important;top:62px!important;z-index:40;box-sizing:border-box;padding:8px 12px!important;background:var(--ui-panel)!important;border:4px solid var(--ui-line)!important;color:#fff;font:20px/1 PixIcons,VT323,monospace!important;cursor:pointer}
 #dlg,#help,#invite{border-color:var(--ui-line)!important;background:rgba(8,11,18,.96)!important}#chat{background:rgba(8,11,18,.96);border-left-color:var(--ui-line)}
 
+@media(min-width:900px){#pixui{padding-top:24px}}
+@media(max-height:820px){.pbox{gap:8px}.pbox h3{margin-top:2px}.prow{min-height:38px}.pback{margin-top:2px}}
 @media(max-width:640px){
 .pcred{columns:1}.pskin{flex-direction:column;align-items:center;gap:12px}.pskin .pview{width:130px;height:140px}.pcols{width:100%}
 .pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(6,1fr)}.ptabs .pb{grid-column:span 2}.ptabs .pb:nth-child(n+4){grid-column:span 3}
 .pcode input{width:auto;flex:1;min-width:0}.pkeys{grid-template-columns:1fr 1fr}}
+@media(max-height:500px){#pixui{padding-top:14px}.ptitle h1{font-size:24px}.ptitle small{font-size:12px}.ppic{width:160px}.pmode{padding:6px 10px}}
