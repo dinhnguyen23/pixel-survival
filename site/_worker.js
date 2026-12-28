@@ -12,7 +12,17 @@ const SLOTS=['look','ch1','ch23','ch4','ch5'],MAX=700000,DAY=864e5,STAY=180*DAY,
 const TABLES=['CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCREMENT,low TEXT NOT NULL UNIQUE,name TEXT NOT NULL,salt TEXT NOT NULL,ssalt TEXT NOT NULL,hash TEXT NOT NULL,made INTEGER NOT NULL)',
 'CREATE TABLE IF NOT EXISTS saves(uid INTEGER NOT NULL,slot TEXT NOT NULL,data TEXT NOT NULL,status TEXT NOT NULL,rev INTEGER NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(uid,slot)) WITHOUT ROWID',
 'CREATE TABLE IF NOT EXISTS logins(hash TEXT PRIMARY KEY,uid INTEGER NOT NULL,at INTEGER NOT NULL) WITHOUT ROWID',
-'CREATE TABLE IF NOT EXISTS tries(k TEXT PRIMARY KEY,n INTEGER NOT NULL,until INTEGER NOT NULL) WITHOUT ROWID'];
+'CREATE TABLE IF NOT EXISTS tries(k TEXT PRIMARY KEY,n INTEGER NOT NULL,until INTEGER NOT NULL) WITHOUT ROWID',
+/* people: one row for each user. seen: last time here, hidden: not in the list, clan: 0 = none, since: in the clan since
+   links: f = friends (both ways), q = a asks b to be friends, x = a blocks b, c = user a asks to join clan b, i = clan a invites user b
+   teams: by invites uid into the online game with this code */
+'CREATE TABLE IF NOT EXISTS people(uid INTEGER PRIMARY KEY,seen INTEGER NOT NULL,hidden INTEGER NOT NULL DEFAULT 0,clan INTEGER NOT NULL DEFAULT 0,since INTEGER NOT NULL DEFAULT 0)',
+'CREATE INDEX IF NOT EXISTS people_seen ON people(seen)','CREATE INDEX IF NOT EXISTS people_clan ON people(clan)',
+'CREATE TABLE IF NOT EXISTS clans(id INTEGER PRIMARY KEY AUTOINCREMENT,low TEXT NOT NULL UNIQUE,name TEXT NOT NULL,owner INTEGER NOT NULL,made INTEGER NOT NULL)',
+'CREATE TABLE IF NOT EXISTS links(a INTEGER NOT NULL,b INTEGER NOT NULL,kind TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(a,b,kind)) WITHOUT ROWID','CREATE INDEX IF NOT EXISTS links_b ON links(b,kind)',
+'CREATE TABLE IF NOT EXISTS teams(uid INTEGER NOT NULL,by INTEGER NOT NULL,code TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(uid,by)) WITHOUT ROWID',
+// players from before this list
+'INSERT OR IGNORE INTO people(uid,seen) SELECT u.id,MAX(u.made,COALESCE((SELECT MAX(at) FROM logins WHERE uid=u.id),0),COALESCE((SELECT MAX(at) FROM saves WHERE uid=u.id),0)) FROM users u WHERE u.id NOT IN(SELECT uid FROM people)'];
 let ready=null;
 class Stop extends Error{constructor(code,status){super(code);this.status=status}}
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
@@ -31,8 +41,8 @@ const count=(db,list)=>db.batch(list.map(([k,,time])=>db.prepare('INSERT INTO tr
 async function logIn(db,uid){const token=random(32),now=Date.now();await db.batch([db.prepare('INSERT INTO logins(hash,uid,at) VALUES(?,?,?)').bind(await sha(token),uid,now),db.prepare('DELETE FROM logins WHERE at<?').bind(now-STAY),db.prepare('DELETE FROM tries WHERE until<?').bind(now)]);return token}
 const who=(db,req)=>whose(db,(/^Bearer (.*)$/.exec(req.headers.get('authorization')||'')||[])[1]);
 async function whose(db,token){if(!isKey(token))throw new Stop('out',401);const hash=await sha(token),now=Date.now();
- const r=await db.prepare('SELECT l.at,u.* FROM logins l JOIN users u ON u.id=l.uid WHERE l.hash=? AND l.at>?').bind(hash,now-STAY).first();if(!r)throw new Stop('out',401);
- if(r.at<now-7*DAY)await db.prepare('UPDATE logins SET at=? WHERE hash=?').bind(now,hash).run();r.login=hash;return r}
+ const r=await db.prepare('SELECT l.at,u.*,p.seen,p.hidden,p.clan FROM logins l JOIN users u ON u.id=l.uid LEFT JOIN people p ON p.uid=u.id WHERE l.hash=? AND l.at>?').bind(hash,now-STAY).first();if(!r)throw new Stop('out',401);
+ if(r.at<now-7*DAY)await db.prepare('UPDATE logins SET at=? WHERE hash=?').bind(now,hash).run();if(!r.seen||r.seen<now-5*6e4)await db.prepare('INSERT INTO people(uid,seen) VALUES(?1,?2) ON CONFLICT(uid) DO UPDATE SET seen=?2').bind(r.id,now).run();r.clan=r.clan||0;r.login=hash;return r}
 const checkPass=async(u,key)=>isKey(key)&&same(await sha(u.ssalt+key),u.hash);
 
 /* join a game. A browser can't read why a WebSocket was refused, so it is opened and told the reason.
@@ -53,7 +63,7 @@ const API={
  async register({db,body,ip}){const name=cleanName(body.name);if(!name||!isSalt(body.salt)||!isKey(body.key))throw new Stop('bad',400);
   const limit=[['new '+ip,30,DAY]];await blocked(db,limit);const ssalt=random(16);
   const r=await db.prepare('INSERT INTO users(low,name,salt,ssalt,hash,made) VALUES(?,?,?,?,?,?) ON CONFLICT(low) DO NOTHING').bind(name.toLowerCase(),name,body.salt,ssalt,await sha(ssalt+body.key),Date.now()).run();
-  if(!r.meta.changes)throw new Stop('taken',409);await count(db,limit);const uid=r.meta.last_row_id;return{token:await logIn(db,uid),uid,name}},
+  if(!r.meta.changes)throw new Stop('taken',409);await count(db,limit);const uid=r.meta.last_row_id;await db.prepare('INSERT OR IGNORE INTO people(uid,seen) VALUES(?,?)').bind(uid,Date.now()).run();return{token:await logIn(db,uid),uid,name}},
  async login({db,body,ip}){const low=cleanName(body.name).toLowerCase(),limit=[['in '+ip+' '+low,10,QUARTER],['ip '+ip,60,QUARTER],['to '+low,200,QUARTER]];await blocked(db,limit);
   const u=await db.prepare('SELECT * FROM users WHERE low=?').bind(low).first();if(!u||!await checkPass(u,body.key)){await count(db,limit);throw new Stop('wrong',403)}
   return{token:await logIn(db,u.id),uid:u.id,name:u.name}},
@@ -75,6 +85,85 @@ const API={
   if(want.length)for(const r of(await db.prepare('SELECT slot,rev,at,status,data FROM saves WHERE uid=? AND slot IN ('+want.map(()=>'?').join()+')').bind(u.id,...want).all()).results)slots[r.slot]={rev:r.rev,at:r.at,status:r.status,data:r.data};
   return{name:u.name,uid:u.id,ok,slots}}
 };
+/* ===== PLAYERS, FRIENDS, CLANS AND TEAMS =====
+   Only for players who are logged in. Others see a name, a character, a clan and roughly the last visit, nothing else.
+   Friends, clans and teams always need a yes from the other side. There is no chat here: players only chat inside an online game. */
+const PAGE=30,FRIENDS=100,CLAN=30,CALL=10*6e4; // how long an invite into a game counts
+const BAD=/(fuck|shit|bitch|asshole|cunt|nigg|faggot|retard|slut|whore|porn|\bsex|\brape|\bkys\b|\bdick|địt|cặc|lồn)|(?<!\p{L})(đụ|đĩ|đm|đmm|vcl)(?!\p{L})|@|https?:|www\.|\.(com|vn|net|org|gg|io)\b|(\d[\s.-]?){7}/iu;
+const like=q=>'%'+cleanName(q).toLowerCase().replace(/[\\%_]/g,'\\$&')+'%',skipOf=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1e5):0;
+/* near: friends and clan members also see who is here right now */
+const ago=(at,near)=>{const d=Date.now()-at;return near&&d<6*6e4?'now':d<DAY?'today':d<2*DAY?'yesterday':d<7*DAY?'week':d<30*DAY?'month':'long'};
+const link=(a,b,k)=>`EXISTS(SELECT 1 FROM links WHERE a=${a} AND b=${b} AND kind='${k}')`;
+/* a list of players the way player ?1 (in clan ?2) sees them */
+const SEE=`SELECT p.uid,u.name,p.seen,p.clan,c.name clanName,c.owner,(SELECT CASE WHEN json_valid(data) THEN json_extract(data,'$.SKIN.who') END FROM saves WHERE uid=p.uid AND slot='look') who,
+ ${link('?1','p.uid','f')} f,${link('?1','p.uid','q')} qo,${link('p.uid','?1','q')} qi,${link('?2','p.uid','i')} ci FROM people p JOIN users u ON u.id=p.uid LEFT JOIN clans c ON c.id=p.clan`;
+const person=(r,me)=>({name:r.name,who:typeof r.who==='string'&&/^[a-z]{1,12}$/.test(r.who)?r.who:'',seen:ago(r.seen,r.f||r.clan&&r.clan===me.clan),clan:r.clanName||'',rel:r.f?'friend':r.qi?'asks':r.qo?'asked':'',mate:!!r.clan&&r.clan===me.clan,lead:!!r.clan&&r.owner===r.uid,invited:!!(me.clan&&r.ci)});
+const other=async(db,me,name)=>{const o=await db.prepare(SEE+` WHERE u.low=?3 AND p.uid<>?1 AND NOT ${link('p.uid','?1','x')}`).bind(me.id,me.clan,cleanName(name).toLowerCase()).first();if(!o)throw new Stop('nobody',404);return o};
+const often=async(db,...limit)=>{await blocked(db,[limit]);await count(db,[limit])};
+const many=async(db,sql,...v)=>(await db.prepare(sql).bind(...v).first()).n;
+const cut=(db,a,b,kinds)=>db.prepare("DELETE FROM links WHERE ((a=?1 AND b=?2) OR (a=?2 AND b=?1)) AND kind IN("+kinds+")").bind(a,b);
+const put=(db,a,b,kind)=>db.prepare('INSERT OR IGNORE INTO links(a,b,kind,at) VALUES(?,?,?,?)').bind(a,b,kind,Date.now());
+const befriend=async(db,a,b)=>{for(const id of[a,b])if(await many(db,"SELECT COUNT(*) n FROM links WHERE a=? AND kind='f'",id)>=FRIENDS)throw new Stop('many',409);await db.batch([cut(db,a,b,"'q'"),put(db,a,b,'f'),put(db,b,a,'f')])};
+const myClan=async(db,u,lead)=>{const c=u.clan&&await db.prepare('SELECT * FROM clans WHERE id=?').bind(u.clan).first();if(!c)throw new Stop('noclan',409);if(lead&&c.owner!==u.id)throw new Stop('lead',403);return c};
+/* the count is inside the UPDATE, so two at the same time can't make a clan too big */
+const enter=async(db,uid,clan)=>{const r=await db.prepare('UPDATE people SET clan=?1,since=?2 WHERE uid=?3 AND clan=0 AND EXISTS(SELECT 1 FROM clans WHERE id=?1) AND (SELECT COUNT(*) FROM people WHERE clan=?1)<?4').bind(clan,Date.now(),uid,CLAN).run();
+ if(!r.meta.changes)throw new Stop('clanfull',409);await db.batch([db.prepare("DELETE FROM links WHERE a=? AND kind='c'").bind(uid),db.prepare("DELETE FROM links WHERE b=? AND kind='i'").bind(uid)])};
+/* the player who is longest in a clan leads it when the leader goes. An empty clan is deleted */
+const leave=(db,uid,clan)=>db.batch([db.prepare('UPDATE people SET clan=0 WHERE uid=? AND clan=?').bind(uid,clan),
+ db.prepare('UPDATE clans SET owner=COALESCE((SELECT uid FROM people WHERE clan=?1 ORDER BY since,uid LIMIT 1),0) WHERE id=?1 AND owner=?2').bind(clan,uid),
+ db.prepare("DELETE FROM links WHERE ((b=?1 AND kind='c') OR (a=?1 AND kind='i')) AND NOT EXISTS(SELECT 1 FROM people WHERE clan=?1)").bind(clan),db.prepare('DELETE FROM clans WHERE id=?1 AND NOT EXISTS(SELECT 1 FROM people WHERE clan=?1)').bind(clan)]);
+
+Object.assign(API,{
+ // everybody who does not hide, newest visit first
+ async players({db,req,body}){const u=await who(db,req),skip=skipOf(body.skip);
+  const l=(await db.prepare(SEE+` WHERE p.uid<>?1 AND (p.hidden=0 OR ${link('?1','p.uid','f')} OR (p.clan<>0 AND p.clan=?2)) AND NOT ${link('p.uid','?1','x')} AND NOT ${link('?1','p.uid','x')} AND u.low LIKE ?3 ESCAPE '\\' ORDER BY p.seen DESC,p.uid DESC LIMIT ?4 OFFSET ?5`).bind(u.id,u.clan,like(body.q),PAGE+1,skip).all()).results;
+  return{list:l.slice(0,PAGE).filter(r=>r.f||!BAD.test(r.name)).map(r=>person(r,u)),next:l.length>PAGE?skip+PAGE:0}},
+ async clans({db,req,body}){const u=await who(db,req),skip=skipOf(body.skip);
+  const l=(await db.prepare(`SELECT c.id,c.name,o.name lead,COUNT(p.uid) n,MAX(p.seen) seen,${link('?1','c.id','c')} asked,${link('c.id','?1','i')} invited FROM clans c JOIN people p ON p.clan=c.id JOIN users o ON o.id=c.owner WHERE c.low LIKE ?2 ESCAPE '\\' GROUP BY c.id ORDER BY seen DESC LIMIT ?3 OFFSET ?4`).bind(u.id,like(body.q),PAGE+1,skip).all()).results;
+  return{list:l.slice(0,PAGE).map(c=>({name:c.name,lead:BAD.test(c.lead)?'####':c.lead,n:c.n,seen:ago(c.seen),mine:c.id===u.clan,asked:!!c.asked,invited:!!c.invited})),next:l.length>PAGE?skip+PAGE:0}},
+ // friends, requests, my clan and invites: also asked now and then by the Home screen
+ async mine({db,req}){const u=await who(db,req),q=(sql,...v)=>db.prepare(sql).bind(...v),fresh=Date.now()-CALL;
+  const[near,no,clan,joins,inv,teams]=(await db.batch([
+   q(SEE+` WHERE p.uid<>?1 AND p.uid IN(SELECT b FROM links WHERE a=?1 AND kind IN('f','q') UNION SELECT a FROM links WHERE b=?1 AND kind='q' UNION SELECT uid FROM people WHERE clan=?2 AND ?2<>0) ORDER BY p.seen DESC LIMIT 300`,u.id,u.clan),
+   q("SELECT u.name FROM links l JOIN users u ON u.id=l.b WHERE l.a=? AND l.kind='x' ORDER BY u.low",u.id),
+   q('SELECT id,name,owner FROM clans WHERE id=?',u.clan),
+   q(SEE+` WHERE p.uid IN(SELECT a FROM links WHERE b=?2 AND kind='c') AND EXISTS(SELECT 1 FROM clans WHERE id=?2 AND owner=?1) ORDER BY p.seen DESC LIMIT 50`,u.id,u.clan),
+   q("SELECT c.name FROM links l JOIN clans c ON c.id=l.a WHERE l.b=? AND l.kind='i' LIMIT 20",u.id),
+   q('SELECT u.name,t.code FROM teams t JOIN users u ON u.id=t.by WHERE t.uid=? AND t.at>? ORDER BY t.at DESC LIMIT 5',u.id,fresh)])).map(r=>r.results);
+  return{name:u.name,hidden:!!u.hidden,near:near.map(r=>person(r,u)),blocked:no.map(r=>r.name),clan:clan[0]?{name:clan[0].name,lead:clan[0].owner===u.id,joins:joins.map(r=>person(r,u))}:null,invites:inv.map(r=>r.name),teams:teams.map(r=>({by:r.name,code:r.code}))}},
+ async hide({db,req,body}){const u=await who(db,req);await db.prepare('UPDATE people SET hidden=? WHERE uid=?').bind(body.on?1:0,u.id).run();return{}},
+ async ask({db,req,body}){const u=await who(db,req),o=await other(db,u,body.name);if(o.f)return{friend:true};if(o.qi){await befriend(db,u.id,o.uid);return{friend:true}}
+  // a player who hides can only be asked by somebody of the same clan
+  const h=await db.prepare('SELECT hidden FROM people WHERE uid=?').bind(o.uid).first();if(h.hidden&&!(u.clan&&o.clan===u.clan))throw new Stop('nobody',404);
+  await often(db,'ask '+u.id,40,DAY);await db.batch([db.prepare("DELETE FROM links WHERE a=? AND b=? AND kind='x'").bind(u.id,o.uid),put(db,u.id,o.uid,'q')]);return{}},
+ async answer({db,req,body}){const u=await who(db,req),o=await other(db,u,body.name);if(!o.qi)throw new Stop('nobody',404);if(body.yes)await befriend(db,u.id,o.uid);else await cut(db,u.id,o.uid,"'q'").run();return{}},
+ // also takes back a request
+ async unfriend({db,req,body}){const u=await who(db,req),o=await other(db,u,body.name);await db.batch([cut(db,u.id,o.uid,"'f','q'"),db.prepare('DELETE FROM teams WHERE (uid=?1 AND by=?2) OR (uid=?2 AND by=?1)').bind(u.id,o.uid)]);return{}},
+ async block({db,req,body}){const u=await who(db,req),o=await db.prepare('SELECT id FROM users WHERE low=? AND id<>?').bind(cleanName(body.name).toLowerCase(),u.id).first();if(!o)throw new Stop('nobody',404);
+  if(!body.on){await db.prepare("DELETE FROM links WHERE a=? AND b=? AND kind='x'").bind(u.id,o.id).run();return{}}
+  if(await many(db,"SELECT COUNT(*) n FROM links WHERE a=? AND kind='x'",u.id)>=300)throw new Stop('many',409);
+  await db.batch([cut(db,u.id,o.id,"'f','q'"),put(db,u.id,o.id,'x'),db.prepare('DELETE FROM teams WHERE (uid=?1 AND by=?2) OR (uid=?2 AND by=?1)').bind(u.id,o.id)]);return{}},
+ async clanNew({db,req,body}){const u=await who(db,req),name=cleanName(body.name);if(u.clan)throw new Stop('inclan',409);if(name.length<2)throw new Stop('short',400);if(BAD.test(name))throw new Stop('rude',400);
+  await often(db,'clan '+u.id,5,DAY);const r=await db.prepare('INSERT INTO clans(low,name,owner,made) VALUES(?,?,?,?) ON CONFLICT(low) DO NOTHING').bind(name.toLowerCase(),name,u.id,Date.now()).run();if(!r.meta.changes)throw new Stop('taken',409);
+  const id=r.meta.last_row_id;try{await enter(db,u.id,id)}catch(e){await db.prepare('DELETE FROM clans WHERE id=?').bind(id).run();throw e}return{}},
+ // ask to join. With an invite of the clan the player is in at once
+ async clanAsk({db,req,body}){const u=await who(db,req);if(u.clan)throw new Stop('inclan',409);const c=await db.prepare(`SELECT id,owner,${link('id','?2','i')} invited,${link('owner','?2','x')} no FROM clans WHERE low=?1`).bind(cleanName(body.clan).toLowerCase(),u.id).first();if(!c)throw new Stop('nobody',404);
+  if(c.invited){await enter(db,u.id,c.id);return{in:true}}await often(db,'join '+u.id,20,DAY);if(!c.no)await put(db,u.id,c.id,'c').run();return{}},
+ // take back a request, or say no to an invite
+ async clanNo({db,req,body}){const u=await who(db,req),c=await db.prepare('SELECT id FROM clans WHERE low=?').bind(cleanName(body.clan).toLowerCase()).first();if(c)await db.batch([db.prepare("DELETE FROM links WHERE a=? AND b=? AND kind='c'").bind(u.id,c.id),db.prepare("DELETE FROM links WHERE a=? AND b=? AND kind='i'").bind(c.id,u.id)]);return{}},
+ async clanTake({db,req,body}){const u=await who(db,req),c=await myClan(db,u,true),o=await other(db,u,body.name);const r=await db.prepare("DELETE FROM links WHERE a=? AND b=? AND kind='c'").bind(o.uid,c.id).run();if(!r.meta.changes)throw new Stop('nobody',404);if(body.yes)await enter(db,o.uid,c.id);return{}},
+ async clanInvite({db,req,body}){const u=await who(db,req),c=await myClan(db,u,true),o=await other(db,u,body.name);if(!o.f)throw new Stop('friend',403);if(o.clan)throw new Stop('hasclan',409);
+  if(await db.prepare("SELECT 1 FROM links WHERE a=? AND b=? AND kind='c'").bind(o.uid,c.id).first()){await enter(db,o.uid,c.id);return{in:true}}await often(db,'invite '+u.id,40,DAY);await put(db,c.id,o.uid,'i').run();return{}},
+ async clanKick({db,req,body}){const u=await who(db,req),c=await myClan(db,u,true),o=await other(db,u,body.name);if(o.clan!==c.id)throw new Stop('nobody',404);await leave(db,o.uid,c.id);return{}},
+ async clanLeave({db,req}){const u=await who(db,req);if(u.clan)await leave(db,u.id,u.clan);return{}},
+ // call friends or clan members into an online game
+ async team({db,req,body}){const u=await who(db,req);if(!CODE.test(body.code))throw new Stop('bad',400);const o=await other(db,u,body.name);if(!o.f&&!(u.clan&&o.clan===u.clan))throw new Stop('friend',403);
+  if(await db.prepare("SELECT 1 FROM links WHERE a=? AND b=? AND kind='x'").bind(u.id,o.uid).first())throw new Stop('nobody',404);await often(db,'team '+u.id,60,QUARTER);const now=Date.now();
+  await db.batch([db.prepare('INSERT INTO teams(uid,by,code,at) VALUES(?1,?2,?3,?4) ON CONFLICT(uid,by) DO UPDATE SET code=?3,at=?4').bind(o.uid,u.id,body.code,now),db.prepare('DELETE FROM teams WHERE at<?').bind(now-CALL)]);return{}},
+ // the invite was answered: with yes the browser joins the game by its code
+ async teamDone({db,req,body}){const u=await who(db,req);await db.prepare('DELETE FROM teams WHERE uid=? AND by=(SELECT id FROM users WHERE low=?)').bind(u.id,cleanName(body.name).toLowerCase()).run();return{}}
+});
+
 export default{async fetch(req,env){const url=new URL(req.url);if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  const setUp=()=>ready||(ready=env.DB.batch(TABLES.map(t=>env.DB.prepare(t))).catch(e=>{ready=null;throw e}));
  if(url.pathname==='/api/play'&&req.headers.get('upgrade')==='websocket'&&req.headers.get('origin')===url.origin)return play(req,env,url,setUp);
