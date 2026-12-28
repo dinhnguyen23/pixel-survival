@@ -36,8 +36,8 @@ const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+'
 /* only this chapter's own line changes, the other chapters keep theirs. Chapter 5 also changes the line of Chapter 4 (more: coins, friends and looks are the same account) */
 async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g)return;const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
  if(!now&&Date.now()-lastAt<15000)return;busy=true;
- try{const d=read(me.name)||me;mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
-const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.show(!!(game&&game.menu()))};
+ try{const d=read(me.name)||me;mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;if(!g.quiet)d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
+const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.show(!!(game&&(game.lang||game.menu)()))};
 /* ===== THE ACCOUNT SERVER =====
    'pixsync player NAME.txt' remembers for one account: uid and t (the log in), and for each part of the save
    r: its number on the server, d: changed here and not sent yet, s: what it says, a: when, p: a check of what was sent last. */
@@ -114,6 +114,8 @@ function saved(n){const d=me&&(read(me.name)||me),no={here:false,any:'',status:'
  if(n===4){const a=acc4(d);return{here:!!(a&&Array.isArray(a.slots)&&a.slots.some(Boolean)),any:'',status:s}}
  if(n===5)try{return{here:JSON.parse(v).s.some(Boolean),any:'',status:s}}catch(e){return no}
  return{here:true,any:'here',status:s}}
+/* achievements of Chapters 4 and 5 with coins to claim */
+function claims(){const d=me&&(read(me.name)||me);if(!d)return 0;let five={};try{five=JSON.parse(d.ch5).a||{}}catch(e){}return[(acc4(d)||{}).ach||{},five].reduce((n,l)=>n+Object.values(l).filter(x=>x===1).length,0)}
 /* a line in the account box that tells how the sync goes */
 const NET={ok:'Synced. Log in with the same username on any device to play on.',wait:'Syncing...',off:'No connection to the server. The game saves here and syncs later.',out:'This device does not sync now. Log out and log in again.',big:'This save is too big to sync. It stays on this device.'};
 const shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=NET[net]||NET.wait};
@@ -183,4 +185,4 @@ function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:
  Promise.resolve(g.ready).then(async()=>{let d=found();if(SRV)care();if(d&&SRV&&(meta(d.name)||{}).t){me=d;loading=true;box=el('div',{id:'pixsave'},el('div',{className:'pw'},el('h3',{textContent:'LOADING YOUR SAVE'})));keys(box);document.body.append(box);await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);loading=false;close();d=me&&read(me.name)||d}
   if(d)use(d);else badge();if(g.begin&&g.menu())g.begin();if(d)askClash()});
  setInterval(()=>{badge();store(false)},500);const now=()=>store(true);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()});window.addEventListener('pagehide',now)}
-return{start,mount,open,out,look,saved,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{start,mount,open,out,look,saved,claims,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();

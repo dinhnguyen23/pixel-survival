@@ -48,11 +48,22 @@ const four={ // chapters 4 and 5: A is their account. The look is the same as in
   for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
  put(k,i){change(d=>{d.OWN[i]=true;d.SKIN.eq[k]=i})}};
 
+/* ---------- the mode: picked once on the Home screen, for every new game in every chapter. A saved game keeps its own mode ---------- */
+const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.'],normal:['NORMAL','#2ea043','5 lives, lose gear when you die.'],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.'],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements."]};
+const mode=()=>{const m=look().SET.mode;return Object.hasOwn(MODES,m)?m:'normal'};
+/* the line in a chapter that says which mode a new game gets. d: what this mode is in that chapter */
+const modeLine=d=>{const[n,c]=MODES[mode()],p=el('p',{className:'pmline'},el('b',{textContent:'MODE: '+n}),el('span',{textContent:d}),el('span',{className:'dim',textContent:'Change the mode in SETTING on the Home screen.'}));p.style.setProperty('--c',c);return p};
+
+/* ---------- screens that belong together have tabs. nav(tab, back) opens one: js/menu.js and js/hub.js set it ---------- */
+const TABS={set:[['set','GAME'],['account','ACCOUNT'],['friends','FRIENDS']],skin:[['skin','CHARACTER'],['shop','SHOP'],['classes','CLASSES']]};let nav=null;
+const row=(list,now,f)=>{const r=el('div',{className:'ptabs'},...list.map(([k,t])=>{const b=button(t,()=>f(k),k===now?'on':'');b.setAttribute('aria-pressed',k===now);return b}));r.style.setProperty('--n',list.length);return r};
+const tabs=(group,now)=>row(TABS[group],now,k=>k!==now&&nav(k,back));
+
 /* ---------- the layer that holds these screens ---------- */
-let layer=null,back=null,rebind=null,keysOn=null;
+let layer=null,back=null,rebind=null;
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const button=(t,f,c='')=>el('button',{type:'button',textContent:t,className:'pb '+c,onclick:e=>{e.stopPropagation();f(e.currentTarget)}});
-function close(){if(layer)layer.remove();layer=null;back=null;rebind=null;keysOn=null}
+function close(){if(layer)layer.remove();layer=null;back=null;rebind=null}
 /* title, parts of the screen, what BACK does, the word on that button */
 function screen(title,parts,onBack,word='BACK',cls=''){close();back=onBack||null;const box=el('div',{className:'pbox '+cls});if(title)box.append(el('h2',{textContent:title}));box.append(...parts);
  if(onBack)box.append(button(word,()=>back&&back(),'pback'));layer=el('div',{id:'pixui'},box);layer.setAttribute('role','dialog');
@@ -62,19 +73,20 @@ addEventListener('keydown',e=>{if(!layer||document.getElementById('pixsave'))ret
  if(rebind){e.preventDefault();e.stopImmediatePropagation();const r=rebind;if(k==='escape'){rebind=null;r.b.textContent=show(r.map[r.k]);return}
   if(r.no.includes(k)||Object.keys(r.map).some(q=>q!==r.k&&r.map[q]===k)){r.b.textContent='IN USE';return}rebind=null;r.b.textContent=show(k);r.done(r.k,k);return}
  e.stopImmediatePropagation();if(e.target.tagName==='INPUT'&&e.target.type!=='range'){if(k==='enter'){const g=layer.querySelector('.pcode button');if(g)g.click()}return}
- if(k==='escape'){e.preventDefault();if(back&&!e.repeat)back();return}if(keysOn&&!e.repeat&&keysOn(k)){e.preventDefault();return}
+ if(k==='escape'){e.preventDefault();if(back&&!e.repeat)back();return}
  if(k.startsWith('arrow')&&e.target.type!=='range'){const l=[...layer.querySelectorAll('button')],i=l.indexOf(document.activeElement);e.preventDefault();l[(i+(k==='arrowup'||k==='arrowleft'?-1:1)+l.length)%l.length].focus()}},true);
 
 /* ---------- SETTING ---------- */
 const show=k=>({arrowup:'↑',arrowdown:'↓',arrowleft:'←',arrowright:'→'})[k]||k.toUpperCase();
 const NO={3:[' ','e','q','h','c','m','r','t','enter','escape','tab','1','2','3','4','5','6','7','8','9'],5:[' ','e','q','f','g','x','t','shift','1','2','enter','escape','tab']};
 /* get(name), set(name, value), keys: [{title, map, no, done(direction, key)}], more: also the ones only Chapters 4 and 5 have */
-function settings(m,onBack){const row=(t,x)=>el('label',{className:'prow'},el('span',{textContent:t}),x),range=(k,a,b)=>{const i=el('input',{type:'range',min:a,max:b,step:.05});i.value=m.get(k);i.oninput=()=>m.set(k,+i.value);return i};
- const tick=k=>{const b=button('',()=>{m.set(k,!m.get(k));paint()},'ptick'),paint=()=>{const on=m.get(k);b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};paint();return b},parts=[row('LIGHT',range('light',.6,1.5)),row('ZOOM IN',range('zoom',.8,1.5)),row('MUSIC',range('music',0,1))];
+function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('span',{textContent:t}),x),range=(k,a,b)=>{const i=el('input',{type:'range',min:a,max:b,step:.05});i.value=m.get(k);i.oninput=()=>m.set(k,+i.value);return i};
+ const tick=k=>{const b=button('',()=>{m.set(k,!m.get(k));paint()},'ptick'),paint=()=>{const on=m.get(k);b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};paint();return b},parts=m.home?[tabs('set','set'),modeBox()]:[];parts.push(line('LIGHT',range('light',.6,1.5)),line('ZOOM IN',range('zoom',.8,1.5)),line('MUSIC',range('music',0,1)));
  if(typeof PIXMUSIC!=='undefined')parts.push(el('p',{className:'dim mstat'}));
- if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(row('SCREEN SHAKE',tick('shake')),row('SOUND',tick('sound')))}
+ if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
  for(const g of m.keys){parts.push(el('h3',{textContent:g.title}));const r=el('div',{className:'pkeys'});for(const[k,t]of[['up','Forward'],['left','Left'],['down','Back'],['right','Right']]){const b=button(show(g.map[k]),b=>{if(rebind)rebind.b.textContent=show(rebind.map[rebind.k]);b.textContent='...';rebind={k,b,map:g.map,no:g.no,done:g.done}});r.append(el('div',{},el('span',{textContent:t}),b))}parts.push(r)}
  parts.push(el('p',{className:'dim',textContent:'Tap a moving key, then press the new key.'}));screen('SETTING',parts,onBack)}
+function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k});paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'dim',textContent:'For new games in every chapter. A saved game keeps its own mode.'}))};paint();return box}
 /* the settings of the Home screen: for every chapter */
 function homeSettings(onBack){const d=look(),b4=Object.assign({},ARROWS,d.SET.bind4);settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k),
  keys:[{title:'MOVING KEYS, CHAPTERS 1 TO 3',map:d.SET.bind,no:NO[3],done(k,v){d.SET.bind[k]=v;change(x=>{x.SET.bind[k]=v})}},
@@ -86,15 +98,16 @@ const fourSettings=(set,changed,onBack)=>settings({more:true,get:k=>set[k],set(k
 /* ---------- HOW TO PLAY and CREDITS ---------- */
 const head=c=>el('h3',{},el('span',{textContent:'Chapter '+c.n}),': ',el('span',{textContent:c.name}));
 function how(n,onBack){const c=chapter(n),text=el('div',{className:'ptext',innerHTML:HOW[n]});screen('HOW TO PLAY',[head(c),text],onBack)}
-function howAll(onBack,n=1){const tabs=el('div',{className:'ptabs'},...CHAPTERS.map(c=>{const b=button('Chapter '+c.n,()=>howAll(onBack,c.n),c.n===n?'on':'');b.setAttribute('aria-pressed',c.n===n);return b}));
- screen('HOW TO PLAY',[tabs,head(chapter(n)),el('div',{className:'ptext',innerHTML:HOW[n]})],onBack);layer.querySelector('.ptabs .on').focus({preventScroll:true})}
+const RULES=['Inappropriate items are deleted: +1 ban point.','Items are 2D, so check again before you publish.','Publishing the same item more than 2 times: +1 ban point and the copies are deleted.','Buying more than 15 items a day can give +1 ban point.','When you change your username, use the new one to log in.','When you publish an item, the picture needs one plain colour behind it. That colour is cut off.','Items go off sale after 1 year.','Bad words in chat become ####.','Spam more than 5 times and your messages become ####.','Bullying, or getting #### too much: +2 ban points.','Reports get checked. True report: +1 ban point. False report: you get 1 good point and the reporter gets 1 ban point.','Reporting more than 5 people a day: +2 ban points.','No dating, personal questions, bullying, scamming, hating, vote begging or pretending to be famous people: +2 ban points.','No supporting terrorism, no racism, no hurting people in real life, no leaking personal information.','Profanity in your name: +5 ban points and your name becomes ####.','No scamming for real goods.','No sending users off the platform.','No links in your description.','Do not bother people because of their age.'];
+function howAll(onBack,n=1){const top=row([...CHAPTERS.map(c=>[c.n,'Chapter '+c.n]),['rules','RULES']],n,k=>howAll(onBack,k));
+ screen('HOW TO PLAY',n==='rules'?[top,el('h3',{textContent:'RULES FOR PIXEL SURVIVAL'}),el('ol',{className:'prules'},...RULES.map(r=>el('li',{textContent:r})))]:[top,head(chapter(n)),el('div',{className:'ptext',innerHTML:HOW[n]})],onBack,'BACK','mid');layer.querySelector('.ptabs .on').focus({preventScroll:true})}
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
  p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
 
 /* ---------- SKIN: pick a character. It is the same one in every chapter ---------- */
 function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=layer.scrollTop;skin(onBack,m,more);layer.scrollTop=y},now=PIXHERO.get(S.who)||/^old/.test(S.who)?S.who:S.old.findIndex(o=>same(o,S))>=0?'old'+S.old.findIndex(o=>same(o,S)):'explorer';
  const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})});again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:S.eq,wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
- const parts=[el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
+ const parts=[tabs('skin','skin'),el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
  const have=Object.keys(PIXHERO.ITEMS).filter(i=>d.OWN[i]);
  if(have.length)parts.push(el('h3',{textContent:'ACCESSORIES'}),el('div',{className:'pacc'},...have.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i});again('')},on?'go':'');b.setAttribute('aria-pressed',on);return b})));
  if(more)parts.push(...more(again));
@@ -105,11 +118,11 @@ function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=laye
 async function home(){try{await PIXSAVE.now()}catch(e){}if(parent!==self)parent.postMessage('pix-home','*');else location.href='./'}
 const title=c=>el('div',{className:'ptitle'},el('small',{textContent:'PIXEL SURVIVAL'}),el('h1',{textContent:'CHAPTER '+c.n}),el('p',{textContent:c.name}));
 const guest=()=>PIXSAVE.name?[]:[el('p',{className:'dim',textContent:'You are not logged in, so this game is not saved. Log in on the Home screen to save it.'})];
-/* chapters 1 to 3. load(): play the save. modes: [{k,n,c,d}], pick(k): a new game */
-function start(n,{load,modes,pick}){const c=chapter(n),s=PIXSAVE.saved(n),fresh=()=>choose(c,modes,k=>{close();pick(k)},s.here?()=>start(n,{load,modes,pick}):home,s.any);if(!s.here)return fresh();
- screen('',[title(c),el('img',{src:'assets/pics/'+c.pic,alt:'',className:'ppic',width:800,height:450}),el('p',{className:'plast',textContent:s.status}),button('CONTINUE',()=>{close();if(load()===false){start(n,{load,modes,pick});layer.querySelector('.plast').textContent='This save can not be opened.'}},'go'),button('NEW GAME',fresh)],home,'HOME')}
-function choose(c,modes,pick,onBack,any){const grid=el('div',{className:'pmodes'},...modes.map((m,i)=>{const b=el('button',{type:'button',className:'pmode',onclick:()=>pick(m.k)},el('b',{textContent:(i+1)+'. '+m.n}),el('span',{textContent:m.d}));b.style.setProperty('--c',m.c);return b}));
- screen('',[title(c),el('h2',{textContent:'CHOOSE MODE'}),grid,...(any?[el('p',{className:'dim',textContent:any==='here'?'If you start a new game, it takes the place of your old one.':'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+any+'.'})]:guest())],onBack,onBack===home?'HOME':'BACK');keysOn=k=>{const m=modes[+k-1];if(m)pick(m.k);return!!m}}
+/* chapters 1 to 3. load(): play the save. modes: [{k,d}], pick(k): a new game */
+function start(n,{load,modes,pick}){const c=chapter(n),s=PIXSAVE.saved(n),again=()=>start(n,{load,modes,pick}),k=mode(),line=()=>modeLine(modes.find(m=>m.k===k).d),play=()=>{close();pick(k)},pic=el('img',{src:'assets/pics/'+c.pic,alt:'',className:'ppic',width:800,height:450});
+ const sure=()=>screen('',[title(c),el('h2',{textContent:'START A NEW GAME?'}),el('p',{className:'plast',textContent:s.any==='here'?'If you start a new game, it takes the place of your old one.':'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+s.any+'.'}),line(),button('NEW GAME',play,'go')],again);
+ if(!s.here)return void screen('',[title(c),pic,line(),...guest(),button('START',s.any?sure:play,'go')],home,'HOME');
+ screen('',[title(c),pic,el('p',{className:'plast',textContent:s.status}),button('CONTINUE',()=>{close();if(load()===false){again();layer.querySelector('.plast').textContent='This save can not be opened.'}},'go'),button('NEW GAME',sure)],home,'HOME')}
 /* chapters 1 to 3 while playing */
 function pause(n,{resume,SET,changed}){const again=()=>pause(n,{resume,SET,changed});
  screen('PAUSED',[button('RESUME',()=>{close();resume()},'go'),button('SETTING',()=>gameSettings(SET,changed,again)),button('HOW TO PLAY',()=>how(n,again)),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'The game saves by itself.'})]:guest())],null);layer.className='over';back=()=>{close();resume()}}
@@ -122,4 +135,4 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
  document.body.append(b);setInterval(()=>{b.hidden=!game()},150)}
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
-return{CHAPTERS,look,four,settings:homeSettings,fourSettings,how,howAll,credits,skin,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{CHAPTERS,RULES,look,four,mode,modeLine,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();

@@ -12,7 +12,7 @@ nav{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:14px}
 .pcard span{padding:0 6px 10px;color:var(--ui-sub)}
 .pcard i{margin:auto 8px 8px;min-height:40px;display:flex;align-items:center;justify-content:center;font-style:normal;border:6px solid transparent;border-image:var(--ui-frame) 30 fill}
 .pcard i.go{border-image-source:var(--ui-frame-go)}
-.pmenu{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.pmenu{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
 iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--ui-bg)}
 [hidden]{display:none!important}
 #account{width:100%;margin:0 auto}
@@ -33,7 +33,7 @@ iframe{position:fixed;inset:0;width:100%;height:100%;border:0;background:var(--u
 @media(max-width:911px){
 main{max-width:620px;gap:16px}#account{max-width:480px}
 nav{grid-template-columns:1fr 1fr;gap:12px}.pcard:first-child:nth-last-child(odd){grid-column:1/-1}
-.pmenu{grid-template-columns:1fr 1fr;gap:12px}
+.pmenu{grid-template-columns:1fr 1fr;gap:12px}.pmenu .pb:first-child{grid-column:1/-1}
 }
 @media(max-width:480px){.pcard b{font-size:13px}.pcard:first-child b{font-size:16px}.pcard span{font-size:20px;line-height:1.1}}
 /* a phone on its side: all chapters in one row */
@@ -41,5 +41,5 @@ nav{grid-template-columns:1fr 1fr;gap:12px}.pcard:first-child:nth-last-child(odd
 main{max-width:none;padding-top:12px;gap:10px}main>h1{font-size:26px;text-align:left}#account{max-width:620px}
 nav{grid-template-columns:repeat(var(--n,5),1fr);gap:8px}.pcard:first-child:nth-last-child(odd){grid-column:auto}
 .pcard b,.pcard:first-child b{padding-top:8px;font-size:12px}.pcard span{font-size:18px;line-height:1.1}
-.pmenu{grid-template-columns:repeat(4,1fr);gap:8px}
+.pmenu{grid-template-columns:repeat(5,1fr);gap:8px}.pmenu .pb{padding:2px;font-size:20px}.pmenu .pb:first-child{grid-column:auto}
 }
