@@ -51,9 +51,12 @@ PLAYERS, FRIENDS AND CLANS
 The PLAYERS button is beside LOG OUT. The lists are in the D1 database (people, links, clans, teams in _worker.js, made by themselves).
 Only players who are logged in can see them, and only a name, a character, a clan and the day of the last login. Everybody can block others
 or leave the list. Friends, clans and teams need a yes from the other side. There is no chat outside an online game: keep it like that.
+The player who looks at PLAYERS is the first in the list, marked YOU.
 TEAM UP starts an online game and calls the picked friends or clan members. They see it on their Home screen for 10 minutes.
 
 Accounts and saves are in the D1 database and also in each browser. The server never gets a password, only a scrambled key of it.
+SETTING > ACCOUNT > DELETE ACCOUNT deletes everything about a player from the database. Only the number of the account stays (table gone),
+so that the player's other devices log out and delete their copy too. A new table with player data must also be added to remove in _worker.js.
 Without an account server, make js/server.js empty: then accounts stay in each browser.
 
 SPECIAL CHARACTERS, PETS AND ITEMS

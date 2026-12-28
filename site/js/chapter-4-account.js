@@ -9,4 +9,6 @@ PIXSAVE.start({id:'ch4',menu:()=>scene==='menu'&&['title','menu'].includes(curUI
   try{slotI=cl(JSON.parse(d.ch4).slot|0,0,2)}catch(e){}A=a;A.px=d.pass;mine=a.key;DB.last=a.u;PIXUI.four.wear(A);save();view();ui('menu');netSync().then(()=>{if(curUI==='menu')ui('menu')});goLink()},
  look(d){localStorage.setItem('di_save',JSON.stringify(d));if(A){PIXUI.four.wear(A);view()}},
  out(){if(A){save();push()}A=null;ui('title');PIXUI.home()},
+ // the account was deleted
+ gone(){mpLeave();S=null;scene='menu';if(A){delete DB.accs[A.u];DB.last='';A=null}save();ui('title')},
  get(){if(!A||A.key!==mine)return null;const s=scene!=='menu'&&S?S:saved();return{data:JSON.stringify({slot:lastI,acc:accCode(A)}),status:'Chapter 4: '+(s?(scene!=='menu'&&room?room.n.toLowerCase():'the school')+', '+DIFF[DK[s.diff]].n.toLowerCase()+(s.phase?', boss '+(s.phase+1):''):'menu')+', '+A.coins+' coins'}}})}

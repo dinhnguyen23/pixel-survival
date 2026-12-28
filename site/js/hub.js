@@ -2,7 +2,7 @@
    Shop, classes, achievements and the account of Chapters 4 and 5 belong to the Home screen. They use the code of Chapter 5,
    so the Home screen opens this page as chapter-5.html#hub-shop (js/menu.js). Then no game starts, only these screens show. */
 const HUB=(()=>{const m=/^#hub-(\w+)$/.exec(location.hash);if(!m)return null;
-const GROUP={shop:'shop',classes:'shop',account:'set',bye:'account',follow:'account',ach:'ach'},TITLE={shop:'SHOP',set:'SETTING',ach:'ACHIEVEMENTS'},
+const GROUP={shop:'shop',classes:'shop',account:'set',bye:'account',follow:'account',erase:'account',ach:'ach'},TITLE={shop:'SHOP',set:'SETTING',ach:'ACHIEVEMENTS'},
  NOTE={shop:'Characters, pets and items look the same in every chapter and do not make you stronger. You earn ECOH Coins with achievements in Chapters 4 and 5.',classes:'Classes work in Chapters 4 and 5.',account:'Your name, description, coins and own items are for Chapters 4 and 5.',ach:'Only Chapters 4 and 5 have achievements.'};
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};let at=Object.hasOwn(GROUP,m[1])?m[1]:'shop';
 /* every screen gets the title and the tabs of its group */
@@ -19,6 +19,11 @@ const show=k=>{if(k)at=k;PIXUI.close();ui(at)};PIXUI.nav=show;
 const now4=()=>{let i=0;try{i=JSON.parse(PIXSAVE.data('ch4')).slot|0}catch(e){}return A.slots[i]||A.slots.find(Boolean)},WAIT={4:'more',5:'more5'},game=n=>{const s=n===4?now4():saved();return s&&s.diff===1?s:null};
 const shop0=UI.shop;UI.shop=m=>{shop0(m);const L=PIXUI.LIFE,box=make('div',{className:'grid'});for(const n of[4,5]){const s=game(n),w=A[WAIT[n]],c=make('div',{className:'card lives'});c.innerHTML='<b>'+L.n+' LIVES FOR CHAPTER '+n+'</b><span>'+(s?'Your game has '+s.lives+' lives now.':w?w+' extra lives wait for your next game in NORMAL mode.':'For your next game in NORMAL mode.')+'</span>'+btn('lives',L.coins+' COIN','data-v="'+n+'" '+(A.coins<L.coins?'disabled':''),'go');box.append(c)}U.querySelector('h2:not(.phead h2)').before(box)};
 ACT.lives=n=>{const s=game(+n),L=PIXUI.LIFE;if(A.coins<L.coins)return;if(s)s.lives+=L.n;else A[WAIT[n]]+=L.n;pay(-L.coins);keepUI('shop')};
+/* delete the account: the password, then a second tap */
+const account0=UI.account;UI.account=m=>{account0(m);const b=make('div',{});b.innerHTML=btn('go','DELETE ACCOUNT','data-v="erase"');U.firstChild.querySelector('[data-a=back]').before(b.firstChild)};
+UI.erase=()=>panel('DELETE ACCOUNT','<p>This deletes your account on all your devices:</p><p>Your games in <b>all chapters</b>, your coins, achievements, classes, items, friends and clan.</p><p>If you lead a clan, the player who is in it the longest becomes the leader.</p><p>This can not be undone. After that, anybody can use your username.</p><label for="pe">Password</label><input id="pe" type="password" maxlength="40" autocomplete="off"><div class="err" id="er" role="status"></div>'+btn('erase','DELETE MY ACCOUNT'),'account');
+ACT.erase=async(v,b)=>{if(busyAcc)return;const p=$('pe').value;if(!p)return err('Type your password.');if(!PIXSAVE.check(p))return err('Wrong password.');if(!b.dataset.sure){b.dataset.sure=1;b.textContent='SURE? DELETE';return err('Press again to delete your account for ever.')}
+ busyAcc=true;b.disabled=true;err('One moment...');const e=await PIXSAVE.erase(p).finally(()=>{busyAcc=false});if(e){b.disabled=false;err(e)}};
 /* achievements of both chapters. n: the chapter, L: its achievements, have: 1 = done, 2 = coins claimed */
 const LISTS={4:()=>[ACH,A.ach],5:()=>[ACH5,AC5()]};
 const card=(n,k,a,s)=>{const l=TC.indexOf(a[0]),id=n+':'+k;return'<div class="card" style="--c:'+(s?'#58e0a0':'#a58552')+'"><div class="row"><svg class="tri" viewBox="0 0 34 30">'+[0,1,2,3,4].map(i=>'<path d="M'+(17-i*3.2)+' '+i*6+'H'+(17+i*3.2)+'L'+(20+i*3.2)+' '+(i*6+5)+'H'+(14-i*3.2)+'Z" fill="'+(4-i<=l?(s?'#58e0a0':'#f2d24a'):'#3a2c1e')+'"/>').join('')+'</svg><b>'+esc(a[0])+'</b></div><span>'+esc(a[1])+(k==='die500'&&!s?' ('+A.deaths+'/500)':'')+'</span>'+

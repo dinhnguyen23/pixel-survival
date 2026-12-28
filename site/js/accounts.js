@@ -21,11 +21,13 @@ function toData(t){t=String(t).replace(/^\ufeff/,'');if(!t.startsWith(HEAD))retu
 const read=n=>n?toData(LS.get('pixfile '+fileOf(n))||''):null;
 const write=d=>localStorage.setItem('pixfile '+fileOf(d.name),toText(d));
 const players=()=>{const a=[];try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith(PRE)){const d=toData(localStorage.getItem(k));if(d)a.push(d)}}}catch(e){}return a};
+/* 'pixgone': the last deleted account (n: name, at: when) and the keys of their Chapter 4 accounts (k), because those also have copies elsewhere in this browser */
+const gone=()=>{let g=null;try{g=JSON.parse(LS.get('pixgone')||'null')}catch(e){}return g&&Array.isArray(g.k)?g:{k:[],n:'',at:0}},isGone=key=>gone().k.includes(key);
 /* passwords */
 const mkPass=p=>{const s=mix(Math.random()+'|'+Date.now());return s+'.'+hash(s,p)};
 const okPass=(pass,p)=>{const q=String(pass||'').split('.');return q[0]==='c4'?q.length===3&&H4(q[1]+p)===q[2]:q.length===2&&hash(q[0],p)===q[1]}; // c4: a password that came from an old Chapter 4 account
 /* the old Chapter 4 accounts */
-const db4=()=>{try{const d=JSON.parse(LS.get('ps4_db')||'null');return d&&d.accs||{}}catch(e){return{}}};
+const db4=()=>{try{const d=JSON.parse(LS.get('ps4_db')||'null'),l=d&&d.accs||{};for(const u in l)if(isGone(l[u].key))delete l[u];return l}catch(e){return{}}};
 const code4=a=>{const b=btoa(encodeURIComponent(JSON.stringify(a)));return JSON.stringify({slot:0,acc:'PSA-'+b+'-'+H4(b)})};
 const read4=t=>{const p=String(t).replace(/\s/g,'').split('-');if(p.length!==3||p[0]!=='PSA'||H4(p[1])!==p[2])return null;try{const a=JSON.parse(decodeURIComponent(atob(p[1])));return a&&typeof a.u==='string'&&typeof a.key==='string'?a:null}catch(e){return null}};
 const acc4=d=>{try{return read4(JSON.parse(d.ch4).acc)}catch(e){return null}};
@@ -41,7 +43,7 @@ const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.sho
 /* ===== THE ACCOUNT SERVER =====
    'pixsync player NAME.txt' remembers for one account: uid and t (the log in), and for each part of the save
    r: its number on the server, d: changed here and not sent yet, s: what it says, a: when, p: a check of what was sent last. */
-let net='',loading=false,leaving=false,waiting=false,syncing=null,again=false,sentAt=0;const clash={};
+let askedGone=false,net='',loading=false,leaving=false,waiting=false,syncing=null,again=false,sentAt=0;const clash={};
 const meta=n=>{try{return JSON.parse(LS.get('pixsync '+fileOf(n))||'null')}catch(e){return null}},setMeta=(n,m)=>LS.set('pixsync '+fileOf(n),JSON.stringify(m)),newMeta=s=>({uid:s.uid,t:s.token,r:{},d:{},s:{},a:{},p:{}});
 async function call(path,body,token){const text=JSON.stringify(body),stop=new AbortController(),clock=setTimeout(()=>stop.abort(),15000);let r,o;
  try{r=await fetch(SRV+path,{method:'POST',headers:Object.assign({'content-type':'application/json'},token?{authorization:'Bearer '+token}:{}),body:text,keepalive:text.length<20000,signal:stop.signal});o=await r.json()}catch(e){throw Object.assign(new Error('net'),{code:'net'})}finally{clearTimeout(clock)}
@@ -61,9 +63,9 @@ const mixLook=(mine,other)=>{try{const a=JSON.parse(mine),b=JSON.parse(other),x=
 function take(d,m,slot,s){d[slot]=s.data;m.r[slot]=s.rev;m.s[slot]=s.status;m.a[slot]=s.at;delete m.d[slot];if(slot==='ch4')LS.set('pixch4new '+(acc4(d)||{}).key,'1');const top=Object.keys(PARTS).filter(k=>d[k]&&m.a[k]).sort((x,y)=>m.a[y]-m.a[x])[0];if(top&&m.s[top]){d.playing=m.s[top];d.saved=time(new Date(m.a[top]))}}
 function sync(){if(!SRV||!me||leaving)return Promise.resolve();if(syncing){again=true;return syncing}
  return syncing=trade().catch(()=>{net='off'}).finally(()=>{syncing=null;shown();if(again){again=false;return sync()}})}
-async function trade(){const n=me.name;let m=meta(n);if(!m||!m.t){net='out';return}net=net||'wait';shown();sentAt=Date.now();
+async function trade(){const n=me.name;let m=meta(n);if(!m||!m.t){net='out';if(m&&m.uid&&!askedGone){askedGone=true;const r=await call('name',{name:n,uid:m.uid}).catch(()=>({}));if(r.gone)drop(n)}return}net=net||'wait';shown();sentAt=Date.now();
  let d=read(n)||me;const push={},have={};for(const k of SLOTS){have[k]=clash[k]?clash[k].rev:m.r[k]||0;if(m.d[k]&&!clash[k]){const data=send(k,d[k]);push[k]={data,status:m.s[k]||'',base:m.r[k]||0}}}
- let r;try{r=await call('sync',{push,have},m.t)}catch(e){if(e.code==='out'){m=meta(n);if(m){delete m.t;setMeta(n,m)}net='out'}else net=e.code==='big'?'big':'off';
+ let r;try{r=await call('sync',{push,have,uid:m.uid},m.t)}catch(e){if(e.code==='gone')return drop(n);if(e.code==='out'){m=meta(n);if(m){delete m.t;setMeta(n,m)}net='out'}else net=e.code==='big'?'big':'off';
   if(net==='off'){m=meta(n);if(m){for(const k in push)m.p[k]=mix(push[k].data);setMeta(n,m)}}return} // it may have arrived although no answer came back
  if(!me||me.name!==n||leaving)return;m=meta(n);d=read(n)||me;if(!m||m.uid!==r.uid)return;let mine=false,look=false;
  for(const k of SLOTS){const s=r.slots[k];if(!s)continue;
@@ -91,10 +93,11 @@ async function join(d,pw){const salt=newSalt(),s=await call('register',{name:d.n
 const fresh=(d,m)=>{for(const k of SLOTS)if(d[k]){m.d[k]=1;m.r[k]=0;if(partOf(d.playing||'')===k){m.s[k]=d.playing;m.a[k]=Date.parse(String(d.saved).replace(' ','T'))||Date.now()}}};
 const trouble=e=>say(e.code==='slow'?'Too many tries. Wait 15 minutes and try again.':e.code==='net'?'No connection to the server. Try again in a moment.':'It did not work: '+(e.code||e.message));
 async function goNet(d,m,pw,mode){if(mode==='new'&&!meta(d.name)){say('One moment...');try{await join(d,pw)}catch(e){return e.code==='taken'?taken(d,pw):trouble(e)}}write(d);msg=m;return enterDone(d)}
-async function enterDone(d){for(const k in clash)delete clash[k];const m=msg;me=d;loading=true;try{await sync()}finally{loading=false}const now=me&&read(me.name)||d;use(now);dress();msg=m;done();if(!askClash()&&spot&&joined)joined()}
+async function enterDone(d){for(const k in clash)delete clash[k];const m=msg;me=d;loading=true;try{await sync()}finally{loading=false}if(!me)return;const now=me&&read(me.name)||d;use(now);dress();msg=m;done();if(!askClash()&&spot&&joined)joined()}
 function taken(d,pw){const old=d.name;ask={title:'CHOOSE A USERNAME',text:'Another player already has this username. Choose a new one for your save.',name:true,go:'OK',yes:async v=>{const n=clean(v);if(n.length<2)return say('Use 2 to 20 letters or numbers.');if(read(n)&&fileOf(n)!==fileOf(old))return say('That username is taken.');
   const x=Object.assign({},d,{name:n});say('One moment...');try{await join(x,pw)}catch(e){return e.code==='taken'?say('That username is taken.'):trouble(e)}if(!meta(old))localStorage.removeItem('pixfile '+fileOf(old));write(x);msg='Your new account is ready!';return enterDone(x)},no:()=>{ask=null;draw()}};draw()}
-async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;try{r=await call('name',{name:n})}catch(e){return e.code==='net'?enterHere(raw,p,'off'):trouble(e)}
+async function enterNet(raw,p){const n=clean(raw);say('One moment...');let r,s;try{r=await call('name',{name:n,uid:(meta(n)||{}).uid})}catch(e){return e.code==='net'?enterHere(raw,p,'off'):trouble(e)}
+ if(r.gone){forget(n);if(!r.known)return say('This account was deleted. Press the button again to make a new one with this name.')}
  const d=read(n),a=find4(raw);let m=meta(n);
  if(!r.known){if(m&&d&&okPass(d.pass,p))return say('This username was changed on another device. Log in with the new one.');return enterHere(raw,p,'new')}
  try{s=await call('login',{name:n,key:await keyOf(p,r.salt)})}catch(e){if(e.code==='net')return enterHere(raw,p,'off');if(e.code!=='wrong')return trouble(e);
@@ -155,6 +158,22 @@ async function rename(n){n=clean(n);if(!me)return 'Log in first.';const old=me.n
  const d=Object.assign({},read(old)||me,{name:n}),m=meta(old);write(d);if(m)setMeta(n,m);if(moved){localStorage.removeItem('pixfile '+fileOf(old));localStorage.removeItem('pixsync '+fileOf(old))}me=d;LS.set('pixlast',n);LS.set('pixon',n);badge();return ''}
 async function repass(was,p){if(!me)return 'Log in first.';if(SRV){const m=meta(me.name);try{const r=await call('name',{name:me.name}),salt=newSalt();await call('password',{key:await keyOf(was,r.salt||salt),salt,next:await keyOf(p,salt)},m&&m.t)}catch(e){return errText(e)}}
  const d=Object.assign({},read(me.name)||me,{pass:mkPass(p)});write(d);me=d;return ''}
+/* delete the account, on the server and here. It gives back '' when it worked, or what went wrong */
+async function erase(p){if(!me)return 'Log in first.';const n=me.name;
+ if(SRV){const m=meta(n);try{const r=await call('name',{name:n});await call('remove',{key:await keyOf(p,r.salt||newSalt())},m&&m.t)}catch(e){return e.code==='wrong'?'Wrong password.':errText(e)}}
+ else if(!okPass(me.pass,p))return 'Wrong password.';drop(n);return ''}
+const without=(o,key)=>{for(const u in o.accs)if(o.accs[u].key===key){delete o.accs[u];if(o.last===u)o.last=''}};
+/* Chapters 4 and 5 keep a second copy of their accounts in IndexedDB */
+function copy4(key){try{const q=indexedDB.open('ps4',1);q.onupgradeneeded=()=>q.result.createObjectStore('s');q.onsuccess=()=>{const b=q.result,t=b.transaction('s','readwrite'),s=t.objectStore('s'),g=s.get('db');t.oncomplete=()=>b.close();g.onsuccess=()=>{try{const o=JSON.parse(g.result);without(o,key);s.put(JSON.stringify(o),'db')}catch(e){}}}}catch(e){}}
+/* everything of an account that is in this browser */
+function forget(n){const d=read(n)||{},key=(acc4(d)||{}).key,g=gone(),del=k=>{try{localStorage.removeItem(k)}catch(e){}};
+ if(key){g.k=[...g.k.filter(k=>k!==key),key].slice(-50);for(const f of['ps4_db','ps5_db'])try{const o=JSON.parse(LS.get(f)||'null');if(!o)continue;if(f==='ps5_db'){delete o[key];delete o[key+'~a']}else without(o,key);LS.set(f,JSON.stringify(o))}catch(e){}del('pixch4new '+key);copy4(key)}
+ del('pixfile '+fileOf(n));del('pixsync '+fileOf(n));const here=x=>fileOf(LS.get(x)||'')===fileOf(n);if(here('pixlast'))del('pixlast');if(here('pixon')){del('di_save');LS.set('pixon','')}
+ LS.set('pixgone',JSON.stringify({k:g.k,n,at:Date.now()}))}
+/* this account does not exist any more: deleted here, on another device or in another tab. A chapter goes back to the Home screen */
+function drop(n,told){if(!told)forget(n);if(!me||fileOf(me.name)!==fileOf(n))return;for(const k in clash)delete clash[k];clearTimeout(lookT);me=null;ask=null;net='';last='';
+ if(game){if(game.gone)game.gone();if(told&&Date.now()-gone().at<3000)forget(n);close();badge();PIXUI.home()}else{PIXUI.close();msg=bye();draw()}}
+const bye=()=>Date.now()-gone().at<6000?'The account is deleted.':'';
 const q=s=>(box||spot).querySelector(s);
 /* the account box: in the menu it is part of the page, in a chapter it is a window */
 const say=t=>{msg=t;const m=(box||spot)&&q('.pm');if(m)m.textContent=t};
@@ -181,16 +200,18 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
 function keys(b){for(const t of['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchmove','mousedown','click'])b.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Enter'&&e.target.tagName==='INPUT'){const g=b.querySelector('.go');if(g)g.click()}})}
 function open(name){const m=msg;close();msg=m;box=el('div',{id:'pixsave'},el('div',{className:'pw'}));keys(box);document.body.append(box);draw();if(name&&q('.pn'))q('.pn').value=name}
 /* the menu page */
-function mount(place,f,buttons){spot=place;joined=f;beside=buttons||beside;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg='';ask=null;if(d){me=d;LS.set('pixon',d.name);dress()}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon')look()});return look}
+function mount(place,f,buttons){spot=place;joined=f;beside=buttons||beside;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg=d?'':bye();ask=null;if(bye())copy4(gone().k.at(-1)); // again, because a chapter that closes may not finish it
+if(d){me=d;LS.set('pixon',d.name);dress()}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon'||e.key==='pixgone')look()});return look}
 /* a chapter */
 function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:'NOT SAVED!'});
  for(const t of['pointerdown','mousedown','touchstart'])btn.addEventListener(t,e=>e.stopPropagation());
  btn.onclick=e=>{e.stopPropagation();btn.blur();store(true)};document.body.append(btn);
- Promise.resolve(g.ready).then(async()=>{let d=found();if(SRV)care();if(d&&SRV&&(meta(d.name)||{}).t){me=d;loading=true;box=el('div',{id:'pixsave'},el('div',{className:'pw'},el('h3',{textContent:'LOADING YOUR SAVE'})));keys(box);document.body.append(box);await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);loading=false;close();d=me&&read(me.name)||d}
+ Promise.resolve(g.ready).then(async()=>{let d=found();if(SRV)care();if(d&&SRV&&(meta(d.name)||{}).t){me=d;loading=true;box=el('div',{id:'pixsave'},el('div',{className:'pw'},el('h3',{textContent:'LOADING YOUR SAVE'})));keys(box);document.body.append(box);await Promise.race([sync(),new Promise(f=>setTimeout(f,4000))]);loading=false;close();d=me&&(read(me.name)||d)}
   if(d)use(d);else badge();if(g.begin&&g.menu())g.begin();if(d)askClash()});
+ addEventListener('storage',e=>{if(e.key==='pixgone'&&me&&fileOf(gone().n)===fileOf(me.name))drop(me.name,true)});
  setInterval(()=>{badge();store(false)},500);const now=()=>store(true);document.addEventListener('visibilitychange',()=>{if(document.hidden)now()});window.addEventListener('pagehide',now)}
 /* ask the account server something as the player who is logged in, for js/players.js */
-const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(path,body,m.t):Promise.reject(Object.assign(new Error('out'),{code:'out'}))};
+const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(path,body,m.t).catch(e=>{if(e.code==='out')sync();throw e}):Promise.reject(Object.assign(new Error('out'),{code:'out'}))};
 /* usernames of the friends from before there was one list for all players */
 const oldFriends=()=>{const a=me&&acc4(read(me.name)||me);return[...new Set((a&&Array.isArray(a.fr)?a.fr:[]).map(f=>clean(f&&f.u)).filter(Boolean))]};
-return{start,mount,open,out,look,saved,claims,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{start,mount,open,out,look,saved,claims,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
