@@ -7,8 +7,8 @@ const CHAPTERS=[
  {n:1,page:'chapter-1',name:'Desert Island',pic:'chapter-1.png'},
  {n:2,page:'chapter-2-3',name:'Contain and sanity',pic:'chapter-2.png'},
  {n:3,page:'chapter-2-3',name:'The Under World',pic:'chapter-3.png'},
- {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true,lock:true},
- {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true,lock:true}];
+ {n:4,page:'chapter-4',name:'The haunted school',pic:'chapter-4.png',account:true,lock:1},
+ {n:5,page:'chapter-5',name:'Step into the Unknown',pic:'chapter-5.png',account:true,lock:2}];
 const WIN='Hoàng Anh <img src="assets/pics/verified.png" alt="verified" width="18" height="18">';
 const CREDITS={
  1:[['Storyline','Đình Nguyên'],['Bosses','Đình Nguyên, Anh Kiệt'],['Characters','Đình Nguyên, Anh Kiệt'],['Fishing idea','Tuấn Ngọc, Hoàng Anh'],['Menu','Đình Nguyên'],['Tester','Đình Nguyên, Hoàng Anh'],['First-winner',WIN]],
@@ -107,33 +107,39 @@ function howAll(onBack,n=1){const top=row([...CHAPTERS.map(c=>[c.n,'Chapter '+c.
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
  p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
 
-/* ---------- the lock of Chapters 4 and 5 (lock in CHAPTERS): finish 2 of Chapters 1 to 3, in any mode ----------
-   SET.done = the finished chapters, SET.open = this player already played Chapter 4 or 5 when the lock came. Both are in the look, so they sync with the account */
-const NEED=2,FREE=CHAPTERS.filter(c=>!c.lock);
-function progress(){const S=look().SET,had=S.done||{};let done=FREE.filter(c=>had[c.n]).map(c=>c.n),open=!!S.open||done.length>=NEED;
- if(!open){const p=PIXSAVE.past(),more=p.done.filter(n=>!had[n]);if(p.open||more.length){change(d=>{d.SET.done={...d.SET.done};for(const n of more)d.SET.done[n]=1;if(p.open)d.SET.open=1});done=[...done,...more].sort();open=p.open||done.length>=NEED}}
- return{done,open,text:'Finish '+NEED+' of Chapters 1 to 3 ('+Math.min(done.length,NEED)+'/'+NEED+')'}}
+/* ---------- the locks: lock in CHAPTERS is how many of the chapters before it must be finished, in any mode ----------
+   SET.done = the finished chapters, SET.open = this player already played Chapter 4 or 5 when the locks came. Both are in the look, so they sync with the account */
+// plain: only what is written down, without a look at the saves
+const before=n=>CHAPTERS.filter(c=>c.n<n);
+function progress(plain){let S=null;try{S=JSON.parse(PIXSAVE.data('look')).SET}catch(e){}S=S||look().SET;const had=S.done||{},done=CHAPTERS.map(c=>c.n).filter(n=>had[n]);let all=!!S.open;
+ const count=n=>before(n).filter(c=>done.includes(c.n)).length,open=n=>all||count(n)>=(chapter(n).lock||0),shut=()=>CHAPTERS.map(c=>c.n).filter(n=>!open(n));
+ // a save of Chapter 4 opens everything only when nothing was finished yet: it is from before the locks. Later it only says that Chapter 4 was open
+ if(!plain&&shut().length){const p=PIXSAVE.past(),more=p.done.filter(n=>!had[n]),old=p.five||p.four&&!done.length;if(old||more.length){change(d=>{d.SET.done={...d.SET.done};for(const n of more)d.SET.done[n]=1;if(old)d.SET.open=1});done.push(...more);all=old}}
+ return{done,all,open,shut:shut(),text:n=>{const k=chapter(n).lock;return'Finish '+k+' of Chapters 1 to '+(n-1)+' ('+Math.min(count(n),k)+'/'+k+')'}}}
 /* chapter n is finished. SET: the settings in the memory of that chapter. wait: seconds until the ending is over and the news can show */
-function finish(n,SET,wait=0){const was=progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});if(was.open)return;
- const p=el('p',{id:'pixnews',textContent:progress().open?'Chapters 4 and 5 are open now!':'Chapter '+n+' finished! Finish 1 more of Chapters 1 to 3 to open Chapters 4 and 5.'});p.setAttribute('role','status');setTimeout(()=>{document.body.append(p);setTimeout(()=>p.remove(),9000)},wait*1000)}
+function finish(n,SET,wait=0){const was=progress(true);progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});
+ const now=progress(),fresh=now.all?[]:was.shut.filter(k=>now.open(k));if(!fresh.length)return;
+ const p=el('p',{id:'pixnews'},...fresh.map(k=>el('span',{textContent:'Chapter '+k+' is open now!'})),...now.shut.map(k=>el('span',{textContent:'Finish 1 more chapter to open Chapter '+k+'.'})));p.setAttribute('role','status');setTimeout(()=>{document.body.append(p);setTimeout(()=>p.remove(),9000)},wait*1000)}
+/* the buttons that start an online game, for PLAY ONLINE and TEAM UP. A locked chapter shows its lock */
+const starts=(go,again)=>{const p=progress();return CHAPTERS.filter(c=>c.account).map(c=>{const b=button('Chapter '+c.n,p.open(c.n)?x=>go(c.n,x):()=>locked(c.n,again,{why:'online'}),p.open(c.n)?'go':'pshut');if(!p.open(c.n))b.insertAdjacentHTML('afterbegin',LOCK);return b})};
 /* the screen of a locked chapter. why: 'invite' = a friend calls, 'online' = PLAY ONLINE and TEAM UP. login: what LOG IN does for a player who is not logged in */
 function locked(n,onBack,{why='',word='BACK',login}={}){const p=progress(),c=chapter(n);
  screen(why==='online'?'PLAY ONLINE':'',[...(why==='online'?[]:[title(c)]),el('div',{className:'plock',innerHTML:LOCK}),
-  el('p',{className:'plast',textContent:why==='invite'?'Your friend invites you to play Chapter '+n+', but it is still locked for you.':why==='online'?'You play online in Chapters 4 and 5. They are still locked for you.':'This chapter is still locked.'}),
-  el('p',{className:'pmsg',textContent:p.text}),el('div',{},...FREE.map(f=>{const ok=p.done.includes(f.n);return el('div',{className:'prow'},el('span',{},el('span',{textContent:'Chapter '+f.n}),': ',el('span',{textContent:f.name})),el('b',{className:ok?'pdone':'dim',textContent:ok?'FINISHED':'NOT FINISHED'}))})),
-  el('p',{className:'dim',textContent:'Then Chapters 4 and 5 both open.'}),...(why==='invite'?[el('p',{className:'dim',textContent:'Ask your friend for a new invite when they are open.'})]:[]),
+  el('p',{className:'plast',textContent:why==='invite'?'Your friend invites you to play Chapter '+n+', but it is still locked for you.':why==='online'?'Chapter '+n+' is still locked for you, online too.':'This chapter is still locked.'}),
+  el('p',{className:'pmsg',textContent:p.text(n)}),el('div',{},...before(n).map(f=>{const ok=p.done.includes(f.n);return el('div',{className:'prow'},el('span',{},el('span',{textContent:'Chapter '+f.n}),': ',el('span',{textContent:f.name})),el('b',{className:ok?'pdone':'dim',textContent:ok?'FINISHED':'NOT FINISHED'}))})),
+  ...(why==='invite'?[el('p',{className:'dim',textContent:'Ask your friend for a new invite when it is open.'})]:[]),
   ...(login&&!PIXSAVE.name?[el('p',{className:'dim',textContent:'Did you open it before? Then log in.'}),button('LOG IN / REGISTER',login,'go')]:[])],onBack,word)}
 /* in Chapters 4 and 5: their menu shows only when the lock is open. blank: empties the screen, go: into the online game of an invite link */
 function gate(n,{UI,blank,go}){const menu=UI.menu;let shut=false;const call=/^#play$/.test(location.hash)?'invite':/^#new$/.test(location.hash)?'online':'';
- UI.menu=m=>{if(!PIXSAVE.name||progress().open){if(shut){shut=false;close()}return menu(m)}shut=true;blank();locked(n,home,{word:'HOME',why:call})};
- return{go(){if(progress().open)go()},again(){if(shut&&progress().open){UI.menu();go()}}}}
+ UI.menu=m=>{if(!PIXSAVE.name||progress().open(n)){if(shut){shut=false;close()}return menu(m)}shut=true;blank();locked(n,home,{word:'HOME',why:call})};
+ return{go(){if(progress().open(n))go()},again(){if(shut&&progress().open(n)){UI.menu();go()}}}}
 
 /* ---------- PLAY ONLINE: start a game or join a friend. go(code, make) opens the chapter (js/menu.js) ---------- */
 function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el('input',{maxLength:120,autocomplete:'off',autocapitalize:'characters',spellcheck:false,placeholder:'5-ABC234'}),join=()=>{const c=PIXNET.read(box.value);if(c)go(c,false);else msg.textContent='Type the code from your friend. It looks like 5-ABC234.'};
  box.setAttribute('aria-label','Code from your friend');
  const pvp=button('',()=>{change(x=>{x.SET.pvp=x.SET.pvp===false});paint()},'ptick'),paint=()=>{const on=look().SET.pvp!==false;pvp.textContent=on?'ON':'OFF';pvp.setAttribute('aria-pressed',on)};paint();
  screen('PLAY ONLINE',[el('p',{textContent:'Play with up to '+(PIXNET.CAP-1)+' friends, each on their own phone or computer. Only friends with the code or the link can come in.'}),
-  el('h3',{textContent:'START A GAME'}),el('div',{className:'ponline'},...CHAPTERS.filter(c=>c.account).map(c=>button('Chapter '+c.n,()=>go(PIXNET.code(c.n),true),'go'))),
+  el('h3',{textContent:'START A GAME'}),el('div',{className:'ponline'},...starts(n=>go(PIXNET.code(n),true),()=>online(onBack,go))),
   button('TEAM UP WITH FRIENDS',()=>nav('team',()=>online(onBack,go))),
   el('h3',{textContent:'JOIN A FRIEND'}),el('div',{className:'pcode'},box,button('JOIN GAME',join)),msg,
   el('label',{className:'prow'},el('span',{textContent:'Players can hurt each other (PVP)'}),pvp),
@@ -178,4 +184,4 @@ function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{i
 const px=(l,c='#f2d24a')=>'<svg viewBox="0 0 11 11" width="26" height="26" shape-rendering="crispEdges" aria-hidden="true"><path fill="'+c+'" d="'+l+'"/></svg>';
 const ICON={home:px('M5 0h1v1h1v1h1v1h1v1h1v1h1v1h-2v5h-3v-3h-1v3h-3v-5h-2v-1h1v-1h1v-1h1v-1h1v-1h1z'),set:px('M4 0h3v2h1v-1h2v2h-1v1h2v3h-2v1h1v2h-2v-1h-1v2h-3v-2h-1v1h-2v-2h1v-1h-2v-3h2v-1h-1v-2h2v1h1zM4 4v3h3v-3z')};
 const LOCK='<svg viewBox="0 0 11 12" width="66" height="72" shape-rendering="crispEdges" aria-hidden="true"><path fill="#c9d2e0" d="M3 0h5v1h-5zM2 1h2v4h-2zM7 1h2v4h-2z"/><path fill="#f2d24a" d="M1 5h9v7h-9z"/><path fill="#805a1c" d="M1 11h9v1h-9zM5 7h1v3h-1zM4 7h3v1h-3z"/></svg>';
-return{key,dir,LOCK,progress,finish,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{key,dir,LOCK,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,modeLine,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();

@@ -5,7 +5,7 @@ const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.a
 nav.style.setProperty('--n',PIXUI.CHAPTERS.length);
 for(const c of PIXUI.CHAPTERS){const word=make('i',{textContent:'PLAY'}),a=make('a',{href:'#chapter-'+c.n,className:'pcard'},make('img',{src:'assets/pics/'+c.pic,alt:'',width:800,height:450}),make('b',{textContent:'Chapter '+c.n}),make('span',{textContent:c.name}),word);
  // Chapters 4 and 5 are locked at first, and are played with an account: log in first, then the chapter opens by itself
- a.onclick=e=>{const enter=()=>login('Chapter '+c.n+' needs an account. Log in or register here.','chapter-'+c.n);if(c.lock&&!PIXUI.progress().open){e.preventDefault();PIXUI.locked(c.n,()=>{PIXUI.close();a.focus({preventScroll:true})},{login:enter})}else if(c.account&&!PIXSAVE.name){e.preventDefault();enter()}};
+ a.onclick=e=>{const enter=()=>login('Chapter '+c.n+' needs an account. Log in or register here.','chapter-'+c.n);if(!PIXUI.progress().open(c.n)){e.preventDefault();PIXUI.locked(c.n,()=>{PIXUI.close();a.focus({preventScroll:true})},{login:enter})}else if(c.account&&!PIXSAVE.name){e.preventDefault();enter()}};
  if(c.lock)a.append(make('div',{className:'plock',innerHTML:PIXUI.LOCK}));cards.push([c,word,a]);nav.append(a)}
 /* shop, classes, achievements and the account open in the frame (js/hub.js) and need the account. The other screens are in js/shared.js.
    The skin screen opens there too for a player who made own items, to pick one of them */
@@ -13,12 +13,12 @@ const LOCAL={set:PIXUI.settings,skin:b=>PIXSAVE.items()?void(location.hash='hub-
 const login=(text,then)=>{PIXUI.close();want=then;PIXSAVE.say(text);const f=document.querySelector('#account .pn');if(f){f.scrollIntoView({block:'center',behavior:'smooth'});f.focus({preventScroll:true})}};
 // an online game: #new-CODE starts it, #play-CODE joins it. A friend's invite link is also #play-CODE
 const play=(code,make)=>{location.hash=(make?'new-':'play-')+code};
-const online=back=>PIXSAVE.name?PIXUI.progress().open?PIXUI.online(back,play):PIXUI.locked(4,back,{why:'online'}):login(NEED.online,()=>online(back));
+const online=back=>PIXSAVE.name?PIXUI.progress().open(4)?PIXUI.online(back,play):PIXUI.locked(4,back,{why:'online'}):login(NEED.online,()=>online(back));
 const open=(k,back)=>LOCAL[k]?LOCAL[k](back):PIXSAVE.name?void(location.hash='hub-'+k):login(NEED[k],'hub-'+k);
 PIXUI.nav=open;PIXPLAYERS.start({play,home:()=>!now});let ach=null;
 for(const[t,f]of[...(PIXNET.on?[['PLAY ONLINE',online]]:[]),['SETTING',b=>open('set',b)],['HOW TO PLAY',b=>PIXUI.howAll(b)],['SKIN',b=>open('skin',b)],['SHOP',b=>open('shop',b)],['ACHIEVEMENTS',b=>open('ach',b)],['CREDITS',PIXUI.credits]]){const b=make('button',{type:'button',className:'pb',textContent:t,onclick:()=>f(()=>{PIXUI.close();b.focus({preventScroll:true})})});if(t==='PLAY ONLINE')b.classList.add('go');if(t==='ACHIEVEMENTS')ach=b;menu.append(b)}
 // which chapters have a game to continue; a new player sees that Chapter 1 is the start
-const words=()=>{const p=PIXUI.progress(),s=cards.map(([c])=>PIXSAVE.saved(c.n).here),any=s.includes(true);cards.forEach(([c,w,a],i)=>{const shut=!!c.lock&&!p.open,t=shut?p.text:s[i]?'CONTINUE':!any&&c.n===1?'START HERE':'PLAY',old=w.dataset.t;if(old!==t){w.dataset.t=t;w.textContent=t}a.classList.toggle('locked',shut);w.className=!shut&&s[i]||t==='START HERE'?'go':''});const n=PIXSAVE.claims(),t='ACHIEVEMENTS'+(n?' ('+n+')':'');if(ach.dataset.t!==t)ach.dataset.t=ach.textContent=t};
+const words=()=>{const p=PIXUI.progress(),s=cards.map(([c])=>PIXSAVE.saved(c.n).here),any=s.includes(true);cards.forEach(([c,w,a],i)=>{const shut=!p.open(c.n),t=shut?p.text(c.n):s[i]?'CONTINUE':!any&&c.n===1?'START HERE':'PLAY',old=w.dataset.t;if(old!==t){w.dataset.t=t;w.textContent=t}a.classList.toggle('locked',shut);w.className=!shut&&s[i]||t==='START HERE'?'go':''});const n=PIXSAVE.claims(),t='ACHIEVEMENTS'+(n?' ('+n+')':'');if(ach.dataset.t!==t)ach.dataset.t=ach.textContent=t};
 // each chapter is its own page: #chapter-1 ... The number after # tells the page of Chapters 2 and 3 which one to start
 const show=()=>{const g=/^#(new|play)-(\w+)$/.exec(location.hash),code=g&&PIXNET.read(g[2]);
  if(code&&!PIXSAVE.name){history.replaceState(null,'',location.pathname);login('Your friend invites you to play! Log in or register here.',g[1]+'-'+code)}

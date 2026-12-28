@@ -46,7 +46,7 @@
 .prules{margin:0;padding-left:34px;display:flex;flex-direction:column;gap:8px;color:#e8ecf0}.prules li::marker{color:var(--ui-gold)}
 .ppic{align-self:center;width:min(100%,380px);height:auto;border:4px solid var(--ui-line);image-rendering:pixelated}.plast{text-align:center;color:#dfe5ee}
 
-.pbox .plock{display:flex;justify-content:center}.pdone{font-weight:400;color:#58e0a0}.pbox b.dim{font-weight:400}.pcoins.shut{text-align:center}
+.pbox .plock{display:flex;justify-content:center}.pdone{font-weight:400;color:#58e0a0}.pbox b.dim{font-weight:400}.pcoins.shut{text-align:center}.pcoins.shut>span,#pixnews span{display:block}.pshut{color:var(--ui-dim)}.pshut svg{width:22px;height:24px;margin-right:8px;vertical-align:-4px}
 #pixnews{position:fixed;z-index:9500;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 84px);transform:translateX(-50%);box-sizing:border-box;width:max-content;max-width:min(92vw,520px);margin:0;padding:10px 16px;background:var(--ui-bg);border:4px solid var(--ui-gold);color:var(--ui-gold);font:22px/1.2 VT323,monospace;text-align:center;pointer-events:none}
 
 /* ---------- HOME and SETTING while playing: top right in every chapter ---------- */
