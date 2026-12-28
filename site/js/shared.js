@@ -28,7 +28,7 @@ const chapter=n=>CHAPTERS.find(c=>c.n===+n);
 /* ---------- skin and settings: one text in the browser for all chapters, and in the player's account ---------- */
 const KEY='di_save';
 const CODES={BIGUPDATE:'flame',CLUBWORKSHADE:'bat',WINGS:'wings',VENORI:'horns'},SLOTS=['shirt','back','head','eye','hand','hood','pet'];
-/* SKIN: who = the picked character ('' = nothing picked yet, 'old0' or 'old1' = a look of the player's own from before there were characters),
+/* SKIN: who = the picked character ('' = nothing picked yet, 'old0' to 'old3' = a look of the player's own, in SKIN.old),
    its colours, and eq = what is worn. OWN: what the player has. */
 function look(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}d=d||{};
  const S=Object.assign({who:'',wing:'#ffffff',long:0,skirt:0,old:[]},PIXHERO.colours('explorer'),d.SKIN),W=PIXHERO.worn(S);S.eq=Object.fromEntries(SLOTS.map(k=>[k,W[k]||'']));for(const k of['flame','bat','wings','horns'])S[k]=false;
@@ -42,7 +42,7 @@ function change(f,...names){const d=look();f(d);if(names.length){const p=d.SET.p
 const four={ // chapters 4 and 5: A is their account. The look is the same as in the other chapters
  wear(A){live=A;settle();let d=look();const p=d.SET.picked||{},K=A.skin,even=(A.rs||0)===(d.SET.reset||0),own=even&&A.own.some(i=>!d.OWN[i]),first=!d.SKIN.in4,custom=first&&!K.who&&!PIXHERO.plain(K)&&!same(K,d.SKIN)&&!d.SKIN.old.some(o=>same(o,K));
   if(first||own){change(x=>{const S=x.SKIN;S.in4=1;if(even)for(const i of A.own)x.OWN[i]=true;
-    if(custom){S.old=[...S.old,mine(K)].slice(-2);if(!S.who&&PIXHERO.plain(S))Object.assign(S,mine(K))}   // a look made in Chapter 4 is kept, and used when there is no other
+    if(custom){S.old=[...S.old,mine(K)].slice(-OWN_LOOKS);if(!S.who&&PIXHERO.plain(S))Object.assign(S,mine(K))}   // a look made in Chapter 4 is kept, and used when there is no other
     if(first)for(const k of SLOTS)if(!S.eq[k]&&A.eq[k])S.eq[k]=A.eq[k]});d=look()}
   for(const k of['light','zoom','music','shake','sound'])if(p[k])A.set[k]=d.SET[k];
   if(even)for(const k in d.OWN)if(d.OWN[k]&&!A.own.includes(k))A.own.push(k);const S=d.SKIN;A.skin={...mine(S),wing:S.wing,who:PIXHERO.get(S.who)?S.who:''};A.eq={...S.eq}},
@@ -205,16 +205,30 @@ function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el(
   el('label',{className:'prow'},el('span',{textContent:'Players can hurt each other (PVP)'}),pvp),
   el('p',{className:'dim',textContent:'Keys, codes and open doors count for everybody. Online games are not saved, but you keep your coins and achievements. The mode is the one from SETTING.'})],onBack)}
 
-/* ---------- SKIN: pick a character. It is the same one in every chapter ---------- */
-function skin(onBack,msg='',more){const d=look(),S=d.SKIN,again=m=>{const y=layer.scrollTop;skin(onBack,m,more);layer.scrollTop=y},now=PIXHERO.get(S.who)||/^old/.test(S.who)?S.who:S.old.findIndex(o=>same(o,S))>=0?'old'+S.old.findIndex(o=>same(o,S)):'explorer';
- const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})},'who');again('');layer.querySelector('.phero.on').focus({preventScroll:true})}},PIXHERO.picture({...K,who:id,eq:{...S.eq,pet:''},wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
- const parts=[el('div',{className:'pheroes'},...Object.entries(PIXHERO.HEROES).filter(([id])=>!PIXHERO.ITEMS[id]||d.OWN[id]).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})),...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My old look '+(i+1):'My old look',o)))];
- const have=Object.keys(PIXHERO.ITEMS).filter(i=>d.OWN[i]);
- for(const[t,l]of[['PETS',have.filter(i=>PIXHERO.ITEMS[i][1]==='pet')],['ACCESSORIES',have.filter(i=>!/who|pet/.test(PIXHERO.ITEMS[i][1]))]])if(l.length)parts.push(el('h3',{textContent:t}),el('div',{className:'pacc'},...l.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i},'who');again('')},on?'go':'');if(k==='pet')b.prepend(PIXHERO.petPic(i,2));b.setAttribute('aria-pressed',on);return b})));
- parts.push(el('p',{className:'dim',textContent:'More characters, pets and items are in the SHOP on the Home screen.'}));
- if(more)parts.push(...more(again));
+/* ---------- SKIN: pick a character, or make an own look from colours. It is the same one in every chapter ----------
+   SKIN.old has the own looks, at most OWN_LOOKS. A colour picked while a ready-made character is on starts a new own look, so no saved look is changed by accident */
+const OWN_LOOKS=4,PAL=['#e63946','#f4a261','#f2d24a','#2ea043','#2f6fb0','#6a2fa8','#e87fb0','#ffffff','#9aa0a6','#222222','#5c3a22','#4a3018','#ffe0c2','#f2c396','#d9a066','#a8703f','#6b4226','#3b2412'];
+function skin(onBack,msg='',more){const d=look(),S=d.SKIN,twin=S.old.findIndex(o=>same(o,S)),now=PIXHERO.get(S.who)||/^old/.test(S.who)&&S.old[S.who[3]]?S.who:twin>=0?'old'+twin:'explorer',mineAt=/^old/.test(now)?+now[3]:-1;
+ const again=(m,focus)=>{const y=layer.scrollTop;skin(onBack,m,more);layer.scrollTop=y;const f=focus&&layer.querySelector(focus);if(f)f.focus({preventScroll:true})};
+ const h=PIXHERO.get(now),K=h?{...PIXHERO.colours(now),long:h.long,skirt:h.skirt}:mine(S.old[mineAt]);
+ const edit=(f,focus)=>{if(mineAt<0&&S.old.length>=OWN_LOOKS)return again('You have '+OWN_LOOKS+' looks of your own. Pick one of them below to change it.',focus);
+  change(x=>{const o=mine(K),n=mineAt<0?x.SKIN.old.length:mineAt;f(o);x.SKIN.old=[...x.SKIN.old];x.SKIN.old[n]=mine(o);Object.assign(x.SKIN,mine(o),{who:'old'+n})},'who');again(mineAt<0?'This is a new look of your own now.':'',focus)};
+ const line=([k,t])=>{const wing=k==='wing',now=(wing?S.wing:K[k])||'',r=el('div',{className:'pcolours'},...PAL.map((c,i)=>{const id='c-'+k+i,b=el('button',{type:'button',id,className:'psw'+(now.toLowerCase()===c?' on':''),onclick:()=>wing?(change(x=>{x.SKIN.wing=c},'who'),again('','#'+id)):edit(o=>{o[k]=c},'#'+id)});b.style.background=c;b.setAttribute('aria-label','Colour '+(i+1));b.setAttribute('aria-pressed',now.toLowerCase()===c);return b}));
+  r.setAttribute('role','group');r.setAttribute('aria-label',t);return el('div',{},el('span',{className:'dim',textContent:t}),r)};
+ const flip=(k,on,off)=>{const b=button(K[k]?on:off,()=>edit(o=>{o[k]=o[k]?0:1},'#f-'+k));b.id='f-'+k;return b};
+ const card=(id,name,K)=>{const b=el('button',{type:'button',className:'phero'+(id===now?' on':''),onclick:()=>{change(x=>{Object.assign(x.SKIN,mine(K),{who:id})},'who');again('','.phero.on')}},PIXHERO.picture({...K,who:id,eq:{...S.eq,pet:''},wing:S.wing},4),el('b',{textContent:name}));b.setAttribute('aria-pressed',id===now);return b};
+ const parts=[el('div',{className:'pmaker'},el('div',{className:'pview'},PIXHERO.picture({...K,who:h?now:'',eq:S.eq,wing:S.wing},6,true)),
+   el('div',{className:'prows'},...[['shirt','Shirt'],['pants',K.skirt?'Skirt':'Pants'],['hair','Hair'],['skin','Skin'],['backpack','Backpack'],...(d.OWN.wings?[['wing','Wings']]:[])].map(line))),
+  el('p',{className:'pmsg',textContent:msg,role:'status'}),
+  el('div',{className:'ptwo'},flip('skirt','WEAR PANTS','WEAR A SKIRT'),flip('long','SHORT HAIR','LONG HAIR')),
+  el('h3',{textContent:'Characters'}),
+  el('div',{className:'pheroes'},...S.old.map((o,i)=>card('old'+i,S.old.length>1?'My own look '+(i+1):'My own look',o)),...Object.entries(PIXHERO.HEROES).filter(([id])=>!PIXHERO.ITEMS[id]||d.OWN[id]).map(([id,h])=>card(id,h.n,{...PIXHERO.colours(id),long:h.long,skirt:h.skirt})))];
+ const have=Object.keys(PIXHERO.ITEMS).filter(i=>d.OWN[i]),extra=more?more(again):[],lists=[['Pets',have.filter(i=>PIXHERO.ITEMS[i][1]==='pet')],['Accessories',have.filter(i=>!/who|pet/.test(PIXHERO.ITEMS[i][1]))]];
+ for(const[t,l]of lists)if(l.length||t==='Accessories'&&!extra.length)parts.push(el('h3',{textContent:t}),l.length?el('div',{className:'pacc'},...l.map(i=>{const[n,k]=PIXHERO.ITEMS[i],on=S.eq[k]===i,b=button(n,()=>{change(x=>{x.SKIN.eq[k]=on?'':i},'who');again('','#i-'+i)},on?'go':'');b.id='i-'+i;if(k==='pet')b.prepend(PIXHERO.petPic(i,2));b.setAttribute('aria-pressed',on);return b})):el('p',{className:'dim',textContent:'Nothing yet. Visit the shop.'}));
+ parts.push(...extra);
  const code=el('input',{maxLength:20,autocomplete:'off',placeholder:'.....'});code.setAttribute('aria-label','CODE');parts.push(el('div',{className:'pcode'},el('span',{textContent:'CODE'}),code,button('REDEEM',()=>{const c=CODES[code.value.toUpperCase().replace(/[^A-Z]/g,'')];if(!c)return again('Wrong code.');four.put(PIXHERO.ITEMS[c][1],c);again('Redeemed: '+PIXHERO.ITEMS[c][0]+'!')})),
-  el('p',{className:'pmsg',textContent:msg,role:'status'}),el('p',{className:'dim',textContent:'You look like this in every chapter. A character does not change how strong you are.'}));screen('SKIN',parts,onBack,'BACK','wide')}
+  button('SHOP',()=>nav('shop',()=>skin(onBack,'',more)),'go'));
+ screen('SKINS',parts,onBack,'BACK','pick');layer.className='over scene shop'}
 
 /* ---------- keys: W A S D and the arrow keys both move, in every chapter ---------- */
 /* which key it is. Letters go by their place on the keyboard, because Vietnamese typing turns W into Ư and DD into Đ */

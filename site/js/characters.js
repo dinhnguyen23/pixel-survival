@@ -97,7 +97,8 @@ function pet(g,K,key,x,y,flip,u=2,ox=0,oy=0){const id=worn(K).pet;if(!id||!Objec
  g.save();g.translate(Math.round((p.x-ox)/u)*u,Math.round((p.y-oy)/u)*u);g.scale(p.fl?-u:u,u);g.outline(()=>PETS[id](g,now,p.go));g.restore()}
 /* a picture of a look, with the same outline as in the game */
 function paint(s,w,x,f){const c=document.createElement('canvas'),h=28;c.width=w*s;c.height=h*s;const px=typeof PIXL==='function',g=px?PIXL(c,s):c.getContext('2d');g.scale(s,s);g.translate(x,10);if(px)g.outline(()=>f(g));else f(g);if(g.end)g.end();return c}
-/* with the pet beside the player, when there is one */
-const picture=(K,s=4)=>{const p=PETS[worn(K).pet];return paint(s,p?44:26,p?24:6,g=>{if(p){g.save();g.translate(-13,16);p(g,1,0);g.restore()}draw(g,K)})};
+/* with the pet beside the player, when there is one. sword: also with the sword in the hand */
+const picture=(K,s=4,sword=false)=>{const p=PETS[worn(K).pet];return paint(s,(p?44:26)+(sword?6:0),p?24:6,g=>{if(p){g.save();g.translate(-13,16);p(g,1,0);g.restore()}draw(g,K);
+ if(sword){g.save();g.translate(14,9);g.rotate(.6);F(g,'#dfe6f0',-1,-11,3,9);F(g,'#fff',-1,-11,1,9);F(g,'#e8c04a',-3,-2,7,2);F(g,'#5b3a1e',-1,0,3,4);g.restore()}})};
 const petPic=(id,s=4)=>paint(s,26,14,g=>{g.translate(0,14);PETS[id](g,1,0)});
 return{HEROES,ITEMS,SPECIAL,KEYS,get,worn,colours,plain,draw,deco,behind,front,pet,picture,petPic}})();
