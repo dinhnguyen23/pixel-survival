@@ -25,7 +25,7 @@ _routes.json, _headers  settings for Cloudflare
 js/server.js            tells the game that this website has an account server
 
 THE HOME SCREEN AND THE CHAPTERS
-Every menu is on the Home screen. A chapter only has: continue, new game (or slots), pause, HOME and SETTING while playing.
+Every menu is on the Home screen. A chapter only has: continue, new game, buy lives (Chapters 4 and 5), pause, HOME and SETTING while playing.
 The mode (easy, normal, hardcore, tester) is SET.mode, picked in SETTING on the Home screen. New games use PIXUI.mode(). A saved game keeps its own.
 
 A NEW CHAPTER
@@ -64,3 +64,6 @@ New ones must be this game's own designs, with a Vietnamese name in js/lang-vi.j
 MOVING
 The joystick on the screen is the main way to move, on phones and computers. W A S D and the arrow keys work at the same time in every chapter.
 A new chapter uses PIXUI.key(e) for the pressed key and PIXUI.dir(keys) for the direction, and gives W, A, S and D no other job.
+
+LIVES
+The free lives and the price of more are in LIFE in js/shared.js. The texts with these numbers are in MODES there, in DIFF of Chapters 4 and 5, and in js/lang-vi.js.

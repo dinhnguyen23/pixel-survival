@@ -1,4 +1,4 @@
-/* ===== PLAYER ACCOUNT: Chapter 5 has its own save (3 slots and achievements), and shares coins, classes, looks and friends with Chapter 4 ===== */
+/* ===== PLAYER ACCOUNT: Chapter 5 has its own save (its game and achievements), and shares coins, classes, looks and friends with Chapter 4 ===== */
 {let mine='',lastCh4='',lastB='',lastT=0;const known=new Set();
 PIXSAVE.start({id:'ch5',also:['ch4'],menu:()=>HUB?HUB.idle():scene==='menu'&&['title','menu'].includes(curUI),lang:()=>HUB||scene==='menu'&&['title','menu'].includes(curUI),begin:()=>{if(HUB&&!A)PIXUI.home()},
  ready:CH4READY,
@@ -11,6 +11,6 @@ PIXSAVE.start({id:'ch5',also:['ch4'],menu:()=>HUB?HUB.idle():scene==='menu'&&['t
   DB.last=a.u;PIXUI.four.wear(A);save();view();if(HUB)HUB.show();else{ui('menu');goLink()}},
  look(d){localStorage.setItem('di_save',JSON.stringify(d));if(A){PIXUI.four.wear(A);view()}},
  out(){if(A){save();push()}A=null;ui('title');PIXUI.home()},
- get(){if(!A||A.key!==mine)return null;const s=scene!=='menu'&&S?S:SL()[slotI],body=JSON.stringify([SL(),AC5()])+slotI;if(body!==lastB){lastB=body;lastT=Date.now()}
+ get(){if(!A||A.key!==mine)return null;const s=scene!=='menu'&&S?S:saved(),body=JSON.stringify([SL(),AC5()])+lastI;if(body!==lastB){lastB=body;lastT=Date.now()}
   let o={};try{o=JSON.parse(lastCh4||'{}')}catch(e){}
-  return{data:JSON.stringify({slot:Math.max(0,slotI),at:lastT,s:SL(),a:AC5()}),more:{ch4:JSON.stringify({slot:o.slot||0,acc:accCode(A)})},status:'Chapter 5: '+(s?(scene!=='menu'&&room?room.n.toLowerCase():'slot '+(slotI+1))+', '+DIFF[DK[s.diff]].n.toLowerCase():'menu')+', '+A.coins+' coins',quiet:!!HUB}}})}
+  return{data:JSON.stringify({slot:lastI,at:lastT,s:SL(),a:AC5()}),more:{ch4:JSON.stringify({slot:o.slot||0,acc:accCode(A)})},status:'Chapter 5: '+(s?(scene!=='menu'&&room?room.n.toLowerCase():'the pot')+', '+DIFF[DK[s.diff]].n.toLowerCase():'menu')+', '+A.coins+' coins',quiet:!!HUB}}})}
