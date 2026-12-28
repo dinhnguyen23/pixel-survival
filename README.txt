@@ -9,6 +9,7 @@ chapter-5.html          Step into the Unknown
 css/ui.css              the one style for the menus of all chapters
 css/                    how the Home screen and each game look
 js/shared.js            the screens all chapters share: chapter list, setting, how to play, credits, skin, pause
+js/characters.js        the ready-made characters, and the one drawing of the player for every chapter
 js/chapter-1.js ...     the game code for each chapter
 js/music.js             plays the songs            (used by all chapters)
 js/accounts.js          the one account for all chapters, and saves

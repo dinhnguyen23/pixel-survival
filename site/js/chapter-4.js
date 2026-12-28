@@ -673,7 +673,7 @@ function begin(){if(LP[1])LP.pop();P=LP[0];P.down=0;if(duo){const g0=!A.skin.lon
 const PW=()=>$('pw').value;
 /* HOW TO PLAY and SETTING are the same screens as in the other chapters (js/shared.js) */
 const SHARED={how:()=>PIXUI.how(4,PIXUI.close),set:()=>PIXUI.fourSettings(A.set,()=>{view();save()},PIXUI.close),
- skins:()=>PIXUI.skin(()=>{PIXUI.close();if(curUI!=='menu')ui('menu')},'',again=>{const pic=A.items.map((it,i)=>{const b=document.createElement('button');b.type='button';b.className='pb'+(A.wear===i?' go':'');b.textContent=it.n;b.dataset.raw=1;b.onclick=()=>{A.wear=A.wear===i?null:i;save();again('')};return b}),row=document.createElement('div');row.className='pacc';row.append(...pic);const t=document.createElement('p');t.className='dim';t.textContent='The shop has more to wear. Items with your own pictures show only in Chapters 4 and 5.';return pic.length?[row,t]:[t]})};
+ skins:()=>PIXUI.skin(()=>{PIXUI.close();if(curUI!=='menu')ui('menu')},'',again=>{PIXUI.four.wear(A);save();const pic=A.items.map((it,i)=>{const b=document.createElement('button');b.type='button';b.className='pb'+(A.wear===i?' go':'');b.textContent=it.n;b.dataset.raw=1;b.onclick=()=>{A.wear=A.wear===i?null:i;save();again('')};return b}),row=document.createElement('div');row.className='pacc';row.append(...pic);const t=document.createElement('p');t.className='dim';t.textContent='The shop has more to wear. Items with your own pictures show only in Chapters 4 and 5.';return pic.length?[row,t]:[t]})};
 PIXUI.bar({on:()=>scene==='play'&&!!A&&!!S,stop:()=>pauseG(),go:()=>resume(),set:back=>PIXUI.fourSettings(A.set,()=>{view();save()},back)});
 const ACT={back:()=>back&&ui(back),go:v=>SHARED[v]?SHARED[v]():ui(v),home:()=>PIXUI.home(),
  pix(){PIXSAVE.open()},
