@@ -18,7 +18,7 @@
 - 📖 **Five chapters** – From a desert island to the unknown, all opened from one Home screen
 - 🕹️ **Play anywhere** – A joystick on the screen for phones and computers, plus W A S D and the arrow keys
 - 👥 **Play together** – Online games for up to 8 players in Chapters 4 and 5, and 2 players on one computer
-- 🎚️ **Four modes** – Easy, Normal, Hardcore and Tester, picked in SETTING on the Home screen
+- 🎚️ **Four modes** – Easy, Normal, Hardcore and Tester, picked when you start a new game
 - 🪙 **Coins and lives** – Monsters drop ECOH Coins in every chapter. Spend them on extra lives, classes, characters, pets and items in the Shop
 - 🧍 **One look everywhere** – Your character, pet and items are the same in every chapter
 - 🏆 **Achievements** – In Chapters 4 and 5. A harder mode pays more coins
@@ -125,7 +125,9 @@ js/server.js             tells the game that this website has an account server
 
 Every menu is on the Home screen. A chapter only has: continue, new game, buy lives (Chapters 4 and 5), pause, HOME and SETTING while playing.
 
-The mode (easy, normal, hardcore, tester) is `SET.mode`, picked in SETTING on the Home screen. New games use `PIXUI.mode()`. A saved game keeps its own.
+The mode (easy, normal, hardcore, tester) is picked on the CHOOSE MODE screen (`PIXUI.choose` in `js/shared.js`) at the start of every new game. A saved game keeps its own. Online games use `PIXUI.mode()`, which is picked in SETTING on the Home screen (`SET.mode`).
+
+Chapters that share a page, like 2 and 3, share one card on the Home screen. The card asks which one to play.
 
 </details>
 

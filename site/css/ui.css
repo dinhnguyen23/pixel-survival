@@ -42,7 +42,7 @@
 .ponline{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .pmodes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.pmode{padding:10px 14px;text-align:left;border:4px solid var(--c);border-image:none;background:var(--ui-panel);display:flex;flex-direction:column;gap:4px}.pmode b{font:400 26px/1.1 VT323,monospace;color:var(--c)}.pmode span{font-size:20px;color:#dfe5ee}
 .pmodebox{display:flex;flex-direction:column;gap:8px;text-align:center}.pmodebox h3{text-align:left}.pmodebox .pmodes{grid-template-columns:repeat(4,1fr);gap:8px}.pmodebox .pmode{padding:8px 4px;text-align:center;border-color:var(--ui-line)}.pmodebox .pmode.on{border-color:var(--c);background:#3a2c1e}
-.pmline{display:flex;flex-direction:column;gap:2px;text-align:center}.pcoins{color:var(--ui-gold)}.pmline b{font-weight:400;font-size:24px;color:var(--c)}
+.pcoins{color:var(--ui-gold)}
 .prules{margin:0;padding-left:34px;display:flex;flex-direction:column;gap:8px;color:#e8ecf0}.prules li::marker{color:var(--ui-gold)}
 .ppic{align-self:center;width:min(100%,380px);height:auto;border:4px solid var(--ui-line);image-rendering:pixelated}.plast{text-align:center;color:#dfe5ee}
 
@@ -51,6 +51,18 @@
 
 .ppacks{display:flex;flex-direction:column;gap:10px}.pb:disabled{opacity:.45;cursor:default}
 .pbox .pbank{display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 28px;font-size:26px}.plive{color:#ff5a6e}
+
+/* ---------- CHOOSE MODE: over the scene of the chapter, in its own purple ---------- */
+#pixui.scene{image-rendering:pixelated;background:rgba(6,2,12,.5);--ui-frame-v:url('data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 9 9%22 width=%2290%22 height=%2290%22 shape-rendering=%22crispEdges%22%3E%3Cpath fill=%22%239c50ce%22 d=%22M1 0h7v1h-7zM0 1h2v1h-2zM7 1h2v1h-2zM0 2h1v1h-1zM8 2h1v1h-1zM0 3h1v1h-1zM8 3h1v1h-1zM0 4h1v1h-1zM8 4h1v1h-1zM0 5h1v1h-1zM8 5h1v1h-1zM0 6h1v1h-1zM8 6h1v1h-1zM0 7h2v1h-2zM7 7h2v1h-2zM1 8h7v1h-7z%22/%3E%3Cpath fill=%22%234d2a6c%22 d=%22M2 1h5v1h-5z%22/%3E%3Cpath fill=%22%23391c54%22 d=%22M1 2h7v1h-7zM1 3h7v1h-7zM1 4h7v1h-7zM1 5h7v1h-7zM1 6h7v1h-7z%22/%3E%3Cpath fill=%22%23241037%22 d=%22M2 7h5v1h-5z%22/%3E%3C/svg%3E')}
+#pixui.scene .pick{max-width:836px;gap:14px;padding:18px 16px;background:#1b0b26;border:4px solid #9b50d1;box-shadow:0 0 0 4px #0b0513}
+.pick h2{margin:0;text-align:left;font-size:16px;color:#7ee0a4;text-shadow:none}.pick .plast{text-align:left;color:var(--ui-gold)}
+.pick .pb{border-image-source:var(--ui-frame-v)}.pick .pback{align-self:stretch;margin:0}
+.pchoices{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.pchoice{display:flex;flex-direction:column;gap:8px;min-width:0;padding:14px 10px 10px;background:#1f102d;border:4px solid var(--c);line-height:1.15}
+.pchoice b{font-weight:400;font-size:24px;color:color-mix(in srgb,var(--c) 78%,#fff)}.pchoice .pay{color:var(--ui-sub);font-size:20px}.pchoice .pay span{display:block}.pchoice .pb{margin-top:auto}
+@media(max-width:760px){.pchoices{grid-template-columns:1fr 1fr}.pchoice{padding:10px 8px 8px;gap:6px;font-size:20px}.pchoice .pay{font-size:18px}#pixui.scene .pick{padding:12px 10px;gap:10px}}
+body:has(#pixui.scene) #pixsnd{display:none!important}
+@media(max-height:500px){body:has(#pixui.scene) #pixlang{display:none!important}}
 
 /* ---------- HOME and SETTING while playing: top right in every chapter ---------- */
 #pixbar{position:fixed;z-index:30;top:calc(env(safe-area-inset-top,0px) + 8px);right:calc(env(safe-area-inset-right,0px) + 8px);display:flex;gap:6px}#pixbar[hidden]{display:none}
@@ -101,7 +113,7 @@ body:has(#pixui.over) #ui{visibility:hidden}
 #ui .phead{display:flex;flex-direction:column;gap:12px}#ui .phead h2{margin:0 0 6px;font-size:20px;text-align:center;text-shadow:3px 3px 0 #000}#ui .phead h3{margin:0;font:400 24px/1.2 VT323,monospace;color:var(--ui-gold)}#ui .phead .dim{margin:0;text-align:center}
 #ui .bank{display:flex;justify-content:center;flex-wrap:wrap;gap:4px 28px;font-size:26px;color:#ff5a6e}
 #ui .lives{--c:#e63946;text-align:center}#ui .lives>button{align-self:center;min-width:200px}
-#ui>.play>button[data-a=home]{align-self:center;min-width:180px}#ui .pmline{margin:0}
+#ui>.play>button[data-a=home]{align-self:center;min-width:180px}
 #pixsnd{all:unset;position:fixed;left:8px;right:auto!important;top:8px!important;z-index:40;box-sizing:border-box;padding:8px 12px!important;background:var(--ui-panel)!important;border:4px solid var(--ui-line)!important;color:#fff;font:20px/1 PixIcons,VT323,monospace!important;cursor:pointer}
 #dlg,#help,#invite{border-color:var(--ui-line)!important;background:rgba(8,11,18,.96)!important}#chat{background:rgba(8,11,18,.96);border-left-color:var(--ui-line)}
 
