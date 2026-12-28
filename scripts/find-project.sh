@@ -21,8 +21,25 @@ esac
 kind="$kind (${#key} characters, a new key has about 53)"
 echo "The saved secret looks like: $kind"
 
-reply=$(curl -sS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
-  -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN")
+ask() {
+  curl -sS "https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects" \
+    -H "Authorization: Bearer $1"
+}
+
+prefix=
+reply=$(ask "$key")
+# A key saved without its first five letters still works once they are put back.
+if [ "$(jq -r '.success' <<<"$reply")" != "true" ] && [[ "$key" =~ ^[0-9A-Za-z]{48}$ ]]; then
+  for start in cfut_ cfat_; do
+    again=$(ask "$start$key")
+    if [ "$(jq -r '.success' <<<"$again")" = "true" ]; then
+      echo "The saved key is missing its start, $start. It is added for this update."
+      prefix=$start
+      reply=$again
+      break
+    fi
+  done
+fi
 
 if [ "$(jq -r '.success' <<<"$reply")" != "true" ]; then
   echo "::error::Cloudflare refused the key: $(jq -r '[.errors[]?.message] | join("; ")' <<<"$reply") The saved secret looks like $kind. It needs the permission Account > Cloudflare Pages > Edit."
@@ -40,6 +57,7 @@ if [ "$(jq -r '.deployment_configs.production.d1_databases.DB != null' <<<"$proj
 fi
 
 {
+  echo "prefix=$prefix"
   echo "name=$(jq -r '.name' <<<"$project")"
   echo "branch=$(jq -r '.production_branch' <<<"$project")"
 } | tee -a "$GITHUB_OUTPUT"
