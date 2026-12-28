@@ -1,0 +1,11 @@
+// The game server for playing online with friends (scripts/deploy-rooms.sh sends it to Cloudflare).
+// It is a separate Worker because a Pages project can't have Durable Objects of its own. The website reaches it as ROOMS.
+{
+  "name": "pixel-survival-rooms",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "ROOM", "class_name": "Room" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Room"] }]
+}

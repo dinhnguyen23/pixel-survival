@@ -17,7 +17,7 @@ js/accounts.js          the one account for all chapters, and saves
 js/pixel-painter.js     draws the pixel shapes     (used by all chapters)
 js/lang.js              the Tiếng Việt / English buttons and how texts are swapped
 js/lang-vi.js           all Vietnamese texts (new English text? add a line here)
-js/peerjs.min.js        PeerJS 1.5.4 for multiplayer, MIT licence, https://peerjs.com
+js/online.js            playing online: connects a player to the game server
 assets/music, assets/voices, assets/pics, assets/fonts
 _worker.js              the account server (Cloudflare): log in, passwords, saves
 _routes.json, _headers  settings for Cloudflare
@@ -37,6 +37,14 @@ https://pixel-survival-d8t.pages.dev by itself (.github/workflows/deploy.yml).
 It needs the repository secret CLOUDFLARE_API_TOKEN (Cloudflare key: Account > Cloudflare Pages > Edit).
 The D1 database is connected in the Cloudflare dashboard with the variable name DB. Don't add a wrangler
 config file, because it would replace that setting.
+
+PLAYING ONLINE
+The game server is a second Cloudflare Worker, in the folder rooms/ (the name is pixel-survival-rooms). scripts/deploy-rooms.sh sends it
+to Cloudflare and connects it to the website with the variable name ROOMS. The key then also needs Account > Workers Scripts > Edit.
+Without that permission the website still updates, but the PLAY ONLINE button is hidden (window.PIXONLINE in js/server.js).
+Test on your own computer, in two windows. Put window.PIXONLINE=1 in site/js/server.js for the test:
+  npx wrangler dev -c rooms/wrangler.jsonc --port 8790
+  npx wrangler pages dev site --d1 DB --service ROOMS=pixel-survival-rooms --port 8788
 
 Accounts and saves are in the D1 database and also in each browser. The server never gets a password, only a scrambled key of it.
 Without an account server, make js/server.js empty: then accounts stay in each browser.
