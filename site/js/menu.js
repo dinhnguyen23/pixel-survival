@@ -20,7 +20,7 @@ const login=(text,then)=>{PIXUI.close();want=then;PIXSAVE.say(text);const f=docu
 const play=(code,make)=>{location.hash=(make?'new-':'play-')+code};
 const online=back=>PIXSAVE.name?PIXUI.online(back,play):login(NEED.online,()=>online(back));
 const open=(k,back)=>LOCAL[k]?LOCAL[k](back):PIXSAVE.name?void(location.hash='hub-'+k):login(NEED[k],'hub-'+k);
-PIXUI.nav=open;PIXPLAYERS.start({play,home:()=>!now});let ach=null;
+PIXUI.nav=open;PIXPLAYERS.start({play,home:()=>!now,busy:()=>{if(typeof PIXNET!=='undefined'&&PIXNET.live)return true;try{return!!(now&&frame.contentWindow&&frame.contentWindow.PIXINTEAM)}catch(e){return false}}});let ach=null;
 for(const[t,f]of[...(PIXNET.on?[['MULTIPLAYER',online]]:[]),['SETTING',b=>open('set',b)],['HOW TO PLAY',b=>PIXUI.howAll(b)],['SKIN',b=>open('skin',b)],['SHOP',b=>open('shop',b)],['ACHIEVEMENTS',b=>open('ach',b)],['CREDITS',PIXUI.credits]]){const b=make('button',{type:'button',className:'pb',textContent:t,onclick:()=>f(()=>{PIXUI.close();b.focus({preventScroll:true})})});if(t==='MULTIPLAYER')b.classList.add('go');if(t==='ACHIEVEMENTS')ach=b;menu.append(b)}
 // a locked chapter says how to open it
 const words=()=>{const p=PIXUI.progress();cards.forEach(([c,w,a])=>{const shut=!p.open(c.n),t=shut?p.text:'';if(w.dataset.t!==t){w.dataset.t=t;w.textContent=t}w.hidden=!shut;a.classList.toggle('locked',shut)});const n=PIXSAVE.claims(),t='ACHIEVEMENTS'+(n?' ('+n+')':'');if(ach.dataset.t!==t)ach.dataset.t=ach.textContent=t};

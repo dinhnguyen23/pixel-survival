@@ -207,13 +207,13 @@ function online(onBack,go){const msg=el('p',{className:'pmsg',role:'status'}),li
   list.replaceChildren(...(l.length?l.map(g=>el('div',{className:'pman'},el('div',{className:'pwho'},el('span',{},raw('b',{textContent:g.name}),el('span',{className:'dim'},el('span',{textContent:'Chapter '+g.ch}),' · ',el('span',{textContent:g.p+' / '+PIXNET.CAP+' players'}),...(g.w?[' · ',el('span',{textContent:'waiting room'})]:[])))),
    g.p>=PIXNET.CAP?el('span',{className:'dim',textContent:'FULL'}):button('JOIN GAME',()=>{stop();if(g.w&&typeof PIXPLAYERS!=='undefined')PIXPLAYERS.wait(g.code,{back:again});else go(g.code,false)},'go'))):[el('p',{className:'dim',textContent:'Nobody plays together right now. Start a game below!'})]));msg.textContent=''}
   catch(e){if(t===turn&&list.isConnected){list.replaceChildren();msg.textContent=PIXNET.why(e)}}};
- const pvp=button('',()=>{change(x=>{x.SET.pvp=x.SET.pvp===false});paint()},'ptick ppvp'),paint=()=>{const on=look().SET.pvp!==false;pvp.textContent=on?'ON':'OFF';pvp.setAttribute('aria-pressed',on)};paint();
+ const pvp=button('',()=>{change(x=>{x.SET.pvp=x.SET.pvp!==true});paint()},'ptick ppvp'),paint=()=>{const on=look().SET.pvp===true;pvp.textContent=on?'ON':'OFF';pvp.setAttribute('aria-pressed',on)};paint();
  const again=()=>online(onBack,go);
  screen('MULTIPLAYER',[el('p',{textContent:'Play together, up to '+PIXNET.CAP+' players, each on their own phone or computer. Pick a game in the list and ask to come in, or start your own game.'}),
   button('PLAY WITH FRIENDS',()=>{stop();nav('team',again)},'go'),el('p',{className:'dim',textContent:'Invite friends who are online or your whole clan. You wait for them in a waiting room and start when you want.'}),
   el('h3',{textContent:'GAMES RIGHT NOW'}),list,msg,button('REFRESH',fill),
   el('h3',{textContent:'START A GAME NOW'}),el('div',{className:'ponline'},...starts(n=>{stop();go(PIXNET.code(n),true)},again)),
-  el('label',{className:'prow'},el('span',{textContent:'Players can hurt each other (PVP)'}),pvp),
+  el('label',{className:'prow'},el('span',{textContent:'PVP in games you start: players can hurt each other. Only the host can turn it on or off.'}),pvp),
   el('p',{className:'dim',textContent:'Everybody who is logged in sees your game in this list. When somebody asks to come in, the player who is in the game the longest can say no. The game goes on when you leave, and when one player finishes a chapter, the whole team goes on to the next one. More players: more monsters and more to collect, and monsters have more health. Games are not saved, but you keep your coins and achievements. The mode is the one from SETTING.'})],()=>{stop();onBack()});
  fill();clock=setInterval(()=>{if(document.hidden)return;if(!list.isConnected)return stop();fill()},5000)}
 

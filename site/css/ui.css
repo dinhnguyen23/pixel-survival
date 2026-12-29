@@ -29,7 +29,9 @@
 .pbox h3{margin:8px 0 0;font:400 24px/1.2 VT323,monospace;color:var(--ui-gold)}
 .pbox p{margin:0}.pbox .ptitle p{margin-top:4px}.pbox .dim{color:var(--ui-dim);font-size:20px;line-height:1.2;text-align:center}
 .pback{align-self:center;min-width:180px;margin-top:6px}
-.prow{margin:0;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.prow input{width:56%}.ptick{min-width:96px;min-height:44px}.ptick[aria-pressed=true]{border-image-source:var(--ui-frame-go)}
+.prow{margin:0;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.prow input{width:56%}.ptick{min-width:96px;min-height:44px}.ptick[aria-pressed=true]{border-image-source:var(--ui-frame-g)}
+.ptick[aria-pressed=false],.ptick[aria-pressed=false]:is(:hover,:focus-visible):not(:disabled){filter:grayscale(1);opacity:.6} /* every ON/OFF button: light green when on, grey when off */
+.pvpoff{filter:grayscale(1);opacity:.6} /* the PVP button in the PLAYERS list of chapters 4 and 5 */
 
 .ptext{display:flex;flex-direction:column;gap:12px;line-height:1.3;color:#e8ecf0}.ptext b{color:var(--ui-gold);font-weight:400}.ptext .dim{text-align:left}
 .ptabs{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:8px}.ptabs .pb{padding:2px}
@@ -156,7 +158,9 @@ body:has(#pixui.over) #ui{visibility:hidden}
 .pface{display:flex;flex-direction:column;align-items:center;gap:4px}.pface b{font-weight:400;font-size:30px;color:var(--ui-gold);overflow-wrap:anywhere;text-align:center}
 .pcall{padding:12px;background:var(--ui-panel);border:4px solid var(--ui-gold);text-align:center;display:flex;flex-direction:column;gap:10px}.pcall p{margin:0;overflow-wrap:anywhere}
 .ptwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#pixcall{position:fixed;z-index:9500;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:min(460px,calc(100% - 28px));font:22px/1.2 PixIcons,VT323,monospace;color:#fff;box-shadow:0 0 0 4px #000}
+#pixcall{position:fixed;z-index:9500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 28px));padding:18px;font:24px/1.2 PixIcons,VT323,monospace;color:#fff;box-shadow:0 0 0 4px #000,0 0 0 100vmax rgba(0,0,0,.55);animation:pixcall 1.2s steps(2) infinite} /* an invite: in the middle, with the rest dark, the frame blinks */
+#pixcall .pcallh{font:30px/1.1 VT323,PixIcons,monospace;color:var(--ui-gold,#f2d24a);letter-spacing:1px}
+@keyframes pixcall{50%{border-color:#58e0a0}}@media (prefers-reduced-motion:reduce){#pixcall{animation:none}}
 .pwb{display:flex;gap:10px}.pwb .pb,.pwb button{flex:1}
 .ptop{margin-top:0}.pbody .pcode{width:100%}.pbody .pcode input{flex:1;width:auto;min-width:0}
 /* playing together (js/online.js): somebody asks to come in, waiting for a yes, the team goes on */
@@ -170,7 +174,6 @@ body:has(#pixui.over) #ui{visibility:hidden}
 #pixteamnote{position:fixed;top:42px;left:50%;transform:translateX(-50%);z-index:2147482000;margin:0;max-width:min(520px,calc(100% - 20px));padding:4px 12px;background:rgba(0,0,0,.72);color:#fff;font:20px/1.15 PixIcons,VT323,monospace;text-align:center;pointer-events:none}
 #pixteamnote[hidden]{display:none}
 /* the waiting room (js/hall.js) */
+.pbox.room{max-width:100%}.pbox.room .phall{width:min(100%,calc((100vh - 250px)*320/208));min-width:min(100%,300px);margin:0 auto;cursor:pointer}.phtip{min-height:1.4em;text-align:center;color:var(--ui-gold,#f2d24a)}
 .phall{display:block;width:100%;height:auto;aspect-ratio:320/208;image-rendering:pixelated;border:4px solid #000;box-shadow:0 0 0 4px var(--ui-line,#5c3a22)}
 /* PVP in MULTIPLAYER: green when players can hurt each other, grey and faded when not */
-.ppvp[aria-pressed=true]{border-image-source:var(--ui-frame-g)}
-.ppvp[aria-pressed=false],.ppvp[aria-pressed=false]:is(:hover,:focus-visible):not(:disabled){filter:grayscale(1);opacity:.6}

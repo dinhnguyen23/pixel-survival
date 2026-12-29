@@ -111,7 +111,7 @@ js/lang.js               the Tiếng Việt / English buttons and how texts are 
 js/lang-vi.js            all Vietnamese texts (new English text? add a line here)
 js/online.js             playing online: connects a player to the game server
 js/team.js               playing together in Chapters 1 to 3: the same world, the others, shared events
-js/hall.js               the waiting room of PLAY WITH FRIENDS: a hall of a castle
+js/hall.js               the waiting room of PLAY WITH FRIENDS: a pixel tavern
 js/players.js            PLAYERS on the Home screen: all players and clans, friends, team up
 assets/music, assets/voices, assets/pics, assets/fonts
 scripts/make-vietnamese-font.py   makes the Vietnamese letters of the title font (press-start-2p-vietnamese.woff2) from the English ones
@@ -178,7 +178,9 @@ The game server is a second Cloudflare Worker, in the folder `rooms/` (the name 
 
 - **MULTIPLAYER** on the Home screen lists the games that go on now (`/api/games`, the Lobby in `rooms/worker.js`). Nobody types a code: a player picks a game and asks to come in. The player who is in the game the longest gets the question, with yes already picked (`js/online.js`). Nobody answers: yes after 20 seconds.
 - A game code is the chapter and 6 letters. The 6 letters are the room, so the room stays when the team goes on: when one player finishes a chapter, everybody goes to the next one (`PIXUI.finish` in `js/shared.js`). The game goes on when the player who started it leaves.
-- **PLAY WITH FRIENDS** invites friends who are online or the whole clan into a waiting room: a hall of a castle (`js/hall.js`). The player who made it presses START GAME, the door opens and everybody walks in.
+- **PLAY WITH FRIENDS** invites friends who are online or the whole clan into a waiting room: a pixel tavern (`js/hall.js`). Walk around, get a beer at the bar, tap an item on the rack to read about it. The player who made it presses START GAME, the door opens and everybody walks in.
+- **Invites** pop up in the middle of the screen, also while you play a chapter alone (not while you are in a game with others).
+- **PVP** is off at first. Only the host (who made the game) turns it on or off, in LIST during the game.
 - Chapters 1 to 3 play together through `js/team.js`: the same world from the game code, the others drawn where they are, and small events for what changes the world (a tree, a hit on a monster). Chapters 4 and 5 have their own code for it.
 - More players: more monsters and more to collect, and everything comes back faster: `PIXNET.more(n)` is 1.25 × n (2 players: 2.5). Monsters and bosses get more health, but less than the number of players: `PIXNET.tough(n)` is 1 + 0.75 × (n − 1) (2 players: 1.75).
 

@@ -11,9 +11,10 @@
    To a player:   {"me":id,"all":[ids],"ch":chapter,"name":name} first, or {"w":lead name} while the lead decides,
                   then {"j":id,"n":name} joined, {"l":id} left, {"c":chapter} the team goes on to this chapter,
                   {"q":id,"n":name} somebody asks to come in (only to the lead), {"e":why} refused,
+                  {"pv":0|1} PVP off or on (also in the first message, with "host": the id of the host), {"h":id} a new host,
                   and the text of another player with the 8 letters of their id before it.
    From a player: "!y" or "!n" and an id: yes or no to a player who asks. "!c" and a chapter: the team goes on.
-                  "!s": the waiting room is over, the game starts ({"s":1} to everybody). Only a game made with x-pix-wait has a waiting room.
+                  "!p0" or "!p1": PVP off or on, only from the host. "!s": the waiting room is over, the game starts ({"s":1} to everybody). Only a game made with x-pix-wait has a waiting room.
                   Any other text goes to all others. "ping" is answered with "pong" while the room sleeps, which costs nothing.
 
    The Lobby is one more Durable Object with the list of games that are going on now (GET /_list). */
@@ -31,6 +32,8 @@ export class Room extends DurableObject{
  tell(text,not){for(const ws of this.members())if(idOf(ws)!==not)send(ws,text)}
  save(){return this.ctx.storage.put('s',this.s)}
  /* the lead: the player who first came in, of the ones who are here now */
+ /* the host: the player who made the game while they are here, else the lead. Only the host turns PVP on and off */
+ host(){const by=this.s&&this.members().find(ws=>idOf(ws)===this.s.by);return by||this.lead()}
  lead(){let best=null,t=Infinity;for(const ws of this.members()){const a=ATT(ws),at=this.s&&this.s.ok[a.id]||a.at;if(at<t){t=at;best=ws}}return best}
  name(){const m=this.members(),by=this.s&&m.find(ws=>idOf(ws)===this.s.by);if(by||!m.length)return this.s?this.s.name:'';const l=this.lead();return l?ATT(l).n:this.s.name}
  count(){return new Set(this.members().map(idOf)).size}
@@ -56,7 +59,7 @@ export class Room extends DurableObject{
   for(const w of this.open())if(w!==ws&&idOf(w)===id){send(w,'{"e":"again"}');shut(w,4001,'again')} // the same account came in again: the new one counts
   if(!this.s.ok[id])this.s.ok[id]=Date.now();this.s.empty=0;await this.save();
   const ids=[...new Set(this.members().map(idOf))].filter(i=>i!==id);
-  send(ws,JSON.stringify({me:id,all:ids,ch:this.s.ch,name:this.name(),go:this.s.go===false?0:1,who:this.members().filter(w=>idOf(w)!==id).map(w=>[idOf(w),ATT(w).n]).slice(0,CAP)}));this.tell(JSON.stringify({j:id,n:a.n}),id);this.list(true);await this.later()}
+  send(ws,JSON.stringify({me:id,all:ids,ch:this.s.ch,name:this.name(),go:this.s.go===false?0:1,pv:this.s.pv?1:0,host:(()=>{const h=this.host();return h?idOf(h):id})(),who:this.members().filter(w=>idOf(w)!==id).map(w=>[idOf(w),ATT(w).n]).slice(0,CAP)}));this.tell(JSON.stringify({j:id,n:a.n}),id);if(id===this.s.by)this.tell(JSON.stringify({h:id}),id);this.list(true);await this.later()}
  async webSocketMessage(ws,m){
   if(typeof m!=='string'||m.length>BIG)return shut(ws,1009,'big');
   const now=Date.now(),s=this.speed.get(ws)||{at:now,n:0};if(now-s.at>1000){s.at=now;s.n=0}this.speed.set(ws,s);if(++s.n>FAST)return shut(ws,4008,'fast');
@@ -64,6 +67,7 @@ export class Room extends DurableObject{
   if(m[0]==='!'){const k=m[1],v=m.slice(2,12);
    if(k==='y'||k==='n'){const w=this.waiting().find(w=>idOf(w)===v);if(!w)return;if(k==='y')return this.come(w);(this.s.no=this.s.no||{})[v]=now+10*60e3;await this.save();send(w,'{"e":"no"}');return shut(w,4004,'no')}
    if(k==='s'&&this.s.go===false&&(a.id===this.s.by||this.lead()===ws)){this.s.go=true;await this.save();this.tell('{"s":1}');this.list(true);return}
+   if(k==='p'&&(v==='0'||v==='1')&&this.host()===ws){this.s.pv=v==='1';await this.save();this.tell(JSON.stringify({pv:+v}));return}
    if(k==='c'&&/^[1-5]$/.test(v)&&+v!==this.s.ch){this.s.ch=+v;await this.save();this.tell(JSON.stringify({c:+v}));this.list(true)}return}
   this.tell(a.id+m,a.id);this.list()}
  async webSocketClose(ws){await this.left(ws)}
@@ -71,6 +75,7 @@ export class Room extends DurableObject{
  async left(ws){const a=ATT(ws),id=a.id,was=this.lead();shut(ws,1000,'');if(a.w||!this.s)return this.later();
   if(!this.members().some(w=>w!==ws&&idOf(w)===id))this.tell(JSON.stringify({l:id}),id);
   if(!this.members().length){this.s.empty=Date.now();await this.save()}
+  const h=this.host();if(h&&!this.members().some(w=>idOf(w)===id))this.tell(JSON.stringify({h:idOf(h)})); // the host may have changed: tell who it is now
   const l=this.lead();if(l&&l!==was)for(const w of this.waiting())send(l,JSON.stringify({q:idOf(w),n:ATT(w).n})); // a new lead gets the questions
   this.list(true);await this.later()}
  async alarm(){const t=Date.now();if(!this.s)return;

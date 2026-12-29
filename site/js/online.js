@@ -36,10 +36,11 @@ function ask(id,n,answer){let s=YES,done=false;const yes=btn('',()=>end(true),tr
 /* the page of a chapter, for a code. In the frame of the Home screen the Home screen opens it, so that HOME still works */
 function go(c){if(parent!==self)parent.postMessage('pix-room-'+c,'*');else{const p=PIXUI.CHAPTERS.find(x=>x.n===+c[0]).page;location.href=p+(window.PIXSERVER?'':'.html')+'?'+c+'#play'}}
 let live=null; // the game this page is in now
+try{Object.defineProperty(window,'PIXINTEAM',{get:()=>!!live})}catch(e){} // the Home screen asks its frame: in a game with others? Then no invites pop up
 
 /* o: wait = make a waiting room first, lobby = this page is the waiting room, auto(name) = let this player in without a question,
    started() = the waiting room is over, move(ch) = the team goes on to chapter ch */
-async function join(code,make,o={}){let me='',ws=null,mine={},sent={},at=0,said=0,left=false,quiet=false,asked=0,n=0,moving=false,room={name:'',ch:+code[0],go:1},waitBox=null;const people=new Map();const all=new Map(),hear=new Set(),lost=new Set(),ids=new Set(),asks=new Map();
+async function join(code,make,o={}){let me='',ws=null,mine={},sent={},at=0,said=0,left=false,quiet=false,asked=0,n=0,moving=false,room={name:'',ch:+code[0],go:1},waitBox=null;const people=new Map(),pvs=new Set();const all=new Map(),hear=new Set(),lost=new Set(),ids=new Set(),asks=new Map();
  const fire=()=>{if(quiet)return;quiet=true;setTimeout(()=>{quiet=false;if(left)return;const t=Date.now(),c={peers:[{peer:me,me:true}]};for(const[id,p]of all)if(p.o&&t-p.t<12000)c.peers.push({peer:id,presence:p.o});for(const f of hear)f(c)},0)};
  const say=o=>{if(ws&&ws.readyState===1&&ws.bufferedAmount<2e5){ws.send(JSON.stringify(o));said=Date.now();return true}};
  // while the page is in the background the game stands still, so this player is in no room and leads no fight
@@ -48,9 +49,10 @@ async function join(code,make,o={}){let me='',ws=null,mine={},sent={},at=0,said=
  /* the team goes on to chapter ch: everybody opens it, a few seconds later */
  const move=(ch,sec=6)=>{if(moving||ch===+code[0])return;moving=true;const c=ch+code.slice(1);box(txt('The team goes on to Chapter '+ch+'!'));if(o.move)o.move(ch);setTimeout(()=>{leave();go(c)},sec*1000)};
  function hello(m){if(typeof m!=='object'||!m)return;if(m.e)return end({code:m.e});
-  if(m.me){me=m.me;ids.clear();for(const i of m.all)ids.add(i);for(const id of all.keys())if(!m.all.includes(id))all.delete(id);room={name:String(m.name||''),ch:+m.ch||room.ch,go:m.go===0?0:1};people.clear();if(Array.isArray(m.who))for(const w of m.who)if(Array.isArray(w))people.set(String(w[0]),String(w[1]||'?').slice(0,20));whole();if(room.go&&room.ch!==+code[0]&&!o.lobby)move(room.ch,0)}
+  if(m.me){me=m.me;ids.clear();for(const i of m.all)ids.add(i);for(const id of all.keys())if(!m.all.includes(id))all.delete(id);room={name:String(m.name||''),ch:+m.ch||room.ch,go:m.go===0?0:1,pv:m.pv?1:0,host:String(m.host||m.me)};people.clear();if(Array.isArray(m.who))for(const w of m.who)if(Array.isArray(w))people.set(String(w[0]),String(w[1]||'?').slice(0,20));whole();if(room.go&&room.ch!==+code[0]&&!o.lobby)move(room.ch,0)}
   else if(m.j){ids.add(m.j);people.set(String(m.j),String(m.n||'?').slice(0,20));whole()}else if(m.l){ids.delete(m.l);all.delete(m.l);people.delete(String(m.l))}
   else if(m.s){room.go=1;if(o.started)o.started()}
+  else if('pv' in m){room.pv=m.pv?1:0;for(const f of pvs)f(!!room.pv)}else if(m.h){room.host=String(m.h);for(const f of pvs)f(!!room.pv)}
   else if(m.q){if(asks.has(m.q))return;if(o.auto&&o.auto(String(m.n||''))){if(ws&&ws.readyState===1)ws.send('!y'+m.q);return} // an invited friend comes in without a question
    asks.set(m.q,ask(m.q,String(m.n||'?').slice(0,20),(id,y)=>{asks.delete(id);if(ws&&ws.readyState===1)ws.send('!'+(y?'y':'n')+id)}))}
   else if(m.c)move(+m.c);fire()}
@@ -73,11 +75,14 @@ async function join(code,make,o={}){let me='',ws=null,mine={},sent={},at=0,said=
  function leave(){if(left)return;left=true;clearInterval(clock);for(const a of asks.values())a.gone();asks.clear();document.removeEventListener('visibilitychange',hide);removeEventListener('pagehide',leave);const s=ws;ws=null;if(s)s.close(1000);if(live===r)live=null}
  const r={code,leave,presence(o){mine=o},onPeers(f,gone){hear.add(f);if(gone)lost.add(gone);fire()},
   get count(){return ids.size+1},get name(){return room.name},get started(){return!!room.go},get people(){return[...people.values()]},
+  /* PVP for the whole game: only the host (who made it, or the lead) turns it on and off. onPvp(f): f(on) when it changes or the host changes */
+  get pvp(){return!!room.pv},get host(){return!!me&&room.host===me},setPvp(on){if(r.host&&ws&&ws.readyState===1)ws.send('!p'+(on?1:0))},onPvp(f){pvs.add(f)},
   /* the waiting room is over: the game starts for everybody (only the lead or the one who made it can) */
   start(){if(ws&&ws.readyState===1)ws.send('!s')},
   /* this player finished the chapter: the whole team goes on to chapter ch */
   next(ch,sec=6){if(ch<1||ch>5||left)return;if(ws&&ws.readyState===1)ws.send('!c'+ch);move(ch,sec)}};
  try{await connect(make)}catch(e){leave();throw e}
+ if(make&&r.host&&typeof PIXUI!=='undefined'&&PIXUI.look().SET.pvp===true)r.setPvp(true); // a new game: PVP as the host likes it, off unless they turned it on
  document.addEventListener('visibilitychange',hide);addEventListener('pagehide',leave);live=r;
  return r}
 return{CAP,on:!!window.PIXONLINE,code,read,show,link,why,join,games,more,tough,get live(){return live}}})();
