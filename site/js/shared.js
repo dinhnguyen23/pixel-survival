@@ -132,12 +132,14 @@ const tabs=(group,now)=>row(TABS[group],now,k=>k!==now&&nav(k,back));
 let layer=null,back=null;
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const button=(t,f,c='')=>el('button',{type:'button',textContent:t,className:'pb '+c,onclick:e=>{e.stopPropagation();f(e.currentTarget)}});
-function close(){if(layer)layer.remove();layer=null;back=null}
+/* the language buttons go into the screen while it is open: they scroll with it and never cover the page or its scrollbar */
+let langHome=null;const lang=()=>document.getElementById('pixlang');
+function close(){const b=lang();if(layer&&b&&b.parentElement===layer&&langHome)langHome.append(b);if(layer)layer.remove();layer=null;back=null}
 /* title, parts of the screen, what BACK does, the word on that button */
 function screen(title,parts,onBack,word='BACK',cls=''){close();back=onBack||null;const box=el('div',{className:'pbox '+cls});if(title)box.append(el('h2',{textContent:title}));box.append(...parts);
  if(onBack)box.append(button(word,()=>back&&back(),'pback'));layer=el('div',{id:'pixui'},box);layer.setAttribute('role','dialog');
  for(const t of['pointerdown','pointerup','mousedown','touchstart','click'])layer.addEventListener(t,e=>e.stopPropagation());
- document.body.append(layer);const f=layer.querySelector('.go')||layer.querySelector('button');if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});return box}
+ document.body.append(layer);{const b=lang();if(b){if(b.parentElement!==layer)langHome=b.parentElement;layer.append(b)}}const f=layer.querySelector('.go')||layer.querySelector('button');if(f&&matchMedia('(hover:hover)').matches)f.focus({preventScroll:true});return box}
 addEventListener('keydown',e=>{if(!layer||document.getElementById('pixsave'))return;const k=e.key.toLowerCase();
  e.stopImmediatePropagation();if(e.target.tagName==='INPUT'&&e.target.type!=='range'){if(k==='enter'){const g=layer.querySelector('.pcode button');if(g)g.click()}return}
  if(k==='escape'){e.preventDefault();if(back&&!e.repeat)back();return}
