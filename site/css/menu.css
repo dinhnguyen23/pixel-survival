@@ -39,7 +39,7 @@ main{justify-content:flex-start;padding-top:max(66px,50vh - 282px)} /* in the mi
 @media(max-width:911px){
 main{max-width:620px;gap:16px}#account{max-width:480px}
 /* the chapters: one row to swipe sideways, not two by two */
-nav{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:0 16px}
+nav{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;scrollbar-color:#a58552 transparent;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:0 16px}
 nav .pcard{flex:0 0 min(78%,300px);scroll-snap-align:start}
 .pmenu{grid-template-columns:1fr 1fr;gap:12px}
 }
