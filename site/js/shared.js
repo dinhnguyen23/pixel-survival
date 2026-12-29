@@ -139,7 +139,10 @@ function tip(){try{if(!tipsOn()||window.PIXINTEAM||typeof PIXNET!=='undefined'&&
  const box=el('div',{id:'pixtip'},el('div',{className:'ptiphead'},el('b',{textContent:'TIP'}),el('button',{type:'button',className:'ptipx',textContent:'×',title:'Close',onclick:e=>{e.stopPropagation();shut()}})),el('p',{textContent:TIPS[i]}),el('label',{},cb,el('span',{textContent:"Don't show tips again"})));
  box.setAttribute('role','status');for(const t of['pointerdown','pointerup','mousedown','touchstart','click','keydown'])box.addEventListener(t,e=>e.stopPropagation());
  let left=5;const t=setInterval(()=>{if(!box.isConnected)return clearInterval(t);if(!box.matches(':hover')&&!box.contains(document.activeElement)&&--left<=0){clearInterval(t);shut()}},1000);document.body.append(box)}
-const tipSoon=()=>setTimeout(tip,1500); // a game alone: after the screen of the game is up, and after a team game had the time to say so
+/* a game alone: the tip waits until the game really runs (the on() of PIXUI.bar: no story, cutscene or menu over it), then one more second.
+   Also after a team game had the time to say so */
+let tipWait=0;function tipSoon(){clearInterval(tipWait);let n=0;tipWait=setInterval(()=>{n++;const run=games&&games.some(g=>{try{return g.on()}catch(e){return false}});
+ if(run&&n>=4||!games&&n>=4||n>300){clearInterval(tipWait);if(run||!games)setTimeout(()=>{if(!games||games.some(g=>{try{return g.on()}catch(e){return false}}))tip()},1000)}},400)}
 /* ---------- EFFECTS that every chapter draws the same way ----------
    slash: the swing of a weapon. The blade goes from one side to the other and leaves a trail of wind. g: the canvas (or the pixel painter), x y: the middle,
    a: where it points, r: how far it reaches, p: 0 at the start of the swing and 1 at the end, c: the colour of the blade */
