@@ -29,10 +29,12 @@
 .pbox h3{margin:8px 0 0;font:400 24px/1.2 VT323,monospace;color:var(--ui-gold)}
 .pbox p{margin:0}.pbox .ptitle p{margin-top:4px}.pbox .dim{color:var(--ui-dim);font-size:20px;line-height:1.2;text-align:center}
 .pback{align-self:center;min-width:180px;margin-top:6px}
-.prow{margin:0;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.prow input{width:56%}.ptick{min-width:96px;min-height:44px}.ptick[aria-pressed=true]{border-image-source:var(--ui-frame-go)}
+.prow{margin:0;color:#fff;display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px}.prow input{width:56%}.ptick{min-width:96px;min-height:44px}.ptick[aria-pressed=true]{border-image-source:var(--ui-frame-g)}
+.ptick[aria-pressed=false],.ptick[aria-pressed=false]:is(:hover,:focus-visible):not(:disabled){filter:grayscale(1);opacity:.6} /* every ON/OFF button: light green when on, grey when off */
+.pvpoff{filter:grayscale(1);opacity:.6} /* the PVP button in the PLAYERS list of chapters 4 and 5 */
 
 .ptext{display:flex;flex-direction:column;gap:12px;line-height:1.3;color:#e8ecf0}.ptext b{color:var(--ui-gold);font-weight:400}.ptext .dim{text-align:left}
-.ptabs{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:8px}.ptabs .pb{padding:2px}
+.ptabs{display:grid;grid-template-columns:repeat(var(--n,5),1fr);gap:8px}.phowtabs{display:flex;flex-wrap:wrap;gap:6px}.phowtabs>.pb{flex:1 1 auto;white-space:nowrap;padding:2px 6px;font-size:.9em}.ptabs .pb{padding:2px}
 .pcred{columns:2;column-gap:56px}.pcred section{break-inside:avoid;padding-bottom:18px}.pcred h3{margin:0;padding-bottom:4px;border-bottom:3px solid var(--ui-line);margin-bottom:4px}.pcred .prow{min-height:30px;align-items:baseline;line-height:1.15}.pcred .prow span{color:var(--ui-dim);flex:none}.pcred .prow b{font-weight:400;text-align:right}.pcred img{vertical-align:-2px;image-rendering:pixelated}
 .pposter{display:flex;flex-direction:column;align-items:center;gap:4px;width:210px;margin:0 auto;padding:12px 8px!important;background:#160c0c;border:4px solid #e63946}.pposter b{text-align:center;font:400 14px/1.4 var(--pf),monospace;color:var(--ui-gold)}.pposter canvas{width:104px;height:112px;image-rendering:pixelated;background:none;border:0;box-shadow:none;outline:0;filter:none;transform:none}
 .pheroes{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
@@ -137,7 +139,7 @@ body:has(#pixui.over) #ui{visibility:hidden}
 @media(max-height:820px){.pbox{gap:8px}.pbox h3{margin-top:2px}.prow{min-height:38px}.pback{margin-top:2px}}
 @media(max-width:640px){#ui.full>div:not(.bare){padding:0}
 .pcred{columns:1}.pheroes{grid-template-columns:repeat(3,1fr);gap:8px}.phero:nth-child(10):last-child{grid-column:2}
-.pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(min(var(--n,3),3),1fr)}.pmodebox .pmodes{grid-template-columns:1fr 1fr}
+.pmodes{grid-template-columns:1fr}.ptabs{grid-template-columns:repeat(min(var(--n,3),3),1fr)}.phowtabs>.pb:first-child{flex-basis:100%}.pmodebox .pmodes{grid-template-columns:1fr 1fr}
 .pcode input{width:auto;flex:1;min-width:0}}
 @media(max-height:500px){#pixui,#ui.full{padding-top:14px}.ptitle h1{font-size:24px}.ptitle small{font-size:12px}.ppic{width:160px}.pmode{padding:6px 10px}}
 .pacc canvas{vertical-align:middle;margin-right:6px}
@@ -156,6 +158,55 @@ body:has(#pixui.over) #ui{visibility:hidden}
 .pface{display:flex;flex-direction:column;align-items:center;gap:4px}.pface b{font-weight:400;font-size:30px;color:var(--ui-gold);overflow-wrap:anywhere;text-align:center}
 .pcall{padding:12px;background:var(--ui-panel);border:4px solid var(--ui-gold);text-align:center;display:flex;flex-direction:column;gap:10px}.pcall p{margin:0;overflow-wrap:anywhere}
 .ptwo{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-#pixcall{position:fixed;z-index:9500;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:min(460px,calc(100% - 28px));font:22px/1.2 PixIcons,VT323,monospace;color:#fff;box-shadow:0 0 0 4px #000}
+#pixcall{position:fixed;z-index:9500;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,calc(100% - 28px));padding:18px;font:24px/1.2 PixIcons,VT323,monospace;color:#fff;box-shadow:0 0 0 4px #000,0 0 0 100vmax rgba(0,0,0,.55);animation:pixcall 1.2s steps(2) infinite} /* an invite: in the middle, with the rest dark, the frame blinks */
+#pixcall .pcallh{font:30px/1.1 VT323,PixIcons,monospace;color:var(--ui-gold,#f2d24a);letter-spacing:1px}
+@keyframes pixcall{50%{border-color:#58e0a0}}@media (prefers-reduced-motion:reduce){#pixcall{animation:none}}
 .pwb{display:flex;gap:10px}.pwb .pb,.pwb button{flex:1}
 .ptop{margin-top:0}.pbody .pcode{width:100%}.pbody .pcode input{flex:1;width:auto;min-width:0}
+/* playing together (js/online.js): somebody asks to come in, waiting for a yes, the team goes on */
+#pixnets{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100% - 20px));pointer-events:none}
+.pixnet{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px;background:var(--ui-panel,#2a1f14);border:4px solid var(--ui-gold,#f2d24a);box-shadow:0 4px 0 #000;color:#fff;font:22px/1.1 PixIcons,VT323,monospace;text-align:center}
+.pixnet p{flex:0 0 100%;margin:0}.pixnet b{font-weight:400;color:var(--ui-gold,#f2d24a)}.pixnet .pb{min-height:44px;padding:0 14px}
+/* the buttons beside LOG OUT stay on one line */
+.pwb button{white-space:nowrap}
+/* Chapters 1 to 3 together (js/team.js): the number of players, and who joined or left */
+#pixteam{all:unset;position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:2147482000;cursor:pointer;padding:2px 10px;background:rgba(0,0,0,.6);border:3px solid var(--ui-gold,#f2d24a);color:#fff;font:20px/1.1 PixIcons,VT323,monospace}
+#pixteamnote{position:fixed;top:42px;left:50%;transform:translateX(-50%);z-index:2147482000;margin:0;max-width:min(520px,calc(100% - 20px));padding:4px 12px;background:rgba(0,0,0,.72);color:#fff;font:20px/1.15 PixIcons,VT323,monospace;text-align:center;pointer-events:none}
+#pixteamnote[hidden]{display:none}
+/* the waiting room (js/hall.js) */
+.pbox.room{max-width:100%}.pbox.room .phall{width:min(100%,calc((100vh - 250px)*320/208));min-width:min(100%,300px);margin:0 auto;cursor:pointer}.phtip{min-height:1.4em;text-align:center;color:var(--ui-gold,#f2d24a)}
+.phall{display:block;width:100%;height:auto;aspect-ratio:320/208;image-rendering:pixelated;border:4px solid #000;box-shadow:0 0 0 4px var(--ui-line,#5c3a22)}
+/* PVP in MULTIPLAYER: green when players can hurt each other, grey and faded when not */
+/* ---------- CREDITS: the poster is a button that goes to the ideas of the players ---------- */
+button.pposter{cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}button.pposter:is(:hover,:focus-visible){filter:brightness(1.25);outline:3px solid #fff;outline-offset:2px}
+.pideas{max-width:760px;margin:22px auto 0;display:flex;flex-direction:column;gap:10px;scroll-margin-top:16px}.pideas h3{margin:0;padding-bottom:4px;border-bottom:3px solid var(--ui-line);color:var(--ui-gold)}.pideas p{margin:0}
+.pideas .pform{display:flex;flex-direction:column;gap:8px}.pideas textarea{width:100%;resize:vertical;min-height:84px}.pideas .pform .pb{align-self:flex-end;min-width:160px}
+.pideas .plist{display:flex;flex-direction:column;gap:8px}.pidea{padding:8px 12px;background:var(--ui-panel);border:4px solid var(--ui-line)}.pidea .phead2{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.pidea .phead2 b{font-weight:400;color:var(--ui-gold)}
+.pidea .ptext{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}.pidea textarea{margin-top:6px}.pidea .pwb{margin-top:6px;justify-content:flex-end}.pidea .pwb .pb{flex:0 0 auto;min-height:38px;font-size:18px;padding:0 10px;border-width:5px}
+/* ---------- ACHIEVEMENTS: what the player has, at the top ---------- */
+#ui .earned{gap:4px;margin-bottom:10px}#ui .earned h2{margin:0 0 4px;color:var(--ui-gold)}#ui .earned p{margin:0}#ui .earned .ptitle2{font-size:24px;color:#f2d24a}
+#ui .earned .chips{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#ui .earned .chip{padding:2px 8px;border:3px solid var(--c);color:var(--c);font-size:18px;line-height:1.2}
+#ui .earned .share,#ui .earned .sharewith .row{gap:8px;flex-wrap:wrap}#ui .earned .row>button{flex:0 0 auto;min-width:130px}#ui .earned .card{margin:0}
+#pixlang button{white-space:nowrap;flex:0 0 auto}
+#ui .earned .sharewith{display:flex;flex-direction:column;gap:8px}#ui .earned .sharewith.hid{display:none}#ui .earned .shpic{width:100%;max-width:600px;height:auto;border:4px solid var(--ui-line);background:#120820}
+/* ---------- a tip when a player starts a game alone ---------- */
+#pixtip{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:8900;width:min(440px,calc(100vw - 24px));transform:translateX(-50%);padding:8px 12px 10px;background:rgba(14,8,22,.94);border:4px solid var(--ui-gold);box-shadow:0 0 0 4px #000;color:#fff;font:21px/1.2 PixIcons,VT323,monospace;animation:ptipin .3s steps(4)}
+#pixtip.out{opacity:0;transition:opacity .3s steps(3)}#pixtip .ptiphead{display:flex;justify-content:space-between;align-items:center}#pixtip b{font:400 13px/1 var(--pf),"Press Start 2P",monospace;color:var(--ui-gold)}
+#pixtip p{margin:6px 0 8px}#pixtip label{display:flex;align-items:center;gap:8px;font-size:19px;color:var(--ui-dim);cursor:pointer}#pixtip input{width:20px;height:20px;accent-color:#f2d24a;margin:0}
+#pixtip .ptipx{all:unset;cursor:pointer;font:26px/1 VT323,monospace;padding:0 6px;color:#fff}#pixtip .ptipx:focus-visible{outline:3px solid #fff}
+@keyframes ptipin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+/* buttons side by side may get narrower than their words: js/shared.js (fitButtons) makes the text smaller */
+.pwb button,.pwb .pb{min-width:0}.ppets{margin-top:6px}
+.pbox.room{gap:8px}.pbox.room h2{margin:0}.pbox.room h3{margin:0}.pbox.room .proomb{width:min(100%,calc((100vh - 250px)*320/208));min-width:min(100%,300px);margin:4px auto 0}.pbox.room .proomb .pb{flex:1 1 0}
+.pbox.room .phtip,.pbox.room .plast{margin:0;font-size:19px;line-height:1.2}.pbox.room .dim{font-size:18px}
+.pbox.room .proomb .pback{min-width:0;margin:0;align-self:auto}
+/* ---------- a small window or a phone: a slimmer bar at the top right, so the game shows more (2026-12-29) ---------- */
+@media (max-width:640px),(max-height:520px){
+ #pixbar{gap:4px;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px)}
+ #pixbar .pb{width:36px;min-height:36px;height:36px;border-width:5px}#pixbar .pb svg{width:20px;height:20px}
+ #pixbar .pcount{height:36px;padding:0 6px;gap:4px;border-width:3px;font-size:21px}#pixbar .pcount svg{width:16px;height:16px}
+}
+/* ---------- no text selection, no long-press menu and no magnifier while playing (iPhone needs the -webkit- names) (2026-12-29) ---------- */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+canvas,#stick,#stickKnob,#js,#jk,#controls,#rightBtns,#tb,#pads,#actionBtn,#craftBtn,#skillBtn{touch-action:none}

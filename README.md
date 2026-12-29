@@ -17,7 +17,7 @@
 
 - 📖 **Five chapters** – From a desert island to the unknown, all opened from one Home screen
 - 🕹️ **Play anywhere** – A joystick on the screen for phones and computers, plus W A S D and the arrow keys
-- 👥 **Play together** – Online games for up to 8 players in Chapters 4 and 5, and 2 players on one computer
+- 👥 **Play together** – MULTIPLAYER for up to 99 players in every chapter: pick a game in the list, or invite friends and your clan into a waiting room. 2 players on one computer in Chapters 4 and 5
 - 🎚️ **Four modes** – Easy, Normal, Hardcore and Tester, picked when you start a new game
 - 🪙 **Coins and lives** – Monsters drop ECOH Coins in every chapter. Spend them on extra lives, classes, characters, pets and items in the Shop
 - 🧍 **One look everywhere** – Your character, pet and items are the same in every chapter
@@ -48,7 +48,7 @@ Open the game in your browser, nothing to install:
 
 ➡️ **[pixel-survival-d8t.pages.dev](https://pixel-survival-d8t.pages.dev)**
 
-Pick a chapter on the Home screen. Make an account in SETTING > ACCOUNT to keep your progress on all your devices.
+Pick a chapter on the Home screen. Log in or register on the Home screen to keep your progress on all your devices. ACCOUNT is beside your name.
 
 ---
 
@@ -110,6 +110,8 @@ js/pixel-painter.js      draws the pixel shapes     (used by all chapters)
 js/lang.js               the Tiếng Việt / English buttons and how texts are swapped
 js/lang-vi.js            all Vietnamese texts (new English text? add a line here)
 js/online.js             playing online: connects a player to the game server
+js/team.js               playing together in Chapters 1 to 3: the same world, the others, shared events
+js/hall.js               the waiting room of PLAY WITH FRIENDS: a pixel tavern
 js/players.js            PLAYERS on the Home screen: all players and clans, friends, team up
 assets/music, assets/voices, assets/pics, assets/fonts
 scripts/make-vietnamese-font.py   makes the Vietnamese letters of the title font (press-start-2p-vietnamese.woff2) from the English ones
@@ -165,14 +167,24 @@ The workflow runs `scripts/build.mjs`. It makes the folder `dist/` from `site/`,
 
 In the code, write the normal names between quotes (`'js/lang-vi.js'`, `'assets/music/'`), so that the script finds them.
 
-Only what is needed is downloaded: the page and its code first, a song when it plays (it starts after its first 3 seconds are here, `js/music.js`), a voice when somebody talks, `js/lang-vi.js` only for players who use Vietnamese (`js/lang.js`). When Home is ready, it gets the code of the chapter the player will most likely open (end of `js/menu.js`). All songs must be mp3 with 96 kbit/s (`RATE` in `js/music.js`).
+Only what is needed is downloaded: the page and its code first, a song when it plays (it starts after its first 3 seconds are here, `js/music.js`), a voice when somebody talks, `js/lang-vi.js` only for players who use Vietnamese (`js/lang.js`). When Home is ready, it gets the code of the chapter the player will most likely open (end of `js/menu.js`). All songs must be mp3 with 64 kbit/s, stereo, 44.1 kHz (`RATE` in `js/music.js`). Chapters 4 and 5 share their functions in `js/school.js`.
 
 </details>
 
 <details>
 <summary>🌐 Playing online</summary>
 
-The game server is a second Cloudflare Worker, in the folder `rooms/` (the name is `pixel-survival-rooms`). `scripts/deploy-rooms.sh` sends it to Cloudflare and connects it to the website with the variable name `ROOMS`. The key then also needs Account > Workers Scripts > Edit. Without that permission the website still updates, but the PLAY ONLINE button is hidden (`window.PIXONLINE` in `js/server.js`).
+The game server is a second Cloudflare Worker, in the folder `rooms/` (the name is `pixel-survival-rooms`). `scripts/deploy-rooms.sh` sends it to Cloudflare and connects it to the website with the variable name `ROOMS`. The key then also needs Account > Workers Scripts > Edit. Without that permission the website still updates, but the MULTIPLAYER button is hidden (`window.PIXONLINE` in `js/server.js`).
+
+- **MULTIPLAYER** on the Home screen lists the games that go on now (`/api/games`, the Lobby in `rooms/worker.js`). Nobody types a code: a player picks a game and asks to come in. The player who is in the game the longest gets the question, with yes already picked (`js/online.js`). Nobody answers: yes after 20 seconds.
+- A game code is the chapter and 6 letters. The 6 letters are the room, so the room stays when the team goes on: when one player finishes a chapter, everybody goes to the next one (`PIXUI.finish` in `js/shared.js`). The game goes on when the player who started it leaves.
+- **PLAY WITH FRIENDS** invites friends who are online or the whole clan into a waiting room: a pixel tavern (`js/hall.js`). Walk around, get a beer at the bar, tap an item on the rack to read about it. The player who made it presses START GAME, the door opens and everybody walks in.
+- **Invites** pop up in the middle of the screen, also while you play a chapter alone (not while you are in a game with others).
+- **Clan**: MULTIPLAYER on the Home screen shows how many games players of your clan play now. You come into those games without a question.
+- **More players, live**: resources, monsters and their health follow the number of players in the game now, also when somebody comes in or leaves.
+- **PVP** is off at first. Only the host (who made the game) turns it on or off, in LIST during the game.
+- Chapters 1 to 3 play together through `js/team.js`: the same world from the game code, the others drawn where they are, and small events for what changes the world (a tree, a hit on a monster). Chapters 4 and 5 have their own code for it.
+- More players: more monsters and more to collect, and everything comes back faster: `PIXNET.more(n)` is 1.25 × n (2 players: 2.5). Monsters and bosses get more health, but less than the number of players: `PIXNET.tough(n)` is 1 + 0.75 × (n − 1) (2 players: 1.75).
 
 Test on your own computer, in two windows. Put `window.PIXONLINE=1` in `site/js/server.js` for the test:
 
@@ -228,6 +240,12 @@ Online, everybody in the fight gets their own chance on a coin.
 </details>
 
 ---
+
+### Ideas from players (under CREDITS)
+
+Players who are logged in write an idea under **CREDITS** (500 letters, 3 every 10 minutes and 10 a day; bad words, links, emails and phone numbers are refused). Everybody sees the newest ones with the name and the day. They are kept in the database (table `ideas`), not in a file of this repository, because players write them while the game runs.
+
+Admins see **EDIT** and **DELETE** under every idea. An admin is a username in `ADMINS` at the end of the API part of `site/_worker.js` (now `const ADMINS=['ecoh'];`), or in the variable `ADMINS` of the Cloudflare Pages project (Settings > Variables, usernames with commas). A player can delete their own ideas. The Cloudflare dashboard (D1 > the database > table `ideas`) works too.
 
 ## 🙌 Credits
 

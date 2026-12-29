@@ -39,6 +39,11 @@ function set(k,quiet){if(k!=='vi'&&k!=='en')return;pick=k;if(k==='vi'&&!window.P
 let veil=null;if(lang==='vi')try{veil=new CSSStyleSheet();veil.replaceSync('body{visibility:hidden}');document.adoptedStyleSheets=[...document.adoptedStyleSheets,veil]}catch(e){veil=null}
 const go=()=>{make();apply();new MutationObserver(l=>{for(const m of l){if(m.type==='characterData')text(m.target);else if(m.type==='attributes')attr(m.target,m.attributeName);else for(const n of m.addedNodes)walk(n)}}).observe(root,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:NAMES});
  if(veil)document.adoptedStyleSheets=document.adoptedStyleSheets.filter(s=>s!==veil)};
+/* a panel over the whole screen that scrolls has its scrollbar at the right edge. The buttons move left of it, so they never sit on it */
+function fit(){if(!bar||bar.hidden)return;let sb=0;if(getComputedStyle(bar).position==='fixed'){const r=bar.getBoundingClientRect(),y=Math.min(innerHeight-1,Math.max(0,r.top+r.height/2));
+ for(const e of document.elementsFromPoint(innerWidth-2,y)){if(e===bar||bar.contains(e)||e===root||e===document.body)continue;const w=e.offsetWidth-e.clientWidth;if(w>0&&e.scrollHeight>e.clientHeight){const c=getComputedStyle(e);sb=Math.max(sb,w-parseFloat(c.borderLeftWidth)-parseFloat(c.borderRightWidth))}}}
+ const m=sb>0?Math.round(sb)+'px':'';if(bar.style.marginRight!==m)bar.style.marginRight=m}
+setInterval(fit,400);addEventListener('resize',fit);
 document.readyState==='loading'?document.addEventListener('DOMContentLoaded',go):go();
 addEventListener('storage',e=>{if(e.key===KEY)set(e.newValue,true)});
 addEventListener('message',e=>{const m=/^pix-lang-(vi|en)$/.exec(e.data);const f=document.getElementById('game');if(m&&f&&e.source===f.contentWindow)set(m[1],true)});

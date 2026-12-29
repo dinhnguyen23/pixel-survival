@@ -3,11 +3,15 @@
 const ROOT=document.getElementById('g3');                                   // this chapter only looks inside its own box
 const addEventListener=(t,f,o)=>window.addEventListener(t,e=>{if(GAME.on===3||t==='resize')f(e)},o);
 const requestAnimationFrame=f=>window.requestAnimationFrame(t=>GAME.on===3?f(t):requestAnimationFrame(f));
-const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32,VW=480,VH=320;
+const $=i=>ROOT.querySelector('#'+i),C=$('c'),T=32;let g=PIXL(C,2),VW=480,VH=320;
 /* ---------- saved skin / settings (same save as chapter 1) ---------- */
 const {SK,OWN,SET}=GAME.share;                                              // same skin and settings as chapter 2
 const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,SET}))}catch(e){}};
-function fit(){const q=2*(window.devicePixelRatio||1),s0=Math.min(innerWidth/VW,innerHeight/VH)*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;$('w').style.transform='scale('+s+')';C.style.filter='brightness('+SET.light+')'}
+/* the game fills the whole window: 15 x 10 tiles fit the short side (10 x 15 on a phone held upright), the long side shows more.
+   --k makes the joystick and the buttons smaller on a big screen, --u is one screen pixel */
+function fit(){const w=innerWidth,h=innerHeight,por=h>w*1.05,q=2*(window.devicePixelRatio||1),s0=Math.min(w/(por?320:480),h/(por?480:320))*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;
+ VW=Math.max(64,Math.ceil(w/s/2)*2);VH=Math.max(64,Math.ceil(h/s/2)*2);if(C.width!==VW||C.height!==VH){C.width=VW;C.height=VH;g.size()}
+ const W0=$('w');W0.style.width=VW+'px';W0.style.height=VH+'px';W0.style.transform='scale('+s+')';W0.style.setProperty('--k',Math.min(1,1.3/s));W0.style.setProperty('--u',1/s);C.style.filter='brightness('+SET.light+')'}
 addEventListener('resize',fit);fit();
 /* ---------- game state ---------- */
 const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity},normal:{n:'NORMAL',c:'#2ea043',l:PIXUI.LIFE.free},
@@ -72,7 +76,7 @@ function die(){lives--;if(diff==='normal'&&lives<=0)lives=PIXUI.life()?1:0;else 
  say('You died. You respawn before the dimension.',4);hp=maxHp;bs=[];fx=[];pr=[];castT=0;castP=null;P.x=(arena?35.5:2.5)*T;P.y=5.5*T;inv=1;if(!lives)noLives()}
 /* a vine grows back at once, so only the first time it can drop a coin */
 function vineDown(e){e.hp=e.mh;vk++;if(!e.paid){e.paid=1;PIXUI.drop(diff,e.x,e.y-16)}}
-function bossHit(b,d){if(b.st==='fell'||b.st==='burn')return;b.hp-=d;b.h=.2;
+function bossHit(b,d,them){if(b.st==='fell'||b.st==='burn')return;b.hp-=d;b.h=.2;if(!them)PIXTEAM.emit('d',[d]); // playing together: the Demorgon has one health for everybody
  if(b.hp<=0){b.hp=0;if(jar){PIXUI.drop(diff,b.x,b.y-60);scene='cut';ct=0;b.st='burn'}else{b.st='fell';b.t=3;b.v=0;b.head=0;say('Its head fell off...',3)}}}
 function hitAt(x,y,r,d,dash,seen){let n=0;
  for(const e of ents)if(!(seen&&seen.has(e))&&Math.hypot(e.x-x,e.y-y)<r){if(seen)seen.add(e);e.hp-=d;e.h=.2;n++;if(e.hp<=0)vineDown(e)}      // a killed vine respawns instantly
@@ -101,13 +105,13 @@ function miniTick(dt){if(!fg)return;if(fg.done){fz-=dt;if(fz<=0){$('fishp').clas
  fg.rt-=dt;if(fg.rt<=0){fg.tp=Math.random();fg.rt=.5+Math.random()*1.1}fg.fp+=Math.sign(fg.tp-fg.fp)*Math.min(Math.abs(fg.tp-fg.fp),.8*dt);
  const inz=fg.fp>=fg.bp&&fg.fp<=fg.bp+BS;fg.pr=Math.min(1,fg.pr+(inz?.22:-.14)*dt);
  $('fb').style.height=(BS*100)+'%';$('fb').style.top=(fg.bp*100)+'%';$('fi').style.top=(fg.fp*(190-20))+'px';$('fg').style.width=(Math.max(0,fg.pr)*100)+'%';
- if(fg.pr>=1||fg.pr<=0){fg.done=1;fz=1.6;if(fg.pr>=1&&!lemon&&Math.random()<.005){lemon=1;$('fm').textContent='You caught the FISHLEMON! (R to shoot)'}else $('fm').textContent='You caught nothing.'}}
+ if(fg.pr>=1||fg.pr<=0){fg.done=1;fz=1.6;if(fg.pr>=1&&!lemon&&Math.random()<.005*PIXTEAM.more()){lemon=1;$('fm').textContent='You caught the FISHLEMON! (R to shoot)'}else $('fm').textContent='You caught nothing.'}}
 $('fishp').onpointerdown=()=>{fh=true};addEventListener('pointerup',()=>{fh=false});
 function knock(x0,y0){const dx=P.x-x0,dy=P.y-y0,m=Math.hypot(dx,dy)||1;for(let i=0;i<8;i++){const nx=P.x+dx/m*4,ny=P.y+dy/m*4;if(blocked(nx,ny))break;P.x=nx;P.y=ny}}   // knocked back 1 block
 function splash(x,y){sp.push({x,y,t:.6});for(const e of ents)if(Math.hypot(e.x-x,e.y-y)<45){e.hp-=15;e.h=.2;lh++;if(e.hp<=0)vineDown(e)}
  for(const b of bs)if(b.v&&Math.hypot(b.x-x,b.y-y)<b.r+45)bossHit(b,15)}   // yellow juice, about 2x2 blocks
 /* ---------- update ---------- */
-function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;lcd-=dt;
+function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;lcd-=dt;if(PIXTEAM.on){PIXTEAM.toughen(ents);PIXTEAM.toughen(bs)} // more players: monsters have more health
  if(scene==='cut'){ct+=dt;if(ct>6){bs=[];bossDead=1;cr={x:44.5*T,y:5.5*T};scene='play';say('A purple crack opens in the middle of the room...',5)}return}
  if(scene==='fish'){miniTick(dt);return}
  if(scene!=='play')return;
@@ -137,12 +141,12 @@ function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;lcd-=dt;
  if(cr&&Math.hypot(P.x-cr.x,P.y-cr.y)<26){scene='end';PIXUI.finish(3,SET);$('tb').style.display=$('js').style.display='none';show('end')}}
 /* ---------- HUD in pixels: hearts, boss bar, message box ---------- */
 function heart(x,y,on){const F=(k,a,b,w,h)=>{g.fillStyle=k;g.fillRect(x+a*2,y+b*2,w*2,h*2)};g.outline(()=>{const k=on?'#e63946':'#4a1524';F(k,1,0,2,1);F(k,4,0,2,1);F(k,0,1,7,2);F(k,1,3,5,1);F(k,2,4,3,1);F(k,3,5,1,1);if(on){F('#ffb0b0',1,1,1,1);F('#a01f30',5,2,1,1);F('#a01f30',4,3,1,1);F('#a01f30',3,4,1,1)}})}
-function bossBar(b,i,name,k){const y=46+i*16;g.fillStyle='#0b0610';g.fillRect(234,y,240,14);g.fillStyle='#3a2030';g.fillRect(236,y+2,236,10);g.fillStyle=k;g.fillRect(236,y+2,Math.ceil(118*Math.max(0,b.hp)/b.mh)*2,10);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(236,y+2,Math.ceil(118*Math.max(0,b.hp)/b.mh)*2,2);g.font='8px "Press Start 2P"';g.fillStyle='#000';g.fillText(name,242,y+12);g.fillStyle='#fff';g.fillText(name,241,y+11)}
-function msgBox(s){const y=46+bs.length*18;const L=[''];for(const w of s.split(' ')){if((L[L.length-1]+' '+w).length>(PIXLANG.lang==='vi'?62:52))L.push(w);else L[L.length-1]+=(L[L.length-1]?' ':'')+w}const lh=PIXLANG.lang==='vi'?14:12,h=8+L.length*lh;g.fillStyle='#f2d24a';g.fillRect(20,y,440,h);g.fillStyle='#120b18';g.fillRect(22,y+2,436,h-4);g.fillStyle='#fff';g.font='8px "Press Start 2P"';L.forEach((l,i)=>g.fillText(l,30,y+14+i*lh))}
+function bossBar(b,i,name,k){const y=46+i*16,bw=Math.min(240,VW-16),x=VW-6-bw,f=Math.ceil((bw-4)/2*Math.max(0,b.hp)/b.mh)*2;g.fillStyle='#0b0610';g.fillRect(x,y,bw,14);g.fillStyle='#3a2030';g.fillRect(x+2,y+2,bw-4,10);g.fillStyle=k;g.fillRect(x+2,y+2,f,10);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+2,y+2,f,2);g.font='8px "Press Start 2P"';g.fillStyle='#000';g.fillText(name,x+8,y+12);g.fillStyle='#fff';g.fillText(name,x+7,y+11)}
+function msgBox(s){const y=46+bs.length*18,bw=Math.min(440,VW-24),x=Math.round((VW-bw)/4)*2,n=Math.floor((bw-20)/(PIXLANG.lang==='vi'?6.8:8.1));const L=[''];for(const w of s.split(' ')){if((L[L.length-1]+' '+w).length>n)L.push(w);else L[L.length-1]+=(L[L.length-1]?' ':'')+w}const lh=PIXLANG.lang==='vi'?14:12,h=8+L.length*lh;g.fillStyle='#f2d24a';g.fillRect(x,y,bw,h);g.fillStyle='#120b18';g.fillRect(x+2,y+2,bw-4,h-4);g.fillStyle='#fff';g.font='8px "Press Start 2P"';L.forEach((l,i)=>g.fillText(l,x+10,y+14+i*lh))}
 /* ---------- drawing ---------- */
 const TK=[['stone',['#22302b','#18221e','#2d3f38']],['stone',['#1f2a26','#151e1a','#29382f']],['stone',['#30272a','#211a1d','#40343a']],['stone',['#2b2326','#1d1719','#392e33']],['brick',['#0d1412','#050807','#15201c']]];
 let walk=false;
-function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,SK,bob);
+function sprite(c,px,py,bob,flip,look){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,look||SK,bob);
  if(lemon){c.fillStyle='#4aa3e8';c.fillRect(10,7,6,4);c.fillStyle='#ffe033';c.fillRect(12,5,3,3);c.fillStyle='#2b6fa8';c.fillRect(15,8,2,2)}
  c.restore()}
 function drawDm(c,x,y,s,head,bk,b){const f=b?b.f||1:1,ph=b?b.ph||0:0,w=b?b.w||0:0,k=b?b.k||0:0,st=b?b.st:'',run=Math.sin(ph),bob=Math.abs(run)*2;
@@ -165,10 +169,14 @@ function npcDraw(n){const x=Math.round(n.x/2)*2,y=Math.round(n.y/2)*2,b=Math.sin
   if(n.id===1){g.strokeStyle='#8a5a34';g.lineWidth=4;g.beginPath();g.moveTo(x+14,y);g.lineTo(x+30,y-30);g.stroke()}});
  if(n.id===1){g.strokeStyle='#e8e8f0';g.lineWidth=2;g.beginPath();g.moveTo(x+30,y-30);for(let i=1;i<=6;i++)g.lineTo(x+30+Math.sin(now*4+i)*3,y-30+i*7);g.stroke()}
  g.fillStyle='#fff';g.font='8px "Press Start 2P"';g.textAlign='center';g.fillText(Math.hypot(P.x-x,P.y-y)<90?'T: TALK':'...',x,y-36);g.textAlign='left'}
-function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu')return;
- cam.x=Math.max(0,Math.min(W*T-VW,P.x-VW/2));cam.y=Math.max(0,Math.min(H*T-VH,P.y-VH/2));
+/* a new place (another level or a door): it comes out of black (PIXUI.fade) */
+let fadeAt=0,fadeL=null,fadeX=0,fadeY=0;
+function placeCheck(){if(arena!==fadeL||Math.hypot(P.x-fadeX,P.y-fadeY)>3*T){fadeAt=performance.now();fadeL=arena}fadeX=P.x;fadeY=P.y}
+function draw(){placeCheck();g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu')return;
+ cam.x=W*T<=VW?(W*T-VW)/2:Math.max(0,Math.min(W*T-VW,P.x-VW/2));cam.y=H*T<=VH?(H*T-VH)/2:Math.max(0,Math.min(H*T-VH,P.y-VH/2));
  g.save();cam.x=Math.round(cam.x/2)*2;cam.y=Math.round(cam.y/2)*2;g.translate(-cam.x,-cam.y);
- for(let y=0;y<H;y++)for(let x=Math.max(0,Math.floor(cam.x/T));x<Math.min(W,Math.floor(cam.x/T)+17);x++){const t=tile(x,y);const k=t?TK[4]:TK[(x>37?2:0)+(x+y)%2];g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T)}
+ if(!map.bg)map.bg=PIXL.layer(W*T,H*T,2,P=>{const m=g;g=P;try{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=tile(x,y);const k=t?TK[4]:TK[(x>37?2:0)+(x+y)%2];g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T)}}finally{g=m}});   // the Under World floor: painted once
+ g.drawImage(map.bg,0,0,W*T,H*T);
  for(const f of fx){g.globalAlpha=now<f.b?.3:.75;g.fillStyle=f.col;g.fillRect(f.x,f.y,f.w,f.h);g.globalAlpha=1}
  if(cr)g.outline(()=>{g.fillStyle='#b05cff';g.beginPath();g.moveTo(cr.x,cr.y-30);g.lineTo(cr.x+10,cr.y-8);g.lineTo(cr.x+22,cr.y-2);g.lineTo(cr.x+6,cr.y+8);g.lineTo(cr.x+12,cr.y+30);g.lineTo(cr.x-8,cr.y+10);g.lineTo(cr.x-20,cr.y+2);g.lineTo(cr.x-6,cr.y-10);g.fill();g.fillStyle='#e9c8ff';g.fillRect(cr.x-2,cr.y-22,4,12);g.fillStyle='#0a0010';g.beginPath();g.arc(cr.x,cr.y,8,0,7);g.fill()},'#3a0f66');
  g.outline(()=>{for(const e of ents){if(e.x<cam.x-40||e.x>cam.x+VW+40)continue;for(let i=0;i<9;i++){const Y=e.y-18+i*4,X=Math.round((e.x+Math.sin(now*3+e.ph+i*.8)*5)/2)*2,H=e.h>0;g.fillStyle=H?'#fff':'#1d7a4a';g.fillRect(X-3,Y,6,4);g.fillStyle=H?'#fff':'#46d088';g.fillRect(X-3,Y,2,4);
@@ -182,10 +190,11 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu'
  for(const o of sp){const u=1-o.t/.6;g.fillStyle='rgba(255,224,51,'+(o.t/.6)+')';g.beginPath();g.arc(o.x,o.y,10+22*u,0,7);g.fill();for(let i=0;i<10;i++){const a=i/10*6.283+o.x;g.fillRect(o.x+Math.cos(a)*(14+22*u)-2,o.y+Math.sin(a)*(14+22*u)-2,4,4)}}
  for(const q of pr)g.outline(()=>{g.fillStyle='#ffe033';g.fillRect(q.x-8,q.y-4,16,10);g.fillRect(q.x-6,q.y-6,12,14);g.fillStyle='#fff6a0';g.fillRect(q.x-4,q.y-4,4,2);g.fillStyle='#d9a800';g.fillRect(q.x-4,q.y+6,8,2);g.fillStyle='#5fae3a';g.fillRect(q.x,q.y-10,4,4)});
  PIXUI.drawDrops(g);
- if(att>0){g.strokeStyle='rgba(255,255,255,'+(att/.3)+')';g.lineWidth=3;g.beginPath();g.arc(P.x,P.y-6,34,Math.atan2(face[1],face[0])-.9,Math.atan2(face[1],face[0])+.9);g.stroke()}
+ if(att>0)PIXUI.slash(g,P.x,P.y-6,Math.atan2(face[1],face[0]),34,1-att/.3)
  if(inv<=0||Math.floor(inv*10)%2){PIXHERO.pet(g,SK,'me',P.x,P.y+8,face[0]<0);g.save();g.translate(Math.round(P.x/2)*2,Math.round(P.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,walk&&Math.floor(now*7)%2?1:0,face[0]<0));g.restore()}
+ if(PIXTEAM.on)for(const o of PIXTEAM.here('3')){g.save();if(o.h<=0)g.globalAlpha=.4;g.translate(Math.round(o.x/2)*2,Math.round(o.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,o.m&&Math.floor(o.ph)%2?1:0,!!o.f,o.lk));g.restore();PIXTEAM.tag(g,o,o.x,o.y-30)} // the others (js/team.js)
  g.restore();
- const sx=P.x-cam.x,sy=P.y-cam.y,gr=g.createRadialGradient(sx,sy,40,sx,sy,arena?300:190);gr.addColorStop(0,'rgba(12,18,18,0)');gr.addColorStop(1,'rgba(12,18,18,.96)');g.fillStyle=gr;g.fillRect(0,0,VW,VH);   // fog
+ const sx=P.x-cam.x,sy=P.y-cam.y,gr=g.createRadialGradient(sx,sy,40,sx,sy,arena?300:190);gr.addColorStop(0,'rgba(12,18,18,0)');gr.addColorStop(1,'rgba(12,18,18,.96)');g.fillStyle=gr;g.fillRect(0,0,VW,VH);PIXUI.fade(g,VW,VH,fadeAt);   // fog
  for(let i=0;i<maxHp;i++)heart(8+i*18,8,i<hp);
  let hx=8;const T8=(s,z=8)=>{s=PIXLANG.t(s);g.font=z+'px "Press Start 2P"';g.fillStyle='#000';if(z===8)g.fillText(s,hx+1,37);g.fillStyle='#fff';g.fillText(s,hx,z===8?36:38);hx+=z===8?s.length*8+10:20};
  T8('VINES '+vk);T8('SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'));
@@ -201,8 +210,14 @@ addEventListener('keydown',e=>{if(!e.repeat&&e.key>='1'&&e.key<='6')invBar.tap(+
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 
 const song=()=>{if(scene==='menu')return['void_emperor',.6];if(scene==='dead')return[''];if(scene==='end')return['everyone_goes_home',.9];if(scene==='paused')return['snowfall_save_point',.7];if(scene==='fish')return['the_lake_that_hums',.9];if(bossDead)return['last_light',.8];if(scene==='cut')return['boss_battle',.4];return bs.length?['boss_battle']:['void_emperor',.6]};
-let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();g.end();PIXMUSIC.play(...song());$('mu').classList.toggle('hid',!['play','paused','ask'].includes(scene));invBar.draw(['play','paused','ask','fish'].includes(scene));requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let last=0;function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;update(dt);draw();g.end();PIXMUSIC.play(...song());$('mu').classList.toggle('hid',!['play','paused','ask'].includes(scene));invBar.draw(['play','paused','ask','fish'].includes(scene));requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 GAME.get3=()=>scene==='dead'&&lives<=0?{data:'',status:'Chapter 3: game over',look:JSON.stringify({SKIN:SK,OWN,SET})}:['play','paused','ask'].includes(scene)&&hp>0?{data:saveCode(),status:'Chapter 3: '+(bossDead?'boss beaten':arena?'boss fight':'Under World')+', '+DIFF[diff].n.toLowerCase(),look:JSON.stringify({SKIN:SK,OWN,SET})}:null;
-PIXSAVE.start({id:'ch23',menu:()=>GAME.on===2&&GAME.menu2(),get:()=>GAME.on===3?GAME.get3():GAME.get2(),begin:()=>location.hash==='#3'?start3():GAME.start2(),look:GAME.look});
+/* playing together (js/team.js): d = a hit on the Demorgon by somebody else */
+const team3={on:{d(d){if(!Array.isArray(d)||scene!=='play'||!arena)return;const b=bs[0];if(b&&b.v)bossHit(b,Math.min(15,Math.max(0,+d[0]||0)),true)}},
+ me:()=>['play','paused','ask','fish'].includes(scene)?{a:'3',x:Math.round(P.x),y:Math.round(P.y),f:face[0]<0?1:0,m:walk?1:0,h:Math.max(0,hp),mh:maxHp,lk:SK}:null,
+ go:m=>{from2=[m,DIFF[m].l];wakeUp();diff=m;lives=DIFF[m].l;begin(null)}};
+// a game for many players: the chapter is the first number of the game code, and nothing is saved
+const team=()=>{const t=+PIXTEAM.code[0]===3?team3:GAME.team2;return PIXTEAM.start({on:t.on,me:t.me,ready:t.go})};
+PIXSAVE.start({id:'ch23',menu:()=>GAME.on===2&&GAME.menu2(),get:()=>PIXTEAM.code?null:GAME.on===3?GAME.get3():GAME.get2(),begin:()=>PIXTEAM.code?team():location.hash==='#3'?start3():GAME.start2(),look:GAME.look});
 /*HOOK3*/})();

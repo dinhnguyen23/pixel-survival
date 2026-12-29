@@ -22,6 +22,10 @@ const TABLES=['CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCRE
 'CREATE TABLE IF NOT EXISTS links(a INTEGER NOT NULL,b INTEGER NOT NULL,kind TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(a,b,kind)) WITHOUT ROWID','CREATE INDEX IF NOT EXISTS links_b ON links(b,kind)',
 // gone: the numbers of deleted accounts, so that their other devices know it. A number is never used again
 'CREATE TABLE IF NOT EXISTS gone(uid INTEGER PRIMARY KEY)',
+// cards: the picture of the achievements that a player shares. /s/<id> is the page that Facebook, Zalo and Teams read, /s/<id>.png the picture
+'CREATE TABLE IF NOT EXISTS cards(id TEXT PRIMARY KEY,uid INTEGER NOT NULL,at INTEGER NOT NULL,png TEXT NOT NULL) WITHOUT ROWID',
+// ideas: what players write under CREDITS. ed: the time an admin changed it
+'CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,at INTEGER NOT NULL,text TEXT NOT NULL,ed INTEGER NOT NULL DEFAULT 0)','CREATE INDEX IF NOT EXISTS ideas_at ON ideas(at)',
 'CREATE TABLE IF NOT EXISTS teams(uid INTEGER NOT NULL,by INTEGER NOT NULL,code TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(uid,by)) WITHOUT ROWID',
 // players from before this list
 'INSERT OR IGNORE INTO people(uid,seen) SELECT u.id,MAX(u.made,COALESCE((SELECT MAX(at) FROM logins WHERE uid=u.id),0),COALESCE((SELECT MAX(at) FROM saves WHERE uid=u.id),0)) FROM users u WHERE u.id NOT IN(SELECT uid FROM people)'];
@@ -50,15 +54,18 @@ const checkPass=async(u,key)=>isKey(key)&&same(await sha(u.ssalt+key),u.hash);
 
 /* join a game. A browser can't read why a WebSocket was refused, so it is opened and told the reason.
    The token comes as a WebSocket protocol, because an address would show up in logs. */
-const CODE=/^[45][a-z2-9]{6}$/;
+const CODE=/^[1-5][a-z2-9]{6}$/; // the chapter, then the 6 letters of the room. The room stays the same when the team goes on to the next chapter
 async function play(req,env,url,setUp){const token=(req.headers.get('sec-websocket-protocol')||'').split(',').map(s=>s.trim())[1];
  try{const code=url.searchParams.get('code')||'';if(!CODE.test(code))throw new Stop('none',404);if(!env.DB||!env.ROOMS)throw new Stop('setup',503);await setUp();
   const u=await whose(env.DB,token),limit=[['play '+u.id,200,QUARTER]];await blocked(env.DB,limit);await count(env.DB,limit);
-  const headers={upgrade:'websocket','sec-websocket-protocol':'pix','x-pix-id':(await sha('room '+code+' '+u.id)).slice(0,8)};if(url.searchParams.has('new'))headers['x-pix-new']='1';
-  return await env.ROOMS.fetch('https://rooms/'+code,{headers})}
+  const room=code.slice(1),headers={upgrade:'websocket','sec-websocket-protocol':'pix','x-pix-id':(await sha('room '+room+' '+u.id)).slice(0,8),'x-pix-name':encodeURIComponent(u.name),'x-pix-ch':code[0],'x-pix-room':room};if(url.searchParams.has('new'))headers['x-pix-new']='1';if(url.searchParams.has('wait'))headers['x-pix-wait']='1';if(u.clan)headers['x-pix-clan']=(await sha('clan '+u.clan)).slice(0,10); // the same clan comes in without a question
+  return await env.ROOMS.fetch('https://rooms/'+room,{headers})}
  catch(e){if(!(e instanceof Stop))console.error(e);const[mine,ws]=Object.values(new WebSocketPair());ws.accept();ws.send(JSON.stringify({e:e instanceof Stop?e.message:'server'}));ws.close(4004,'');return new Response(null,{status:101,webSocket:mine,headers:{'sec-websocket-protocol':'pix'}})}}
 
 const API={
+ // the games that are going on now, for MULTIPLAYER on the Home screen. Only for players who are logged in
+ async games({db,env,req}){const u=await who(db,req);if(!env.ROOMS)throw new Stop('setup',503);const r=await env.ROOMS.fetch('https://rooms/_list');if(!r.ok)throw new Stop('server',502);const k=u.clan?(await sha('clan '+u.clan)).slice(0,10):'';
+  return{list:(await r.json()).map(({k:ks,...g})=>({...g,c:k&&Array.isArray(ks)&&ks.includes(k)?1:0}))}}, // c: somebody of my clan plays in it
  // does the game server answer? For scripts/check-site.sh
  async online({env}){return{on:!!env.ROOMS&&await(await env.ROOMS.fetch('https://rooms/check')).text()==='ok'}},
  // is this name an account? The browser needs the salt to make the key. uid: the account this device knows by that name, gone: it was deleted
@@ -171,11 +178,41 @@ Object.assign(API,{
   if(await db.prepare("SELECT 1 FROM links WHERE a=? AND b=? AND kind='x'").bind(u.id,o.uid).first())throw new Stop('nobody',404);await often(db,'team '+u.id,60,QUARTER);const now=Date.now();
   await db.batch([db.prepare('INSERT INTO teams(uid,by,code,at) VALUES(?1,?2,?3,?4) ON CONFLICT(uid,by) DO UPDATE SET code=?3,at=?4').bind(o.uid,u.id,body.code,now),db.prepare('DELETE FROM teams WHERE at<?').bind(now-CALL)]);return{}},
  // the invite was answered: with yes the browser joins the game by its code
- async teamDone({db,req,body}){const u=await who(db,req);await db.prepare('DELETE FROM teams WHERE uid=? AND by=(SELECT id FROM users WHERE low=?)').bind(u.id,cleanName(body.name).toLowerCase()).run();return{}}
+ async teamDone({db,req,body}){const u=await who(db,req);await db.prepare('DELETE FROM teams WHERE uid=? AND by=(SELECT id FROM users WHERE low=?)').bind(u.id,cleanName(body.name).toLowerCase()).run();return{}},
+ // keep the picture of the achievements for SHARE. png: base64 of a PNG
+ async cardAdd({db,req,body}){const u=await who(db,req),png=typeof body.png==='string'?body.png.replace(/^data:image\/png;base64,/,''):'';if(!png||png.length>CARD||!/^[A-Za-z0-9+/]+=*$/.test(png)||!png.startsWith('iVBORw0KGgo'))throw new Stop('bad',400);
+  const limit=[['card '+u.id,20,DAY]];await blocked(db,limit);await count(db,limit);const id=random(6),now=Date.now();
+  await db.batch([db.prepare('INSERT INTO cards(id,uid,at,png) VALUES(?,?,?,?)').bind(id,u.id,now,png),db.prepare('DELETE FROM cards WHERE at<?').bind(now-60*DAY),db.prepare('DELETE FROM cards WHERE uid=? AND id NOT IN(SELECT id FROM cards WHERE uid=? ORDER BY at DESC LIMIT 5)').bind(u.id,u.id)]);return{id}},
+ /* ===== IDEAS UNDER CREDITS =====
+    Players who are logged in write an idea (500 letters). Everybody sees the newest ones with the name and the day.
+    ADMINS (lower case usernames, below or in the setting ADMINS of the Cloudflare project, with commas) can change or delete any idea. A player can delete their own. */
+ async ideas({db,env,req,body}){let u=null;try{u=await who(db,req)}catch(e){}const admin=isAdmin(env,u),skip=skipOf(body.skip);
+  const l=(await db.prepare('SELECT i.id,i.uid,i.at,i.text,i.ed,u.name FROM ideas i JOIN users u ON u.id=i.uid ORDER BY i.at DESC LIMIT ? OFFSET ?').bind(PAGE+1,skip).all()).results;
+  return{admin,me:!!u,list:l.slice(0,PAGE).map(r=>({id:r.id,name:BAD.test(r.name)?'####':r.name,at:r.at,text:r.text,ed:r.ed?1:0,mine:!!u&&r.uid===u.id})),next:l.length>PAGE?skip+PAGE:0}},
+ async ideaAdd({db,req,body,ip}){const u=await who(db,req),text=cleanIdea(body.text);if(text.length<3)throw new Stop('short',400);if(RUDE.test(text))throw new Stop('rude',400);
+  const limit=[['idea '+u.id,3,10*6e4],['ideaday '+u.id,10,DAY],['ideaip '+ip,20,DAY]];await blocked(db,limit);
+  if(await db.prepare('SELECT 1 FROM ideas WHERE uid=? AND text=?').bind(u.id,text).first())throw new Stop('same',409);
+  await count(db,limit);await db.prepare('INSERT INTO ideas(uid,at,text) VALUES(?,?,?)').bind(u.id,Date.now(),text).run();return{}},
+ async ideaEdit({db,env,req,body}){const u=await who(db,req);if(!isAdmin(env,u))throw new Stop('no',403);const text=cleanIdea(body.text);if(text.length<3)throw new Stop('short',400);
+  await db.prepare('UPDATE ideas SET text=?,ed=? WHERE id=?').bind(text,Date.now(),+body.id||0).run();return{}},
+ async ideaDel({db,env,req,body}){const u=await who(db,req),id=+body.id||0;
+  if(isAdmin(env,u))await db.prepare('DELETE FROM ideas WHERE id=?').bind(id).run();else await db.prepare('DELETE FROM ideas WHERE id=? AND uid=?').bind(id,u.id).run();return{}}
 });
+const RUDE=new RegExp(BAD.source.replace('|@|','|\\S@\\w|'),'iu'); // as BAD, but @$# (a boss of Chapter 4) is fine in an idea
+const CARD=400000; // the most letters of one picture (base64), about 300 KB
+const cardOf=async(db,id)=>/^[a-z0-9]{12}$/.test(id)?await db.prepare('SELECT c.png,c.at,u.name FROM cards c JOIN users u ON u.id=c.uid WHERE c.id=?').bind(id).first():null;
+/* the page of a shared picture: what the apps show (title, text, picture), then the game */
+async function card(req,env,url,setUp){const m=/^\/s\/([a-z0-9]{12})(\.png)?$/.exec(url.pathname);if(!m||!env.DB)return new Response('Not here',{status:404});await setUp();const c=await cardOf(env.DB,m[1]);if(!c)return Response.redirect(url.origin+'/',302);
+ if(m[2]){const b=Uint8Array.from(atob(c.png),x=>x.charCodeAt(0));return new Response(b,{headers:{'content-type':'image/png','cache-control':'public, max-age=2592000, immutable','x-content-type-options':'nosniff'}})}
+ const e=s=>String(s).replace(/[&<>"']/g,x=>'&#'+x.charCodeAt(0)+';'),name=BAD.test(c.name)?'####':c.name,img=url.origin+'/s/'+m[1]+'.png',t=name+' - Pixel Survival';
+ return new Response(`<!DOCTYPE html><html><head><meta charset="utf-8"><title>${e(t)}</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta property="og:type" content="website"><meta property="og:title" content="${e(t)}"><meta property="og:description" content="Play Pixel Survival with me!"><meta property="og:image" content="${img}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:url" content="${url.origin}/s/${m[1]}"><meta name="twitter:card" content="summary_large_image"><meta http-equiv="refresh" content="3;url=/"><style>body{margin:0;background:#0b0412;color:#fff;font:20px monospace;text-align:center}img{max-width:100%;image-rendering:pixelated}a{color:#f2d24a}</style></head><body><img src="${img}" alt="${e(t)}" width="1200" height="630"><p><a href="/">PLAY PIXEL SURVIVAL</a></p></body></html>`,{headers:{'content-type':'text/html; charset=utf-8','cache-control':'public, max-age=600','x-content-type-options':'nosniff'}})}
+const ADMINS=['ecoh']; // these players (any case) can change and delete every idea under CREDITS
+const isAdmin=(env,u)=>!!u&&[...ADMINS,...String(env.ADMINS||'').split(',')].map(s=>s.trim().toLowerCase()).filter(Boolean).includes(u.name.toLowerCase());
+const cleanIdea=t=>typeof t==='string'?t.normalize('NFC').replace(/\r/g,'').replace(/[\x00-\x09\x0b-\x1f\x7f]/g,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,500):'';
 
-export default{async fetch(req,env){const url=new URL(req.url);if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
- const setUp=()=>ready||(ready=env.DB.batch(TABLES.map(t=>env.DB.prepare(t))).catch(e=>{ready=null;throw e}));
+export default{async fetch(req,env){const url=new URL(req.url);const setUp=()=>ready||(ready=env.DB.batch(TABLES.map(t=>env.DB.prepare(t))).catch(e=>{ready=null;throw e}));
+ if(url.pathname.startsWith('/s/'))try{return await card(req,env,url,setUp)}catch(e){console.error(e);return Response.redirect(url.origin+'/',302)}
+ if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  if(url.pathname==='/api/play'&&req.headers.get('upgrade')==='websocket'&&req.headers.get('origin')===url.origin)return play(req,env,url,setUp);
  try{const name=url.pathname.slice(5);if(!Object.hasOwn(API,name))throw new Stop('none',404);if(req.method!=='POST')throw new Stop('post',405);
   const from=req.headers.get('origin');if(from&&from!==url.origin)throw new Stop('origin',403);

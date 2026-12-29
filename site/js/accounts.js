@@ -12,7 +12,7 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const mix=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)};
 const hash=(salt,p)=>{let h=salt+p;for(let i=0;i<3000;i++)h=mix(salt+h+p);return h};
-const H4=s=>{let h=7;for(const c of String(s))h=(h*33+c.charCodeAt(0))%4294967291;return h.toString(36)}; // the same as H in chapter-4.js
+const H4=s=>{let h=7;for(const c of String(s))h=(h*33+c.charCodeAt(0))%4294967291;return h.toString(36)}; // the same as H in school.js (Chapters 4 and 5)
 const clean=n=>String(n||'').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
 const fileOf=n=>'player '+n.toLowerCase()+'.txt';
 const time=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};
@@ -140,7 +140,7 @@ function reset(){const d=Object.assign({},read(me.name)||me),m=SRV&&meta(d.name)
 function claims(){const d=me&&(read(me.name)||me);if(!d)return 0;let five={};try{five=JSON.parse(d.ch5).a||{}}catch(e){}return[(acc4(d)||{}).ach||{},five].reduce((n,l)=>n+Object.values(l).filter(x=>x===1).length,0)}
 /* a line in the account box that tells how the sync goes */
 const NET={ok:'Synced. Log in with the same username on any device to play on.',wait:'Syncing...',off:'No connection to the server. The game saves here and syncs later.',out:'This device does not sync now. Log out and log in again.',big:'This save is too big to sync. It stays on this device.'};
-const shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=NET[net]||NET.wait};
+const netText=()=>net==='ok'||net==='wait'||!NET[net]?'':NET[net],shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=netText()};
 const care=()=>{const now=()=>sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)now()});addEventListener('online',now);setInterval(()=>{if(!me||document.hidden||Date.now()-sentAt<60000)return;const m=meta(me.name);if(m&&m.t&&(net==='off'||Object.keys(m.d).some(k=>!clash[k])))now()},5000)};
 /* log in and out. 'pixon' is the player who is logged in, for the menu and every chapter */
 function use(d){me=d;last='';lastAt=0;ask=null;LS.set('pixlast',d.name);LS.set('pixon',d.name);if(game){if(d.look&&game.look)try{game.look(JSON.parse(d.look))}catch(e){}if(game.login)game.login(d)}badge()}
@@ -205,8 +205,9 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
  else if(ask&&ask.name){const a=ask,go=()=>a.yes(q('.pn').value);w.append(el('h3',{textContent:a.title}),el('p',{textContent:a.text}),field('Username',{className:'pn',maxLength:20,autocomplete:'off'}),B(a.go,go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(ask){const a=ask,go=()=>a.yes(q('.pp').value);w.append(el('h3',{textContent:'JOIN YOUR ACCOUNTS'}),el('p',{textContent:a.text}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'off'}),B('JOIN',go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(me){w.append(el('h3',{textContent:'HELLO '+me.name.toUpperCase()}),el('p',{textContent:'Last time: '+(me.playing||'new player')}));
-  if(box)w.append(B('CLOSE',close,'go'));else w.append(small('You are logged in to all chapters. The game saves by itself.'));
-  w.append(el('div',{className:'pwb'},...(box?[]:beside()),B('LOG OUT',out)),SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account stays in this browser on this device.'))}
+  if(box)w.append(B('CLOSE',close,'go'));
+  // only a problem with the sync is said here, not that all is well (the Home screen stays short)
+  w.append(el('div',{className:'pwb'},...(box?[]:beside()),B('LOG OUT',out)),SRV?el('p',{className:'s ps',textContent:netText()}):small('Your account stays in this browser on this device.'))}
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
    field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
    B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));
@@ -231,4 +232,6 @@ function start(g){game=g;btn=el('button',{id:'pixbtn',type:'button',textContent:
 const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(path,body,m.t).catch(e=>{if(e.code==='out')sync();throw e}):Promise.reject(Object.assign(new Error('out'),{code:'out'}))};
 /* usernames of the friends from before there was one list for all players */
 const oldFriends=()=>{const a=me&&acc4(read(me.name)||me);return[...new Set((a&&Array.isArray(a.fr)?a.fr:[]).map(f=>clean(f&&f.u)).filter(Boolean))]};
-return{start,mount,open,out,look,saved,past,claims,four:()=>me&&acc4(read(me.name)||me)||null,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+/* the look was changed on this page (the pet in SETTING): the chapter that is open takes it at once, before it saves its own copy again */
+function relook(){try{if(game&&game.look)game.look(JSON.parse(LS.get('di_save')||'{}'))}catch(e){}}
+return{relook,start,mount,open,out,look,saved,past,claims,four:()=>me&&acc4(read(me.name)||me)||null,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();

@@ -83,6 +83,9 @@ class Painter{
  end(){this.late();this.flush()}
 }
 const make=(c,p)=>new Painter(c,p||1);
+/* a layer: a picture painted once in the background and kept, like the layers of a phone's screen. w, h in world units, p = world units per pixel
+   (2 for chapters 2 to 5). paint(P) draws on P in world units. Show it with g.drawImage(layer, 0, 0, w, h) */
+make.layer=(w,h,p,paint)=>{const c=mk(Math.ceil(w/p),Math.ceil(h/p)),P=new Painter(c,1);P.setTransform(1/p,0,0,1/p,0,0);paint(P);P.end();return c};
 /* --- 16x16 floor and wall tiles, the same every time --- */
 const cache={};make.tile=(kind,v,cols)=>{const id=kind+v+cols;if(cache[id])return cache[id];const c=mk(16,16),q=c.getContext('2d');let s=v*977+kind.length*131+7;const r=()=>(s=(s*16807)%2147483647)/2147483647,R=n=>Math.floor(r()*n),F=(k,x,y,w,h)=>{q.fillStyle=k;q.fillRect(x,y,w,h)},[a,d,l]=cols;F(a,0,0,16,16);
  if(kind==='grass'){for(let i=0;i<5;i++)F(d,R(15),R(15),2,1);for(let i=0;i<4;i++){const x=1+R(13),y=2+R(12);F(l,x,y,1,2);F(l,x+2,y,1,2);F(l,x+1,y+1,1,2)}if(v%7===3){const x=4+R(8),y=4+R(8);F(cols[3]||l,x,y-1,1,3);F(cols[3]||l,x-1,y,3,1);F('#fff3b0',x,y,1,1)}}

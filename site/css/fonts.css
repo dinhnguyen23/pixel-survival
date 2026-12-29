@@ -17,4 +17,4 @@
 #pixlang button:focus-visible{outline:3px solid #fff}
 #pixbtn{top:60px!important}
 #pixhome,#pixbtn{min-height:44px}
-main #pixlang{position:absolute}
+main #pixlang,#pixui #pixlang{position:absolute}
