@@ -92,7 +92,8 @@ async function wait(code,{host=false,asked=[],back:onBack=()=>PIXUI.close()}={})
  let r=null,clock=0,gone=false,going=false,others=[];const names=new Set(asked.map(a=>a.toLowerCase())),mine=PIXUI.look().SKIN;start.hidden=true;who.dataset.raw=1;
  const leave=()=>{gone=true;clearInterval(clock);hall.stop();if(r)r.leave();r=null};
  function done(){if(gone||going)return;going=true;clearInterval(clock);start.hidden=true;info.textContent='The door opens!';hall.go(()=>{if(gone)return;gone=true;const q=r;r=null;if(q)q.leave();play(code,false)})}
- screen('WAITING ROOM',[el('h3',{},el('span',{textContent:'Chapter '+n}),': ',el('span',{textContent:c?c.name:''})),hall.canvas,tip,info,who,start,note],()=>{leave();onBack()},'LEAVE','wide room');tip.textContent='Tap the floor to walk, the bar for a beer, an item on the rack to read about it.';
+ const box=screen('WAITING ROOM',[el('h3',{},el('span',{textContent:'Chapter '+n}),': ',el('span',{textContent:c?c.name:''})),hall.canvas,tip,info,who,note],()=>{leave();onBack()},'LEAVE','wide room');
+ {const b=box.querySelector('.pback');hall.canvas.after(el('div',{className:'pwb proomb'},start,...(b?[b]:[])))} // the two buttons right under the room, the texts below themtip.textContent='Tap the floor to walk, the bar for a beer, an item on the rack to read about it.';
  hall.set([{n:PIXSAVE.name,lk:mine,me:true}]);
  try{r=await PIXNET.join(code,host,{wait:host,lobby:true,auto:name=>names.has(name.toLowerCase()),started:done})}catch(e){if(!gone)tell(PIXNET.why(e));return}
  if(gone){r.leave();return}if(!host&&r.started){hall.set([{n:PIXSAVE.name,lk:mine,me:true}]);return done()} // the game started already: straight in

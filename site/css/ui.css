@@ -197,3 +197,6 @@ button.pposter{cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-c
 @keyframes ptipin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
 /* buttons side by side may get narrower than their words: js/shared.js (fitButtons) makes the text smaller */
 .pwb button,.pwb .pb{min-width:0}.ppets{margin-top:6px}
+.pbox.room{gap:8px}.pbox.room h2{margin:0}.pbox.room h3{margin:0}.pbox.room .proomb{width:min(100%,calc((100vh - 250px)*320/208));min-width:min(100%,300px);margin:4px auto 0}.pbox.room .proomb .pb{flex:1 1 0}
+.pbox.room .phtip,.pbox.room .plast{margin:0;font-size:19px;line-height:1.2}.pbox.room .dim{font-size:18px}
+.pbox.room .proomb .pback{min-width:0;margin:0;align-self:auto}
