@@ -2305,22 +2305,33 @@
     const dur = isKill ? 0.26 : 0.15;
     slashEffect = { x:sx, y:sy, timer:dur, dur, isKill, space };
   }
+  // a hit: a curved cut that sweeps across, with a trail of wind behind it
   function drawSlash(sx, sy, s){
-    const a = Math.max(0, s.timer / s.dur);
-    const h = s.isKill ? 18 : 11;
+    const a = Math.max(0, s.timer / s.dur), p = 1 - a, r = s.isKill ? 16 : 11;
+    const st = -2.4, end = st + 2.0 * Math.min(1, p * 1.8), tail = Math.max(st, end - 1.5);
     ctx.save();
-    ctx.globalAlpha = a;
+    for(let i=0;i<3;i++){
+      ctx.globalAlpha = a * (1 - i/3);
+      ctx.strokeStyle = i ? '#cfe8ff' : '#ffffff';
+      ctx.lineWidth = (s.isKill ? 3 : 2) - (i ? 1 : 0);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * (1 - i*.2), tail + (end - tail) * i * .3, end);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = a * .6;
+    ctx.lineWidth = 1;
     ctx.strokeStyle = '#ffffff';
-    ctx.lineWidth = s.isKill ? 3 : 2;
-    ctx.beginPath();
-    ctx.moveTo(sx, sy-h/2);
-    ctx.lineTo(sx, sy+h/2);
-    ctx.stroke();
+    for(let i=0;i<2;i++){
+      const b = tail + (end - tail) * (.35 + i * .35);
+      ctx.beginPath();
+      ctx.arc(sx, sy, r * 1.3 + i * 2, b, b + .35);
+      ctx.stroke();
+    }
     if(s.isKill){
       ctx.globalAlpha = a*0.5;
       ctx.lineWidth = 1.5;
       ctx.beginPath();
-      ctx.arc(sx, sy, h/2+3, 0, Math.PI*2);
+      ctx.arc(sx, sy, r+5, 0, Math.PI*2);
       ctx.stroke();
     }
     ctx.restore();

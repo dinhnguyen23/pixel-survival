@@ -1,7 +1,7 @@
 'use strict';
 /* ===== THE SCHOOL ENGINE: the parts that Chapters 4 and 5 share word for word =====
    The pages of Chapters 4 and 5 load this file before their own code, so a browser that opened one chapter (or the Home screens, which use Chapter 5) already has it.
-   These are only functions: they run later, with the data and the state of the chapter that is open. Change one here and it changes in both chapters.
+   These are functions (and the time of the last change of room): they run later, with the data and the state of the chapter that is open. Change one here and it changes in both chapters.
    To share more: a function that is the same in both chapters can move here; one that becomes different goes back into each chapter file. */
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const H=s=>{let h=7;for(const c of String(s))h=(h*33+c.charCodeAt(0))%4294967291;return h.toString(36)};
@@ -396,3 +396,13 @@ const put=(t,m)=>{const x=document.createElement('textarea');x.value=t;x.style.c
 /* after the log in. first: only once by itself */
 function goLink(){if(mpWant&&mpWant.first&&scene==='menu'){mpWant.first=false;goJoin()}}
 function goJoin(){if(!A||!mpWant)return;if(banned())return ui('multi','You have 15 ban points. You can play online again in '+Math.max(1,Math.ceil((A.banT-Date.now())/36e5))+' hours.');mpJoin()}
+/* the swing of a weapon: the blade goes from one side to the other and leaves a trail of wind behind it.
+   a: where the player looks, r: how far it reaches, p: 0 at the start of the swing, 1 at the end, c: the colour of the blade */
+function slashFx(g,x,y,a,r,p,c){const e=k=>k*k*(3-2*k),s=a-1.15,end=s+2.3*e(Math.min(1,p*1.7)),tail=Math.max(s,end-1.7),fade=1-p;if(end<=s+.05)return;
+ for(let i=0;i<4;i++){const f=i/4;g.globalAlpha=fade*(1-f)*.85;g.strokeStyle=i?'#cfe8ff':c;g.lineWidth=i?2:4;g.beginPath();g.arc(x,y,r*(1-f*.28),tail+(end-tail)*f*.6,end);g.stroke()}
+ g.globalAlpha=fade*.9;g.fillStyle=c;for(let i=0;i<3;i++){const b=end-i*.12;g.fillRect(Math.round(x+Math.cos(b)*r)-2,Math.round(y+Math.sin(b)*r)-2,4-i,4-i)}
+ g.globalAlpha=fade*.55;g.strokeStyle='#ffffff';g.lineWidth=2;for(let i=0;i<3;i++){const b=tail+(end-tail)*(.25+i*.28),q=r*(1.14+i*.08);g.beginPath();g.arc(x,y,q,b,b+.3);g.stroke()}
+ g.globalAlpha=1}
+/* a new room: the screen comes out of black in 4 steps, like an old game */
+let fadeAt=0;
+function fadeFx(g){const k=(performance.now()-fadeAt)/260;if(k>=1||k<0)return;g.globalAlpha=Math.ceil((1-k)*4)/4*.9;F(g,'#05020a',0,0,VW,VH);g.globalAlpha=1}

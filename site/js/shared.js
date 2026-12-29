@@ -106,14 +106,40 @@ function genCheck(A,others){if(!A||!A.ach)return false;const d=progress(true).do
  if(d.length)mark('g_ch');for(const n of[1,2,3])if(d.includes(n))mark('g_ch'+n);if(d.length>=CHAPTERS.length)mark('g_all5');
  if(own.some(i=>PIXHERO.ITEMS[i]&&PIXHERO.ITEMS[i][1]==='pet'))mark('g_pet');if(bought()>0)mark('g_life');if(Math.max(coins(),+A.coins||0)>=100)mark('g_c100');
  const n=others+Object.keys(GEN).filter(k=>!TITLE_ACH[k]&&have(k)).length;for(const k in TITLE_ACH)if(n>=TITLE_ACH[k])mark(k);return fresh}
-/* share: the choices for a text and the address of the game */
-function share(kind,text){const url=location.origin+'/',e=encodeURIComponent,all=text+' '+url,open=u=>{const w=window.open(u,'_blank','noopener,width=640,height=600');return!!w||(location.href=u,true)};
- const copy=()=>navigator.clipboard?navigator.clipboard.writeText(all).then(()=>true,()=>false):Promise.resolve(false);
- if(kind==='facebook')return Promise.resolve(open('https://www.facebook.com/sharer/sharer.php?u='+e(url)+'&quote='+e(text))&&'');
- if(kind==='teams')return Promise.resolve(open('https://teams.microsoft.com/share?href='+e(url)+'&msgText='+e(text)+'&preview=true')&&'');
- if(kind==='zalo'){if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:'Pixel Survival',text,url}).then(()=>'',()=>'');
-  return copy().then(ok=>{open('https://chat.zalo.me/');return ok?'The text is copied. Paste it in a chat in Zalo.':'Copy this and paste it in Zalo: '+all})}
- return copy().then(ok=>ok?'The text is copied.':all)}
+/* SHARE. The game page never leaves: Facebook, Teams and Zalo open in a new window. That window is opened at the tap (later a browser blocks it),
+   then it gets its address. window.open with 'noopener' gives back nothing, so that is not used: the new window only loses its opener here.
+   card: {url: the page of the picture or the game, blob: the picture}. Gives back the text to show under the buttons */
+function popup(){let w=null;try{w=window.open('about:blank','_blank','width=640,height=640')}catch(e){}if(w)try{w.opener=null}catch(e){}return w}
+function go(w,u){if(!w||w.closed)return false;try{w.location.replace(u);return true}catch(e){return false}}
+async function copyPic(blob){try{if(blob&&window.ClipboardItem&&navigator.clipboard&&navigator.clipboard.write){await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);return true}}catch(e){}return false}
+const copyText=t=>navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t).then(()=>true,()=>false):Promise.resolve(false);
+const phone=()=>matchMedia('(pointer:coarse)').matches&&!!navigator.share;
+async function sysShare(text,card){const file=card.blob&&new File([card.blob],'pixel-survival.png',{type:'image/png'}),o={title:'Pixel Survival',text,url:card.url};
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]}))o.files=[file];try{await navigator.share(o);return''}catch(e){return e&&e.name==='AbortError'?'':null}}
+function share(kind,text,card){card=card||{url:location.origin+'/'};const e=encodeURIComponent,all=text+' '+card.url,blocked='Your browser stopped the new window. Allow pop-ups for this game, or use COPY.',mobile=phone();
+ // the picture goes to the clipboard before the new window takes the focus
+ const pic=kind==='zalo'&&!mobile?copyPic(card.blob):null,w=kind==='facebook'||kind==='teams'||kind==='zalo'&&!mobile?popup():null;
+ return(async()=>{
+  if(kind==='facebook')return go(w,'https://www.facebook.com/sharer/sharer.php?u='+e(card.url))?'':blocked;
+  if(kind==='teams')return go(w,'https://teams.microsoft.com/share?href='+e(card.url)+'&msgText='+e(text)+'&preview=true')?'':blocked;
+  if(kind==='save'){if(!card.blob)return'';const a=el('a',{href:URL.createObjectURL(card.blob),download:'pixel-survival.png'});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return''}
+  if(mobile&&kind!=='copy'){const r=await sysShare(text,card);if(r!==null)return r}
+  if(kind==='zalo'){const ok=pic&&await pic;if(!go(w,'https://chat.zalo.me/'))return blocked;return ok?'The picture is copied. Paste it in a chat in Zalo, then add the link: {}'.replace('{}',card.url):'Copy this and paste it in Zalo: {}'.replace('{}',all)}
+  return(await copyText(all))?'The text is copied.':all})()}
+/* ---------- TIPS: one short tip when a player starts a game alone, a new one each time. "Don't show tips again" stops them, SETTING turns them on again ---------- */
+const TIPS=['Get a cute pet in the SHOP. It goes on every adventure with you.','Players of your clan join your game without asking.','The kitten and the puppy cost only 50 coins in the SHOP.',
+ 'In NORMAL mode, extra lives work in every chapter.','A harder mode pays more coins for every achievement.','Monsters drop ECOH Coins: up to 100 a day.',
+ 'More achievements give you a title: Explorer, Survivor, Legend...','Press M to turn the music on or off.','Play with friends: MULTIPLAYER is on the Home screen.',
+ 'Got an idea for the game? Write it under CREDITS.','Your account keeps your games, so you can go on from another device.','Share your achievements on Facebook, Teams or Zalo.'];
+const tipsOn=()=>!look().SET.notip;
+function tip(){try{if(!tipsOn()||window.PIXINTEAM||typeof PIXNET!=='undefined'&&PIXNET.live)return}catch(e){return}let i;
+ try{i=localStorage.getItem('pixtip');i=i===null?Math.floor(Math.random()*TIPS.length):(+i+1)%TIPS.length;localStorage.setItem('pixtip',i)}catch(e){i=Math.floor(Math.random()*TIPS.length)}
+ const old=document.getElementById('pixtip');if(old)old.remove();const cb=el('input',{type:'checkbox'}),shut=()=>{box.classList.add('out');setTimeout(()=>box.remove(),300)};
+ cb.onchange=()=>change(d=>{d.SET.notip=cb.checked?1:0},'notip');
+ const box=el('div',{id:'pixtip'},el('div',{className:'ptiphead'},el('b',{textContent:'TIP'}),el('button',{type:'button',className:'ptipx',textContent:'×',title:'Close',onclick:e=>{e.stopPropagation();shut()}})),el('p',{textContent:TIPS[i]}),el('label',{},cb,el('span',{textContent:"Don't show tips again"})));
+ box.setAttribute('role','status');for(const t of['pointerdown','pointerup','mousedown','touchstart','click','keydown'])box.addEventListener(t,e=>e.stopPropagation());
+ let left=11;const t=setInterval(()=>{if(!box.isConnected)return clearInterval(t);if(!box.matches(':hover')&&!box.contains(document.activeElement)&&--left<=0){clearInterval(t);shut()}},1000);document.body.append(box)}
+const tipSoon=()=>setTimeout(tip,1500); // a game alone: after the screen of the game is up, and after a team game had the time to say so
 /* buy a pack of lives */
 function buy(n){const k=LIFE.packs.find(p=>p[0]===+n);if(!k||coins()<k[1])return false;put([0,k[1],k[0]]);return true}
 const poor=()=>coins()<LIFE.packs[0][1]&&!stock();
@@ -171,6 +197,7 @@ addEventListener('keydown',e=>{if(!layer||document.getElementById('pixsave'))ret
 function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('span',{textContent:t}),x),range=(k,a,b)=>{const i=el('input',{type:'range',min:a,max:b,step:.05});i.value=m.get(k);i.oninput=()=>m.set(k,+i.value);return i};
  const tick=k=>{const b=button('',()=>{m.set(k,!m.get(k));paint()},'ptick'),paint=()=>{const on=m.get(k);b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};paint();return b},parts=m.home&&PIXNET.on?[modeBox()]:[];parts.push(line('LIGHT',range('light',.6,1.5)),line('ZOOM IN',range('zoom',.8,1.5)),line('MUSIC',range('music',0,1)));
  if(typeof PIXMUSIC!=='undefined')parts.push(el('p',{className:'dim mstat'}));
+ {const b=button('',()=>{change(d=>{d.SET.notip=tipsOn()?1:0},'notip');p()},'ptick'),p=()=>{const on=tipsOn();b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};p();parts.push(line('TIPS',b))}
  if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
  parts.push(el('h3',{textContent:'MOVING'}),el('p',{textContent:'Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.'}));screen('SETTING',parts,onBack)}
 function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE FOR MULTIPLAYER'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()}),el('p',{className:'pcoins',textContent:dropText()}),el('p',{className:'dim',textContent:'For all other games, you choose the mode when you start a new game.'}))};paint();return box}
@@ -294,10 +321,10 @@ const title=c=>el('div',{className:'ptitle'},el('small',{textContent:'PIXEL SURV
 const guest=()=>PIXSAVE.name?[]:[el('p',{className:'dim',textContent:'You are not logged in, so this game is not saved. Log in on the Home screen to save it.'})];
 /* chapters 1 to 3. load(): play the save. saved(): [mode, lives] of the save. modes: {mode: lives of a new game}, pick(k): a new game */
 function start(n,{load,saved,modes,pick}){const c=chapter(n),s=PIXSAVE.saved(n),again=()=>start(n,{load,saved,modes,pick}),pic=el('img',{src:'assets/pics/'+c.pic,alt:'',className:'ppic',width:800,height:450});
- const fresh=()=>choose(n,{pick:k=>{close();pick(k)},onBack:again,note:s.any&&(s.any==='here'?OLD:'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+s.any+'.')});
+ const fresh=()=>choose(n,{pick:k=>{close();pick(k);tipSoon()},onBack:again,note:s.any&&(s.any==='here'?OLD:'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+s.any+'.')});
  const shop=[el('div',{className:'pbank'},purseText(),button('BUY LIVES',()=>lives(again)))];
  if(!s.here)return void screen('',[title(c),pic,...guest(),button('START',fresh,'go'),...shop],home,'HOME');
- screen('',[title(c),pic,el('p',{className:'plast',textContent:s.status.replace(/, (\d+|Infinity) lives/,'')}),button('CONTINUE',()=>{close();if(load()===false){again();layer.querySelector('.plast').textContent='This save can not be opened.'}},'go'),button('NEW GAME',fresh),...shop],home,'HOME');const own=saved();if(own)layer.append(corner(...own))}
+ screen('',[title(c),pic,el('p',{className:'plast',textContent:s.status.replace(/, (\d+|Infinity) lives/,'')}),button('CONTINUE',()=>{close();if(load()===false){again();layer.querySelector('.plast').textContent='This save can not be opened.'}else tipSoon()},'go'),button('NEW GAME',fresh),...shop],home,'HOME');const own=saved();if(own)layer.append(corner(...own))}
 /* CHOOSE MODE: every new game in every chapter starts here. note: a warning about the old game, pick(mode), onBack: what BACK does.
    RULE: where a chapter has other rules than MODES says */
 const OLD='If you start a new game, it takes the place of your old one.',THREE='3 lives. More lives cost coins.',GEAR="Can't die. Starts with gear. No coins.";
@@ -330,4 +357,4 @@ function people(tab){if(parent!==self){parent.postMessage('pix-players-'+tab,'*'
 async function peopleLabels(box){const f=box.querySelector('[data-v=pfriends]'),c=box.querySelector('[data-v=pclans]');if(!f||!c)return; // js/lang.js translates the words, not the name of the clan
  try{if(typeof PIXSAVE==='undefined'||!PIXSAVE.token)return;const r=await PIXSAVE.api('mine');if(!box.isConnected)return;const n=(r.near||[]).filter(p=>p.rel==='friend').length;
   f.textContent='FRIENDS ('+n+')';const nm=el('span',{textContent:r.clan?r.clan.name:''});nm.dataset.raw=1;c.replaceChildren(el('span',{textContent:'CLAN'}),': ',r.clan?nm:el('span',{textContent:'NONE'}))}catch(e){}}
-return{GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
