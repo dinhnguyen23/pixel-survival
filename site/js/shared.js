@@ -387,3 +387,14 @@ async function peopleLabels(box){const f=box.querySelector('[data-v=pfriends]'),
  try{if(typeof PIXSAVE==='undefined'||!PIXSAVE.token)return;const r=await PIXSAVE.api('mine');if(!box.isConnected)return;const n=(r.near||[]).filter(p=>p.rel==='friend').length;
   f.textContent='FRIENDS ('+n+')';const nm=el('span',{textContent:r.clan?r.clan.name:''});nm.dataset.raw=1;c.replaceChildren(el('span',{textContent:'CLAN'}),': ',r.clan?nm:el('span',{textContent:'NONE'}))}catch(e){}}
 return{petScreen,slash,fade,tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+/* holding the joystick or a button on a phone must never select the text of the page (on an iPhone it selected everything
+   and the game stopped listening), open the long-press menu or the magnifier. Fields where you type still work */
+(()=>{const typing=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'));
+ const clear=()=>{try{const s=getSelection();if(s&&s.rangeCount&&!typing(document.activeElement))s.removeAllRanges()}catch(e){}};
+ document.addEventListener('selectstart',e=>{if(!typing(e.target))e.preventDefault()});
+ document.addEventListener('contextmenu',e=>{if(!typing(e.target))e.preventDefault()});
+ // the joysticks use pointer events, so their touches can be kept away from the browser
+ const stick=t=>!!(t&&t.closest&&t.closest('#stick,#js'));
+ document.addEventListener('touchstart',e=>{if(typing(e.target))return;clear();if(stick(e.target))e.preventDefault()},{passive:false});
+ document.addEventListener('touchmove',e=>{if(stick(e.target))e.preventDefault()},{passive:false});
+ document.addEventListener('selectionchange',()=>{const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!typing(document.activeElement)&&!typing(s.anchorNode&&s.anchorNode.parentElement))s.removeAllRanges()})})();

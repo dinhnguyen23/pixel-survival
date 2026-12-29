@@ -206,3 +206,7 @@ button.pposter{cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-c
  #pixbar .pb{width:36px;min-height:36px;height:36px;border-width:5px}#pixbar .pb svg{width:20px;height:20px}
  #pixbar .pcount{height:36px;padding:0 6px;gap:4px;border-width:3px;font-size:21px}#pixbar .pcount svg{width:16px;height:16px}
 }
+/* ---------- no text selection, no long-press menu and no magnifier while playing (iPhone needs the -webkit- names) (2026-12-29) ---------- */
+html,body,body *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select,[contenteditable]{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+canvas,#stick,#stickKnob,#js,#jk,#controls,#rightBtns,#tb,#pads,#actionBtn,#craftBtn,#skillBtn{touch-action:none}
