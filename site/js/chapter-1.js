@@ -55,6 +55,7 @@
     canvas.style.filter = 'brightness('+SET.light+')';
     PIXMUSIC.set(SET.music, audio.muted);
     if(fitReady) fitCanvas();                                 // ZOOM: bigger pixels and less of the island, or the other way
+    try{ if(audio.ctx && audio.master) audio.master.gain.setTargetAtTime(audio.muted ? 0 : waveVol(), audio.ctx.currentTime, 0.1); }catch(e){}   // the waves follow MUSIC
   }
   /* the same pause screen as in the other chapters (js/shared.js) */
   function pauseGame(quiet){
@@ -392,7 +393,8 @@
   /* ================= CANVAS ================= */
   const canvas = document.getElementById('game');
   canvas.width = CVW; canvas.height = CVH;
-  const ctx = PIXL(canvas, 1);                                   // hard pixels only
+  const screenCtx = PIXL(canvas, 1);                             // hard pixels only
+  let ctx = screenCtx;                                           // drawTile() paints on ctx: the screen, or the picture of the island below
   ctx.imageSmoothingEnabled = false;
 
   /* the game fills the whole window. A room fits the short side, and the long side shows more of the island:
@@ -2291,21 +2293,29 @@
   }, ()=>anyOverlayOpen() || !!cutscene || stormActive, toast);
   window.addEventListener('keydown', (e)=>{ if(!e.repeat && e.key>='1' && e.key<='9' && scene!=='title') invBar.tap(+e.key-1); }, true);
   window.addEventListener('blur', ()=>{ for(const k in keys) keys[k] = false; });
+  /* runs every frame: it only touches the page when something changed, because every change also wakes up the translation (js/lang.js) */
+  const putText = (el, v)=>{ v = String(v); if(el && el.__v!==v){ el.__v = v; el.textContent = v; } };
+  const putShow = (el, on)=>{ const v = on ? 'flex' : 'none'; if(el && el.__d!==v){ el.__d = v; el.style.display = v; } };
+  let heartsKey = '';
   function refreshHUD(){
     invBar.draw();
     const tester = difficulty==='tester';
-    woodCountEl.textContent = tester ? '∞' : resources.wood;
-    stoneCountEl.textContent = tester ? '∞' : resources.stone;
-    gemsBadge.style.display = (resources.gems>0 || tester) ? 'flex' : 'none';
-    gemsCountEl.textContent = tester ? '∞' : resources.gems;
-    { const rb = document.getElementById('rodBadge'); rb.style.display = tools.secretRod ? 'flex' : 'none';
+    putText(woodCountEl, tester ? '∞' : resources.wood);
+    putText(stoneCountEl, tester ? '∞' : resources.stone);
+    putShow(gemsBadge, resources.gems>0 || tester);
+    putText(gemsCountEl, tester ? '∞' : resources.gems);
+    { const rb = document.getElementById('rodBadge'); putShow(rb, tools.secretRod);
       if(tools.secretRod && (Math.random()<0.06 || !rb.dataset.on)){ rb.dataset.on = 1; document.getElementById('rodText').textContent = '🎣 '+glitchName(); } }
-    document.getElementById('potionText').textContent = '🧪 '+potions+'/'+POTION_MAX;
-    document.getElementById('skillText').textContent = skillCd>0 ? Math.ceil(skillCd)+'s' : 'SKILL';
-    colaBadge.style.display = hasSpiderCola ? 'flex' : 'none';
-    let h = '';
-    for(let i=0;i<maxHp;i++) h += '<div class="heart">'+heartSVG(i<player.hp)+'</div>';
-    heartsEl.innerHTML = h;
+    putText(document.getElementById('potionText'), '🧪 '+potions+'/'+POTION_MAX);
+    putText(document.getElementById('skillText'), skillCd>0 ? Math.ceil(skillCd)+'s' : 'SKILL');
+    putShow(colaBadge, hasSpiderCola);
+    const hk = maxHp+','+player.hp;
+    if(hk!==heartsKey){
+      heartsKey = hk;
+      let h = '';
+      for(let i=0;i<maxHp;i++) h += '<div class="heart">'+heartSVG(i<player.hp)+'</div>';
+      heartsEl.innerHTML = h;
+    }
   }
 
   /* ================= PARTICLES ================= */
@@ -2827,7 +2837,7 @@
 
   let last = performance.now();
   function frameLoop(now){
-    const dt = Math.min(0.05, (now-last)/1000);
+    const dt = Math.min(0.1, (now-last)/1000);   // a slow computer still moves at the right speed
     last = now;
     audioTick(dt); PIXMUSIC.play(...song());
     update(dt);
@@ -2943,16 +2953,29 @@
     ctx.fillRect(px+5, py-6, 6, 2);
   }
 
+  /* a tree or a rock looks the same everywhere: painted once with its outline, then copied */
+  const stamps = {};
+  function stamp(key, px, py, paint){
+    let cv = stamps[key];
+    if(!cv){
+      cv = stamps[key] = document.createElement('canvas'); cv.width = 24; cv.height = 28;
+      const P = PIXL(cv, 1), main = ctx;
+      ctx = P; try{ paint(4, 8); P.end(); } finally { ctx = main; }
+    }
+    ctx.drawImage(cv, px-4, py-8);
+  }
   function drawTile(type, px, py, gx, gy, t){
     switch(type){
       case T.WATER: {
-        ctx.fillStyle = '#145a86';
-        ctx.fillRect(px,py,TILE,TILE);
-        const wob = Math.sin(t*2 + gx*0.7 + gy*0.4), wx = (gx*5+gy*3)%8, wy = (gx*7+gy*11)%9;
-        ctx.fillStyle = '#104c74';
-        ctx.fillRect(px+(wx+5)%12, py+(wy+8)%15, 4, 1); ctx.fillRect(px+(wx+1)%12, py+(wy+3)%15, 3, 1);
-        if(wob>0.1){ ctx.fillStyle = '#2b7bab'; ctx.fillRect(px+wx+1,py+wy+3,2,1); ctx.fillRect(px+wx+3,py+wy+2,3,1); ctx.fillRect(px+wx+6,py+wy+3,2,1); }
-        if(wob>0.75){ ctx.fillStyle = '#9fd3ee'; ctx.fillRect(px+wx+3,py+wy+2,2,1); }
+        const wob = Math.sin(t*2 + gx*0.7 + gy*0.4), wx = (gx*5+gy*3)%8, wy = (gx*7+gy*11)%9, lv = wob>0.75 ? 2 : wob>0.1 ? 1 : 0;
+        stamp('w'+wx+','+wy+','+lv, px, py, (px, py)=>{          // one wave picture for each look, copied
+          ctx.fillStyle = '#145a86';
+          ctx.fillRect(px,py,TILE,TILE);
+          ctx.fillStyle = '#104c74';
+          ctx.fillRect(px+(wx+5)%12, py+(wy+8)%15, 4, 1); ctx.fillRect(px+(wx+1)%12, py+(wy+3)%15, 3, 1);
+          if(lv>0){ ctx.fillStyle = '#2b7bab'; ctx.fillRect(px+wx+1,py+wy+3,2,1); ctx.fillRect(px+wx+3,py+wy+2,3,1); ctx.fillRect(px+wx+6,py+wy+3,2,1); }
+          if(lv>1){ ctx.fillStyle = '#9fd3ee'; ctx.fillRect(px+wx+3,py+wy+2,2,1); }
+        });
         if(scene==='outside'){                                       // pixel foam along the beach
           const dry = (x,y)=>world[y] && world[y][x]!==undefined && world[y][x]!==T.WATER, f = Math.sin(t*1.6 + gx + gy) > 0 ? 1 : 2;
           for(const [c0,w] of [['#4fa3cf',f+1],['#dff4ff',f]]){
@@ -2975,24 +2998,24 @@
       }
       case T.TREE: {
         drawTile(T.GRASS, px, py, gx, gy, t);
-        ctx.outline(()=>{
+        stamp('tree', px, py, (px, py)=>ctx.outline(()=>{
           const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); };
           R('#5c3a22',6,10,4,5); R('#7d5231',7,10,1,5);
           R('#1f5e2c',3,-4,10,14); R('#1f5e2c',1,-1,14,9); R('#1f5e2c',2,-3,12,12);
           R('#2f7d38',3,-3,9,10); R('#2f7d38',2,-1,11,7);
           R('#3fa34d',4,-3,6,6); R('#3fa34d',3,-1,8,4); R('#3fa34d',9,4,2,1); R('#3fa34d',4,6,2,1);
           R('#74cf6c',5,-2,3,1); R('#74cf6c',4,-1,1,2); R('#74cf6c',8,1,1,1); R('#1f5e2c',8,4,1,1); R('#1f5e2c',5,5,1,1);
-        }, '#12361b');
+        }, '#12361b'));
         break;
       }
       case T.ROCK: {
         drawTile(T.GRASS, px, py, gx, gy, t);
-        ctx.outline(()=>{
+        stamp('rock', px, py, (px, py)=>ctx.outline(()=>{
           const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); };
           R('#5a5a62',2,7,12,7); R('#5a5a62',4,4,8,10); R('#5a5a62',3,5,10,9);
           R('#7d7d86',4,5,8,7); R('#7d7d86',2,8,9,3); R('#a4a4ae',4,5,5,2); R('#a4a4ae',3,7,3,2); R('#d5d5de',5,5,2,1);
           R('#48484f',9,8,1,2); R('#48484f',10,10,2,1); R('#48484f',6,11,2,1);
-        }, '#232329');
+        }, '#232329'));
         break;
       }
       case T.WALL: {
@@ -3354,6 +3377,32 @@
     renderPlace();
     PIXUI.fade(ctx, SW, SH, fadeAt);
   }
+  /* the ground of the island is painted into a picture and only painted again when the screen moves one tile
+     or 10 times a second (the waves): far less work for the computer than all the tiles every frame */
+  const islandPic = { cv:null, P:null, key:'' };
+  function drawIslandTiles(startTx, startTy, offX, offY, tilesW, tilesH, t){
+    const w = (tilesW+2)*TILE, h = (tilesH+2)*TILE;
+    if(!islandPic.cv) islandPic.cv = document.createElement('canvas');
+    const cv = islandPic.cv;
+    if(cv.width!==w || cv.height!==h || !islandPic.P){ cv.width = w; cv.height = h; islandPic.P = PIXL(cv, 1); islandPic.key = ''; }
+    const step = Math.floor(t*10), key = startTx+','+startTy+','+step;
+    if(key!==islandPic.key){
+      islandPic.key = key;
+      const P = islandPic.P;
+      P.clearRect(0, 0, w, h);
+      ctx = P;
+      try{
+        for(let ty=startTy; ty<=startTy+tilesH+1; ty++){
+          for(let tx=startTx; tx<=startTx+tilesW+1; tx++){
+            if(tx<0||ty<0||tx>=WORLD_W||ty>=WORLD_H) continue;
+            drawTile(world[ty][tx], (tx-startTx)*TILE, (ty-startTy)*TILE, tx, ty, step/10);
+          }
+        }
+        P.end();
+      } finally { ctx = screenCtx; }
+    }
+    ctx.drawImage(cv, offX, offY);
+  }
   function renderPlace(){
 
     const t = performance.now()/1000;
@@ -3367,15 +3416,7 @@
       camX = Math.round(camX); camY = Math.round(camY);
       const startTx = Math.floor(camX/TILE), startTy = Math.floor(camY/TILE);
       const offX = -(camX - startTx*TILE), offY = -(camY - startTy*TILE);
-      const tilesW = Math.ceil(SW/TILE), tilesH = Math.ceil(SH/TILE);
-      for(let ty=startTy; ty<=startTy+tilesH+1; ty++){
-        for(let tx=startTx; tx<=startTx+tilesW+1; tx++){
-          if(tx<0||ty<0||tx>=WORLD_W||ty>=WORLD_H) continue;
-          const px = (tx-startTx)*TILE+offX, py = (ty-startTy)*TILE+offY;
-          if(px<-TILE||py<-TILE||px>SW||py>SH) continue;
-          drawTile(world[ty][tx], px, py, tx, ty, t);
-        }
-      }
+      drawIslandTiles(startTx, startTy, offX, offY, Math.ceil(SW/TILE), Math.ceil(SH/TILE), t);
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x-camX, p.y-camY, 2, 2); });
       if(boat && !player.onBoat) drawBoat(boat.x-camX, boat.y-camY, t, true);
       if(merchantBoat){
@@ -3537,6 +3578,8 @@
 
   /* ================= AUDIO: ocean waves (generated live, no sound files) ================= */
   const audio = { ctx:null, master:null, sceneGain:null, sceneFilter:null, muted:false, acc:0 };
+  // the waves: much quieter than before (was 1), and they follow the MUSIC slider in SETTING
+  const waveVol = ()=>0.3*Math.min(1, (SET.music===undefined ? 0.6 : SET.music)/0.6);
   let waterDist = null, waterDistMax = 6;     // distance (in tiles) from every tile to the nearest water, and how deep inland this island goes
   function computeWaterDist(){
     waterDist = makeGrid(WORLD_W, WORLD_H, 99);
@@ -3561,7 +3604,7 @@
       const ac = new AC();
       audio.ctx = ac;
       audio.master = ac.createGain();
-      audio.master.gain.value = audio.muted ? 0 : 1;
+      audio.master.gain.value = audio.muted ? 0 : waveVol();
       audio.master.connect(ac.destination);
       audio.sceneGain = ac.createGain(); audio.sceneGain.gain.value = 0; audio.sceneGain.connect(audio.master);
       audio.sceneFilter = ac.createBiquadFilter(); audio.sceneFilter.type = 'lowpass'; audio.sceneFilter.frequency.value = 18000;
@@ -3617,7 +3660,7 @@
   function toggleMute(){
     audio.muted = !audio.muted; PIXMUSIC.set(SET.music, audio.muted);
     document.getElementById('muteBtn').textContent = audio.muted ? '🔇' : '🔊';
-    if(audio.ctx) audio.master.gain.setTargetAtTime(audio.muted ? 0 : 1, audio.ctx.currentTime, 0.08);
+    if(audio.ctx) audio.master.gain.setTargetAtTime(audio.muted ? 0 : waveVol(), audio.ctx.currentTime, 0.08);
   }
   // louder at the shore and out at sea, quieter inland, muffled in the cave and tower, silent in fights and cutscenes
   function audioTick(dt){

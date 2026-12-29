@@ -37,7 +37,7 @@ const PIXMUSIC=(()=>{const INFO={
  "grin_and_swing": {"a": 23.75401, "b": 92.32544, "g": 0.861},
  "you_again": {"a": 16.69515, "b": 91.69515, "g": 0.851}};let ac=null,out=null,vol=.6,mute=false,cur=null,want='',loud=1,tok=0,mode='web',tag=null,tagN='',tagUrl='',asks=0,since=0,why='',missing=false;const bufs=new Map(),left={};
 const fileOfSong=n=>(window.PIXSONGS&&PIXSONGS[n])||'assets/music/'+n+'.mp3'; // the one-file game keeps its songs in PIXSONGS
-const gain=()=>mute?0:vol*vol*1.1*(duck?.35:1),run=()=>ac&&ac.state==='running';
+const gain=()=>mute?0:vol*vol*.7*(duck?.35:1)   // .7 (was 1.1 until 2026-12-29): the songs a little quieter in every chapter,run=()=>ac&&ac.state==='running';
 const SIL='data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICA'+'gICA'.repeat(265)+'gA==';
 function wake(e){const real=!e||e.type!=='pointerdown'||e.pointerType==='mouse';           // a finger counts as a real tap only when it is lifted
  try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(x){}               // iPhone: play even with the silent switch on

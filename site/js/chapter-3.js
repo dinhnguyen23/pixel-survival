@@ -209,7 +209,7 @@ addEventListener('keydown',e=>{if(!e.repeat&&e.key>='1'&&e.key<='6')invBar.tap(+
 addEventListener('blur',()=>{for(const k in keys)keys[k]=0});
 
 const song=()=>{if(scene==='menu')return['void_emperor',.6];if(scene==='dead')return[''];if(scene==='end')return['everyone_goes_home',.9];if(scene==='paused')return['snowfall_save_point',.7];if(scene==='fish')return['the_lake_that_hums',.9];if(bossDead)return['last_light',.8];if(scene==='cut')return['boss_battle',.4];return bs.length?['boss_battle']:['void_emperor',.6]};
-let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;update(dt);draw();g.end();PIXMUSIC.play(...song());$('mu').classList.toggle('hid',!['play','paused','ask'].includes(scene));invBar.draw(['play','paused','ask','fish'].includes(scene));requestAnimationFrame(loop)}requestAnimationFrame(loop);
+let last=0;function loop(t){const dt=Math.min(.1,(t-last)/1000||0);last=t;update(dt);draw();g.end();PIXMUSIC.play(...song());$('mu').classList.toggle('hid',!['play','paused','ask'].includes(scene));invBar.draw(['play','paused','ask','fish'].includes(scene));requestAnimationFrame(loop)}requestAnimationFrame(loop);
 
 GAME.get3=()=>scene==='dead'&&lives<=0?{data:'',status:'Chapter 3: game over',look:JSON.stringify({SKIN:SK,OWN,SET})}:['play','paused','ask'].includes(scene)&&hp>0?{data:saveCode(),status:'Chapter 3: '+(bossDead?'boss beaten':arena?'boss fight':'Under World')+', '+DIFF[diff].n.toLowerCase(),look:JSON.stringify({SKIN:SK,OWN,SET})}:null;
 /* playing together (js/team.js): d = a hit on the Demorgon by somebody else */
