@@ -290,10 +290,10 @@
         if(!m.alive || m.isBoss || m.oneHit || m.airborne || m.vanished || hit.has(m)) return;   // boss fights keep their own hit rules
         const mcx = m.x+m.w/2, mcy = m.y+m.h/2;
         if(Math.hypot(player.x+8-mcx, player.y+8-mcy) < 10 + Math.max(m.w,m.h)/2){
-          hit.add(m); m.hp -= 5; m.hurtTimer = 0.3;
+          hit.add(m); m.hp -= 5; m.hurtTimer = 0.3; teamHit(f, m, 5);
           const killed = m.hp<=0;
           spawnSlash(mcx, mcy, killed, 'inside');
-          if(killed){ m.alive = false; dropCoin(m); if(!m.isSummon) m.respawnTimer = MONSTER_RESPAWN; }
+          if(killed){ m.alive = false; dropCoin(m); if(!m.isSummon) m.respawnTimer = MONSTER_RESPAWN/PIXTEAM.more(); }
         }
       });
     }
@@ -2417,25 +2417,25 @@
       spawnSlash(tx*TILE+8, ty*TILE+8, broke, 'outside');
       if(broke){
         world[ty][tx] = T.GRASS;
-        resources.wood += 1;
-        toast('+1 Wood');
-        queueRespawn('world', tx, ty, TREE_RESPAWN, T.TREE);
+        const got = PIXTEAM.gain(1); resources.wood += got;     // more players: more to collect
+        toast('+'+got+' Wood');
+        queueRespawn('world', tx, ty, TREE_RESPAWN/PIXTEAM.more(), T.TREE); PIXTEAM.emit('t',['world',tx,ty,T.GRASS,T.TREE,TREE_RESPAWN]);
       }
     } else if(tile === T.ROCK){
       if(!tools.pickaxe){ toast('Need a Pickaxe to mine!'); return; }
       spawnChopParticles(tx*TILE+8, ty*TILE+8, '#9c9ca0');
       if(hitTile('outside',tx,ty,ROCK_HITS)){
         world[ty][tx] = T.GRASS;
-        resources.stone += 1;
+        const got = PIXTEAM.gain(1); resources.stone += got;
         rocksMined += 1;
-        toast('+1 Stone');
-        queueRespawn('world', tx, ty, ROCK_RESPAWN, T.ROCK);
+        toast('+'+got+' Stone');
+        queueRespawn('world', tx, ty, ROCK_RESPAWN/PIXTEAM.more(), T.ROCK); PIXTEAM.emit('t',['world',tx,ty,T.GRASS,T.ROCK,ROCK_RESPAWN]);
       }
     } else if(tile === T.CHEST){
       world[ty][tx] = T.CHEST_OPEN;
-      resources.gems += 5;
-      toast('Treasure! +5 Gems');
-      queueRespawn('world', tx, ty, CHEST_RESPAWN, T.CHEST);
+      const got = PIXTEAM.gain(5); resources.gems += got;
+      toast('Treasure! +'+got+' Gems');
+      queueRespawn('world', tx, ty, CHEST_RESPAWN/PIXTEAM.more(), T.CHEST); PIXTEAM.emit('t',['world',tx,ty,T.CHEST_OPEN,T.CHEST,CHEST_RESPAWN]);
     }
   }
 
@@ -2453,11 +2453,11 @@
       spawnChopParticles(tx*TILE+8, ty*TILE+8, '#b9c7dc');
       if(hitTile('cave',tx,ty,ORE_HITS)){
         caveGrid[ty][tx] = T.CAVE_FLOOR;
-        resources.stone += 2;
+        const got = PIXTEAM.gain(2); resources.stone += got;
         rocksMined += 1;
-        if(Math.random() < 0.25){ resources.gems += 1; toast('+2 Stone, +1 Gem!'); }
-        else toast('+2 Stone');
-        queueRespawn('cave', tx, ty, ORE_RESPAWN, T.CAVE_ORE);
+        if(Math.random() < 0.25){ resources.gems += 1; toast('+'+got+' Stone, +1 Gem!'); }
+        else toast('+'+got+' Stone');
+        queueRespawn('cave', tx, ty, ORE_RESPAWN/PIXTEAM.more(), T.CAVE_ORE); PIXTEAM.emit('t',['cave',tx,ty,T.CAVE_FLOOR,T.CAVE_ORE,ORE_RESPAWN]);
       }
     }
   }
@@ -2472,13 +2472,14 @@
       const mcx = m.x+m.w/2, mcy = m.y+m.h/2;
       const hitRange = 8 + Math.max(m.w,m.h)/2;
       if(Math.hypot(ax-mcx, ay-mcy) < hitRange){
-        m.hp -= (m.oneHit ? 1 : playerDamage);
-        m.hurtTimer = 0.3;
+        const d = m.oneHit ? 1 : playerDamage;
+        m.hp -= d;
+        m.hurtTimer = 0.3; teamHit(f, m, d);
         const killed = m.hp<=0;
         spawnSlash(mcx, mcy, killed, 'inside');
         if(killed){
           m.alive = false; dropCoin(m);
-          if(!m.isSummon) m.respawnTimer = m.isBoss ? BOSS_RESPAWN : MONSTER_RESPAWN;
+          if(!m.isSummon) m.respawnTimer = (m.isBoss ? BOSS_RESPAWN : MONSTER_RESPAWN)/PIXTEAM.more();
           toast(m.isBoss ? 'The boss is weakening...' : (m.isSpider ? 'Spider Cola crushed!' : (m.isSummon ? 'Slime destroyed!' : 'Monster defeated!')));
         }
       }
@@ -2735,8 +2736,51 @@
     document.getElementById('gameoverOverlay').classList.remove('hidden');
   }
 
+  /* ================= PLAYING TOGETHER (js/team.js) =================
+     The world is made from the game code, so it is the same for everybody. A tree, a rock, ore or a chest that somebody takes
+     goes for everybody ('t'). A hit on a monster counts for everybody in the same room ('h'): they share its health.
+     More players: more monsters on the tower floors, and more health (PIXTEAM.more and PIXTEAM.tough). */
+  const placeOf = ()=>scene==='inside' ? 'f'+currentFloor : ['outside','cave','merchantFight','hermitFight','voidFight'].includes(scene) ? scene : '';
+  const floorOf = a=>a==='merchantFight' ? merchantBossFloor : a==='hermitFight' ? hermitFloor : a==='voidFight' ? voidFloor : /^f[0-2]$/.test(a) ? floors[+a[1]] : null;
+  function teamHit(f, m, d){ if(PIXTEAM.on) PIXTEAM.emit('h', [placeOf(), f.monsters.indexOf(m), d]); }
+  function teamFloor(f){
+    if(!PIXTEAM.on || !f) return;
+    if(!f.isBoss && /^floor/.test(f.respawnTag||'')){     // more monsters on the floors of the tower
+      if(!f.base) f.base = f.monsters.length;
+      const want = Math.min(f.base*4, Math.round(f.base*PIXTEAM.more()));
+      for(let i=f.monsters.length; i<want; i++){
+        const o = f.monsters[i % f.base], k = Math.floor(i / f.base);
+        const m = makeMonster(Math.min(IW-3, Math.max(2, Math.round(o.spawnX/TILE) + (k%2 ? k : -k))), Math.min(IH-3, Math.max(2, Math.round(o.spawnY/TILE) + (k%3 ? 1 : -1))), o._base||o.maxHp, false, o.dmg);
+        f.monsters.push(m);
+      }
+    }
+    PIXTEAM.toughen(f.monsters, 'hp', 'maxHp');
+  }
+  const PIXTEAM_ON = {
+    t(d){ if(!Array.isArray(d)) return; const [ref, x, y, after, back, time] = d; if(ref!=='world' && ref!=='cave') return;
+      const g = ref==='world' ? world : caveGrid; if(!g || !g[y] || g[y][x]!==back || !Number.isInteger(after)) return;
+      g[y][x] = after; hitsMap.delete(hitKey(ref==='world'?'outside':'cave', x, y)); queueRespawn(ref, x, y, Math.max(5, +time||30)/PIXTEAM.more(), back); },
+    h(d){ if(!Array.isArray(d) || d[0]!==placeOf()) return; const f = floorOf(d[0]), m = f && f.monsters[d[1]], dmg = Math.min(20, Math.max(0, +d[2]||0));
+      if(!m || !m.alive || m.airborne || m.vanished) return; m.hp -= dmg; m.hurtTimer = 0.2;
+      if(m.hp<=0){ m.alive = false; if(!m.isSummon) m.respawnTimer = (m.isBoss ? BOSS_RESPAWN : MONSTER_RESPAWN)/PIXTEAM.more(); spawnSlash(m.x+m.w/2, m.y+m.h/2, true, 'inside'); checkCleared(f); } }
+  };
+  /* the others, drawn where they are. ox, oy: the camera outside */
+  function drawMates(ox=0, oy=0){
+    if(!PIXTEAM.on) return;
+    for(const o of PIXTEAM.here(placeOf())){
+      const x = Math.round(o.x)-ox, y = Math.round(o.y)-oy;
+      if(x<-32 || y<-32 || x>CVW+32 || y>CVH+32) continue;
+      ctx.save(); if(o.h<=0) ctx.globalAlpha = 0.4;
+      if(o.x2.b) drawBoat(x, y+3, performance.now()/1000, false);
+      ctx.outline(()=>drawPlayerOn(ctx, x, y-(o.x2.b?3:0), o.m && Math.floor(o.ph)%2 ? 1 : 0, !!o.f, false, !!o.x2.ar, o.lk));
+      ctx.restore();
+      PIXTEAM.tag(ctx, o, x+8, y-6, 0.75);
+    }
+  }
+
   /* ================= UPDATE ================= */
   function updateMonsters(f, dt){
+    teamFloor(f);
     f.monsters.forEach(m=>{
       if(!m.alive){
         if(m.isSummon) return; // summoned slimes never come back
@@ -3186,11 +3230,11 @@
     ctx.restore();
   }
   function drawPet(ox=0, oy=0){ PIXHERO.pet(ctx, SKIN, scene, player.x+8, player.y+16, player.facing==='left', 1, ox, oy); }
-  function drawPlayerOn(g, px, py, bob, flip, ghost, armored){
+  function drawPlayerOn(g, px, py, bob, flip, ghost, armored, look){
     g.save();
     if(flip){ g.translate(px+16, py); g.scale(-1,1); px=0; py=0; } else { g.translate(px,py); px=0; py=0; }
     if(ghost){ g.globalAlpha = 0.35; }
-    PIXHERO.draw(g, SKIN, bob, armored);                         // the same character as in every chapter
+    PIXHERO.draw(g, look||SKIN, bob, armored);                         // the same character as in every chapter
     g.restore();
     g.globalAlpha = 1;
   }
@@ -3341,6 +3385,9 @@
       } else {
         drawPet(camX, camY); drawPlayer(Math.round(player.x)-camX, Math.round(player.y)-camY);
       }
+      drawMates(camX, camY);
+      {
+      }
       if(fishCast){ // thrown line, bobber and the white circle where it landed
         const age = performance.now() - fishCast.t0;
         const sx = player.x+8-camX, sy = player.y+4-camY, tx2 = fishCast.x-camX, ty2 = fishCast.y-camY;
@@ -3364,7 +3411,7 @@
         }
       }
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
-      drawPet(); drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y); drawMates();
     } else if(scene==='inside'){
       const f = floors[currentFloor];
       for(let ty=0; ty<IH; ty++){
@@ -3373,7 +3420,7 @@
         }
       }
       f.monsters.forEach(m=>drawMonster(m));
-      drawPet(); drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y); drawMates();
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
     } else if(scene==='merchantFight'){
       const f = merchantBossFloor;
@@ -3385,7 +3432,7 @@
       drawGasCloud(f);
       f.monsters.forEach(m=>drawMonster(m));
       drawMeteors(f);
-      drawPet(); drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y); drawMates();
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
     } else if(scene==='voidFight'){
       const f = voidFloor;
@@ -3400,7 +3447,7 @@
       drawSwords(f, 'ground');
       drawMeteors(f);
       f.monsters.forEach(m=>drawMonster(m));
-      drawPet(); drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y); drawMates();
       drawPillars(f, 'air');
       drawSwords(f, 'air');
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
@@ -3420,7 +3467,7 @@
       drawNukeGround(f);
       drawSwords(f, 'ground');
       f.monsters.forEach(m=>drawMonster(m));
-      drawPet(); drawPlayer(player.x, player.y);
+      drawPet(); drawPlayer(player.x, player.y); drawMates();
       drawSwords(f, 'air');
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
@@ -3584,16 +3631,19 @@
 
   /* ================= INIT ================= */
   restore();
-  genIsland();
-  computeWaterDist();
-  genCave();
-  floors = [genFloor(0), genFloor(1), genFloor(2)];
+  PIXTEAM.seeded(()=>{                                   // playing together: the same world for everybody
+    genIsland();
+    computeWaterDist();
+    genCave();
+    floors = [genFloor(0), genFloor(1), genFloor(2)];
+  });
   currentFloor = 0;
   refreshHUD();
   fitCanvas();
 
   /* ================= PLAYER ACCOUNT: save everything, load everything ================= */
   function snapshot(){
+    if(PIXTEAM.code) return null;                        // a game for many players is not saved
     if(wiped || scene==='gameover' && livesLeft<=0 && difficulty!=='normal') return { data:'', status:'Chapter 1: game over', look:JSON.stringify({SKIN,OWN,SET}) };
     if(!['outside','cave','inside'].includes(scene) || cutscene || player.hp<=0 || stormActive || stormOverlayOpen || merchantBossState==='fighting' || hermitFightState==='fighting' || voidFightState==='fighting') return null;
     const s = { v:1, difficulty, lives: livesLeft===Infinity ? -1 : livesLeft, scene, currentFloor, maxHp, playerDamage, playerSpeedMultiplier,
@@ -3625,7 +3675,9 @@
   }
   PIXUI.purse = SET;
   PIXSAVE.start({ id:'ch1', menu:()=>scene==='title', get:snapshot,
-    begin:()=>PIXUI.start(1, { load:()=>loadSnapshot(PIXSAVE.data('ch1')), pick:startGame, modes:Object.fromEntries(DIFF_ORDER.map(k=>[k,DIFFICULTIES[k].lives])),
+    begin:()=>PIXTEAM.code ? PIXTEAM.start({ on:PIXTEAM_ON, ready:m=>PIXTEAM.seeded(()=>startGame(m), 'start'),
+      me:()=>{ const a = placeOf(); return a && !cutscene ? { a, x:Math.round(player.x), y:Math.round(player.y), f:player.facing==='left'?1:0, m:player.moving?1:0, h:Math.max(0,player.hp), mh:maxHp, lk:SKIN, x2:{ b:player.onBoat?1:0, ar:armor.equipped?1:0 } } : null; } }) :
+      PIXUI.start(1, { load:()=>loadSnapshot(PIXSAVE.data('ch1')), pick:startGame, modes:Object.fromEntries(DIFF_ORDER.map(k=>[k,DIFFICULTIES[k].lives])),
       saved:()=>{ try{ const s = JSON.parse(PIXSAVE.data('ch1')); return [s.difficulty,s.lives]; }catch(e){ return null; } } }),
     look:d=>{ Object.assign(SKIN,d.SKIN); Object.assign(OWN,d.OWN); Object.assign(SET,d.SET); applySettings(); persist(); } });
   requestAnimationFrame((n)=>{ last=n; requestAnimationFrame(frameLoop); });

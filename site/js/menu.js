@@ -14,14 +14,14 @@ for(const l of groups){const c=l[0],word=make('i',{hidden:true}),a=card(c,'Chapt
  if(c.lock)a.append(make('div',{className:'plock',innerHTML:PIXUI.LOCK}));cards.push([c,word,a]);nav.append(a)}
 /* shop, classes, achievements and the account open in the frame (js/hub.js) and need the account. The other screens are in js/shared.js.
    The skin screen opens there too for a player who made own items, to pick one of them */
-const LOCAL={set:PIXUI.settings,skin:b=>PIXSAVE.items()?void(location.hash='hub-skin'):PIXUI.skin(b),team:b=>PIXPLAYERS.team(b)},NEED={shop:'The shop needs an account. Log in or register here.',classes:'Classes need an account. Log in or register here.',ach:'Achievements need an account. Log in or register here.',account:'Log in or register here.',online:'Playing online needs an account. Log in or register here.'};
+const LOCAL={set:PIXUI.settings,skin:b=>PIXSAVE.items()?void(location.hash='hub-skin'):PIXUI.skin(b),team:b=>PIXPLAYERS.team(b)},NEED={shop:'The shop needs an account. Log in or register here.',classes:'Classes need an account. Log in or register here.',ach:'Achievements need an account. Log in or register here.',account:'Log in or register here.',online:'Multiplayer needs an account. Log in or register here.'};
 const login=(text,then)=>{PIXUI.close();want=then;PIXSAVE.say(text);const f=document.querySelector('#account .pn');if(f){f.scrollIntoView({block:'center',behavior:'smooth'});f.focus({preventScroll:true})}};
-// an online game: #new-CODE starts it, #play-CODE joins it. A friend's invite link is also #play-CODE
+// a game for many players: #new-CODE starts it, #play-CODE joins it (from the list in MULTIPLAYER, or from TEAM UP)
 const play=(code,make)=>{location.hash=(make?'new-':'play-')+code};
-const online=back=>PIXSAVE.name?PIXUI.progress().open(4)?PIXUI.online(back,play):PIXUI.locked(4,back,{why:'online'}):login(NEED.online,()=>online(back));
+const online=back=>PIXSAVE.name?PIXUI.online(back,play):login(NEED.online,()=>online(back));
 const open=(k,back)=>LOCAL[k]?LOCAL[k](back):PIXSAVE.name?void(location.hash='hub-'+k):login(NEED[k],'hub-'+k);
 PIXUI.nav=open;PIXPLAYERS.start({play,home:()=>!now});let ach=null;
-for(const[t,f]of[...(PIXNET.on?[['PLAY ONLINE',online]]:[]),['SETTING',b=>open('set',b)],['HOW TO PLAY',b=>PIXUI.howAll(b)],['SKIN',b=>open('skin',b)],['SHOP',b=>open('shop',b)],['ACHIEVEMENTS',b=>open('ach',b)],['CREDITS',PIXUI.credits]]){const b=make('button',{type:'button',className:'pb',textContent:t,onclick:()=>f(()=>{PIXUI.close();b.focus({preventScroll:true})})});if(t==='PLAY ONLINE')b.classList.add('go');if(t==='ACHIEVEMENTS')ach=b;menu.append(b)}
+for(const[t,f]of[...(PIXNET.on?[['MULTIPLAYER',online]]:[]),['SETTING',b=>open('set',b)],['HOW TO PLAY',b=>PIXUI.howAll(b)],['SKIN',b=>open('skin',b)],['SHOP',b=>open('shop',b)],['ACHIEVEMENTS',b=>open('ach',b)],['CREDITS',PIXUI.credits]]){const b=make('button',{type:'button',className:'pb',textContent:t,onclick:()=>f(()=>{PIXUI.close();b.focus({preventScroll:true})})});if(t==='MULTIPLAYER')b.classList.add('go');if(t==='ACHIEVEMENTS')ach=b;menu.append(b)}
 // a locked chapter says how to open it
 const words=()=>{const p=PIXUI.progress();cards.forEach(([c,w,a])=>{const shut=!p.open(c.n),t=shut?p.text:'';if(w.dataset.t!==t){w.dataset.t=t;w.textContent=t}w.hidden=!shut;a.classList.toggle('locked',shut)});const n=PIXSAVE.claims(),t='ACHIEVEMENTS'+(n?' ('+n+')':'');if(ach.dataset.t!==t)ach.dataset.t=ach.textContent=t};
 // each chapter is its own page: #chapter-1 ... The number after # tells the page of Chapters 2 and 3 which one to start
@@ -29,9 +29,11 @@ const show=()=>{const g=/^#(new|play)-(\w+)$/.exec(location.hash),code=g&&PIXNET
  if(code&&!PIXSAVE.name){history.replaceState(null,'',location.pathname);login('Your friend invites you to play! Log in or register here.',g[1]+'-'+code)}
  const m=/^#chapter-(\d+)/.exec(location.hash),c=m&&PIXUI.CHAPTERS.find(c=>c.n===+m[1]),hub=/^#hub-\w+$/.test(location.hash),n=c?c.n:hub||code&&PIXSAVE.name?location.hash:0;if(n===now)return;now=n;if(n&&early&&early.page!==(c||{}).page)early.stop.abort();main.hidden=!!n;frame.hidden=!n;PIXUI.close();frame.src=c?c.page+HTML+'#'+n:hub?'chapter-5'+HTML+n:n?PIXUI.CHAPTERS.find(c=>c.n===+code[0]).page+HTML+'?'+code+'#'+g[1]:'about:blank';if(!n){window.scrollTo(0,0);if(look)look();words()}};
 frame.addEventListener('load',()=>{if(now)frame.contentWindow.focus()});
-addEventListener('message',e=>{if(e.source===frame.contentWindow&&e.data==='pix-home')location.hash=''});
+addEventListener('message',e=>{if(e.source!==frame.contentWindow)return;if(e.data==='pix-home')location.hash='';const c=typeof e.data==='string'&&/^pix-room-(\w+)$/.exec(e.data);if(c&&PIXNET.read(c[1]))location.hash='play-'+c[1]}); // pix-room: the team goes on to the next chapter
 addEventListener('hashchange',show);
-look=PIXSAVE.mount(document.getElementById('account'),()=>{words();const w=want;want='';if(typeof w==='function')w();else if(w)location.hash=w},PIXPLAYERS.buttons); // log in here, for all chapters
+// ACCOUNT, PLAYERS and LOG OUT show beside the name when the player is logged in
+const acc=()=>{const b=make('button',{type:'button',textContent:'ACCOUNT',onclick:()=>open('account')});return b};
+look=PIXSAVE.mount(document.getElementById('account'),()=>{words();const w=want;want='';if(typeof w==='function')w();else if(w)location.hash=w},()=>[acc(),...PIXPLAYERS.buttons()]); // log in here, for all chapters
 show();
 words();setInterval(()=>{if(!now)words()},1000);
 /* ---------- the code of a chapter comes in before it is opened: for the chapter the player will most likely open, when this page is ready,

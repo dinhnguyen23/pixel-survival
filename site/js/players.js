@@ -1,9 +1,9 @@
 /* ===== PLAYERS, FRIENDS, CLANS AND TEAMS =====
    The PLAYERS button beside LOG OUT on the Home screen. Everything is kept by the account server (_worker.js), so it needs a log in.
    Friends, clans and teams always need a yes from the other side, and players can only chat inside an online game.
-   TEAM UP makes a new online game (js/online.js) and calls friends or clan members into it. It shows only when there is a game server. */
+   PLAY WITH FRIENDS (TEAM UP) makes a new game with a waiting room (js/online.js) and calls friends or clan members into it. It shows only when there is a game server. */
 const PIXPLAYERS=(()=>{'use strict';
-const{el,button,screen,row}=PIXUI,ASK=40000; // how often the Home screen looks for new requests and invites
+const{el,button,screen,row}=PIXUI,ASK=20000; // how often the Home screen looks for new requests and invites
 let me=null,play=null,atHome=()=>false,back=null,tab='all',body=null,note=null,turn=0,opener=null,call=null,said='',user='';const no=new Set();
 const SEEN={now:'online now',today:'today',yesterday:'yesterday',week:'this week',month:'this month',long:'long ago'};
 const WRONG={nobody:'That is not here any more.',slow:'That was a lot at once. Try again later.',many:'The friend list is full.',clanfull:'The clan is full, or the player is in a clan already.',noclan:'You are not in a clan.',inclan:'Leave your clan first.',hasclan:'That player is in a clan already.',taken:'That clan name is taken.',rude:'Choose another name for your clan.',short:'Use 2 to 20 letters or numbers.',lead:'Only the leader of the clan can do that.',friend:'Only friends can be invited.',out:'Log out and log in again, then it works.'};
@@ -75,14 +75,34 @@ function person(p){const now=me.near.find(q=>q.name===p.name)||p,stay=()=>person
  parts.push(sure('BLOCK',act('block',{...o,on:true},'Blocked. You do not see each other in the list any more.',again)));
  screen('PLAYER',[el('div',{className:'pface'},face(p.who,7),raw('b',{textContent:p.name}),...(now.clan?[el('span',{},el('span',{textContent:'Clan:'}),' ',raw('span',{textContent:now.clan}))]:[]),seen(now)),...parts,note],again)}
 
-/* ---------- team up: pick who comes, then the game starts ---------- */
-async function team(onBack,first=''){body=null;if(!PIXUI.progress().open(4))return PIXUI.locked(4,onBack,{why:'online'});note=el('p',{className:'pmsg',role:'status'});const men=el('div',{className:'pmen'},dim('One moment...')),pick=new Set(first?[first]:[]),max=PIXNET.CAP-1;
- const go=n=>async b=>{if(!pick.size)return tell('Pick at least one player.');b.disabled=true;const code=PIXNET.code(n);let sent=0,bad=null;for(const name of pick)try{await PIXSAVE.api('team',{name,code});sent++}catch(e){bad=e}if(!sent){b.disabled=false;return tell(wrong(bad))}play(code,true)};
- screen('TEAM UP',[el('p',{textContent:'Pick up to '+max+' friends or clan members. They see your invite on their Home screen for 10 minutes.'}),men,h('START A GAME'),el('div',{className:'ponline'},...PIXUI.starts((n,b)=>go(n)(b),()=>team(onBack,first))),note],onBack);
+/* ---------- PLAY WITH FRIENDS: pick who comes (friends who are online, the clan), then the waiting room ---------- */
+async function team(onBack,first=''){body=null;note=el('p',{className:'pmsg',role:'status'});const men=el('div',{className:'pmen'},dim('One moment...')),quick=el('div',{className:'ptwo'}),pick=new Set(first?[first]:[]),max=PIXNET.CAP-1;
+ const go=n=>async b=>{if(!pick.size)return wait(PIXNET.code(n),{host:true,back:onBack});b.disabled=true;const code=PIXNET.code(n),asked=[];let bad=null;for(const name of pick)try{await PIXSAVE.api('team',{name,code});asked.push(name)}catch(e){bad=e}if(!asked.length){b.disabled=false;return tell(wrong(bad))}wait(code,{host:true,asked,back:onBack})};
+ screen('PLAY WITH FRIENDS',[el('p',{textContent:'Invite your friends who are online, or your whole clan. They see your invite on their Home screen for 10 minutes. Then you all wait in the waiting room, and you start the game when you want, also alone.'}),quick,men,h('START A GAME'),el('div',{className:'ponline'},...PIXUI.starts((n,b)=>go(n)(b),()=>team(onBack,first))),note],onBack);
  try{await load()}catch(e){men.replaceChildren();return tell(wrong(e))}
- const l=me.near.filter(p=>p.rel==='friend'||p.mate);men.replaceChildren(...(l.length?l.map(p=>{const b=el('button',{type:'button',className:'pwho',onclick:()=>{if(pick.has(p.name))pick.delete(p.name);else if(pick.size<max)pick.add(p.name);paint()}},face(p.who,2),el('span',{},raw('b',{textContent:p.name}),seen(p)),el('i')),w=el('div',{className:'pman'},b),paint=()=>{const on=pick.has(p.name);w.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.lastChild.textContent=on?'✔':''};paint();return w}):[dim('No friends yet. Look for them in PLAYERS and press + FRIEND.')]))}
+ // friends who are online first, then the clan, then the other friends
+ const on=p=>p.rel==='friend'&&p.seen==='now',l=[...me.near.filter(on),...me.near.filter(p=>p.mate&&!on(p)),...me.near.filter(p=>p.rel==='friend'&&!on(p)&&!p.mate)].filter((p,i,a)=>a.indexOf(p)===i),rows=[];
+ const all=(t,f)=>{const g=l.filter(f);return g.length?button(t+' ('+g.length+')',()=>{for(const p of g)if(pick.size<max)pick.add(p.name);for(const r of rows)r()}):null};
+ quick.replaceChildren(...[all('ALL ONLINE FRIENDS',on),me.clan?all('MY WHOLE CLAN',p=>p.mate):null].filter(Boolean));
+ men.replaceChildren(...(l.length?l.map(p=>{const b=el('button',{type:'button',className:'pwho',onclick:()=>{if(pick.has(p.name))pick.delete(p.name);else if(pick.size<max)pick.add(p.name);paint()}},face(p.who,2),el('span',{},raw('b',{textContent:p.name}),...(p.mate?[el('span',{className:'pclan',textContent:'clan'})]:[]),seen(p)),el('i')),w=el('div',{className:'pman'},b),paint=()=>{const on=pick.has(p.name);w.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.lastChild.textContent=on?'✔':''};paint();rows.push(paint);return w}):[dim('No friends yet. Look for them in PLAYERS and press + FRIEND.')]))}
+/* ---------- the waiting room: a hall of a castle (js/hall.js) with everybody who is here. The player who made it presses START GAME:
+   the door in the north opens, everybody walks in, and the game opens (the chapter, in the same room).
+   host: made it (the room is made now), asked: the names that were invited, they come in without a question */
+async function wait(code,{host=false,asked=[],back:onBack=()=>PIXUI.close()}={}){body=null;note=el('p',{className:'pmsg',role:'status'});const n=+code[0],c=PIXUI.CHAPTERS.find(x=>x.n===n),hall=PIXHALL.make(),who=el('p',{className:'dim'}),start=button('START GAME',()=>{if(!r||going)return;r.start();done()},'go'),info=el('p',{className:'plast'});
+ let r=null,clock=0,gone=false,going=false,others=[];const names=new Set(asked.map(a=>a.toLowerCase())),mine=PIXUI.look().SKIN;start.hidden=true;who.dataset.raw=1;
+ const leave=()=>{gone=true;clearInterval(clock);hall.stop();if(r)r.leave();r=null};
+ function done(){if(gone||going)return;going=true;clearInterval(clock);start.hidden=true;info.textContent='The door opens!';hall.go(()=>{if(gone)return;gone=true;const q=r;r=null;if(q)q.leave();play(code,false)})}
+ screen('WAITING ROOM',[el('h3',{},el('span',{textContent:'Chapter '+n}),': ',el('span',{textContent:c?c.name:''})),hall.canvas,info,who,start,note],()=>{leave();onBack()},'LEAVE','mid');
+ hall.set([{n:PIXSAVE.name,lk:mine,me:true}]);
+ try{r=await PIXNET.join(code,host,{wait:host,lobby:true,auto:name=>names.has(name.toLowerCase()),started:done})}catch(e){if(!gone)tell(PIXNET.why(e));return}
+ if(gone){r.leave();return}if(!host&&r.started){hall.set([{n:PIXSAVE.name,lk:mine,me:true}]);return done()} // the game started already: straight in
+ r.presence({v:0,n:PIXSAVE.name,lk:mine});
+ r.onPeers(c=>{others=c.peers.filter(p=>!p.me&&p.presence&&p.presence.v===0).map(p=>({n:String(p.presence.n||'?').slice(0,20),lk:p.presence.lk&&typeof p.presence.lk==='object'&&JSON.stringify(p.presence.lk).length<2000?p.presence.lk:null}))},e=>{if(!gone){leave();tell(PIXNET.why(e))}});
+ const paint=()=>{if(!r||going)return;if(!hall.canvas.isConnected){leave();return}const l=[{n:PIXSAVE.name,lk:mine,me:true},...others];hall.set(l);who.textContent=l.map(p=>p.n).join(', ');
+  info.textContent=host?'Waiting for your friends. Press START GAME when you are ready, also alone.':'Waiting for '+r.name+' to start the game.';start.hidden=!host;start.textContent='START GAME ('+l.length+')'};
+ paint();clock=setInterval(paint,1000)}
 /* somebody calls: JOIN goes into the game */
-const invite=t=>el('div',{className:'pcall'},el('p',{textContent:t.by+' invites you to play Chapter '+t.code[0]+'!'}),el('div',{className:'ptwo'},button('JOIN GAME',()=>{if(!PIXUI.progress().open(+t.code[0])){const l=!!body;body=null;answer(t);return PIXUI.locked(+t.code[0],()=>l?again():PIXUI.close(),{why:'invite'})}answer(t);play(t.code,false)},'go'),button('NO',()=>answer(t))));
+const invite=t=>el('div',{className:'pcall'},el('p',{textContent:t.by+' invites you to play Chapter '+t.code[0]+'!'}),el('div',{className:'ptwo'},button('JOIN GAME',()=>{if(!PIXUI.progress().open(+t.code[0])){const l=!!body;body=null;answer(t);return PIXUI.locked(+t.code[0],()=>l?again():PIXUI.close(),{why:'invite'})}answer(t);wait(t.code)},'go'),button('NO',()=>answer(t))));
 function answer(t){me.teams=me.teams.filter(q=>q!==t);PIXSAVE.api('teamDone',{name:t.by}).catch(()=>{});badge();if(body)fill()}
 
 /* ---------- on the Home screen: the button and the invites ---------- */
@@ -91,4 +111,4 @@ function badge(){const n=news(),t=count('PLAYERS',n.friends+n.clans);if(opener&&
 const buttons=()=>{if(!PIXSAVE.online)return[];said='';opener=button('PLAYERS',b=>open(()=>{PIXUI.close();if(opener)opener.focus({preventScroll:true})}));badge();return[opener]};
 const look=()=>{badge();if(PIXSAVE.token&&atHome()&&!document.hidden)load().catch(()=>{})};
 function start(o){play=o.play;atHome=o.home;setInterval(look,ASK);setTimeout(look,1500);setInterval(badge,1000);document.addEventListener('visibilitychange',look)}
-return{start,buttons,open,team}})();
+return{start,buttons,open,team,wait}})();

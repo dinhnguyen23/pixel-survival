@@ -31,7 +31,8 @@ main{justify-content:flex-start;padding-top:max(66px,50vh - 282px)} /* in the mi
 #account[data-view=out] label{flex:1 1 0}
 #account[data-view=out] label input{max-width:none}
 #account[data-view=out] button{flex:0 0 auto;padding:2px 22px}
-#account[data-view=in] .pwb{margin-left:auto}#account[data-view=in] button{padding:2px 32px}
+#account[data-view=in] .pwb{margin-left:auto}#account[data-view=in] button{padding:2px 20px}
+#account p.ps:empty{display:none}
 }
 #account:not([data-view=in],[data-view=out]){max-width:480px}
 /* a tablet or a phone: two by two */

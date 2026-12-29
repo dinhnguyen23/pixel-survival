@@ -140,7 +140,7 @@ function reset(){const d=Object.assign({},read(me.name)||me),m=SRV&&meta(d.name)
 function claims(){const d=me&&(read(me.name)||me);if(!d)return 0;let five={};try{five=JSON.parse(d.ch5).a||{}}catch(e){}return[(acc4(d)||{}).ach||{},five].reduce((n,l)=>n+Object.values(l).filter(x=>x===1).length,0)}
 /* a line in the account box that tells how the sync goes */
 const NET={ok:'Synced. Log in with the same username on any device to play on.',wait:'Syncing...',off:'No connection to the server. The game saves here and syncs later.',out:'This device does not sync now. Log out and log in again.',big:'This save is too big to sync. It stays on this device.'};
-const shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=NET[net]||NET.wait};
+const netText=()=>net==='ok'||net==='wait'||!NET[net]?'':NET[net],shown=()=>{const e=(box||spot)&&q('.ps');if(e)e.textContent=netText()};
 const care=()=>{const now=()=>sync();document.addEventListener('visibilitychange',()=>{if(!document.hidden)now()});addEventListener('online',now);setInterval(()=>{if(!me||document.hidden||Date.now()-sentAt<60000)return;const m=meta(me.name);if(m&&m.t&&(net==='off'||Object.keys(m.d).some(k=>!clash[k])))now()},5000)};
 /* log in and out. 'pixon' is the player who is logged in, for the menu and every chapter */
 function use(d){me=d;last='';lastAt=0;ask=null;LS.set('pixlast',d.name);LS.set('pixon',d.name);if(game){if(d.look&&game.look)try{game.look(JSON.parse(d.look))}catch(e){}if(game.login)game.login(d)}badge()}
@@ -205,8 +205,9 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
  else if(ask&&ask.name){const a=ask,go=()=>a.yes(q('.pn').value);w.append(el('h3',{textContent:a.title}),el('p',{textContent:a.text}),field('Username',{className:'pn',maxLength:20,autocomplete:'off'}),B(a.go,go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(ask){const a=ask,go=()=>a.yes(q('.pp').value);w.append(el('h3',{textContent:'JOIN YOUR ACCOUNTS'}),el('p',{textContent:a.text}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'off'}),B('JOIN',go,'go'),B('NOT NOW',()=>a.no()));msg=''}
  else if(me){w.append(el('h3',{textContent:'HELLO '+me.name.toUpperCase()}),el('p',{textContent:'Last time: '+(me.playing||'new player')}));
-  if(box)w.append(B('CLOSE',close,'go'));else w.append(small('You are logged in to all chapters. The game saves by itself.'));
-  w.append(el('div',{className:'pwb'},...(box?[]:beside()),B('LOG OUT',out)),SRV?el('p',{className:'s ps',textContent:NET[net]||NET.wait}):small('Your account stays in this browser on this device.'))}
+  if(box)w.append(B('CLOSE',close,'go'));
+  // only a problem with the sync is said here, not that all is well (the Home screen stays short)
+  w.append(el('div',{className:'pwb'},...(box?[]:beside()),B('LOG OUT',out)),SRV?el('p',{className:'s ps',textContent:netText()}):small('Your account stays in this browser on this device.'))}
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
    field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
    B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));

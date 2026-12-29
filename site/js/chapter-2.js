@@ -38,7 +38,7 @@ function begin(a){show('');scene='play';hp=maxHp=5;dmg=1;spd=90;gems=0;if(diff==
  goto(0);say(a?'Progress loaded. Welcome back!':'You got teleported into a green dimension. There are 3 holes in the ground.',5);if(!lives)noLives()}
 $('go').onclick=()=>begin(null);
 /* ---------- player sprite (same look + accessories as chapter 1) ---------- */
-function sprite(c,px,py,bob,flip){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,SK,bob);c.restore()}
+function sprite(c,px,py,bob,flip,look){c.save();c.translate(px+(flip?16:0),py);if(flip)c.scale(-1,1);PIXHERO.draw(c,look||SK,bob);c.restore()}
 /* ---------- levels ---------- */
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1));
 const tile=(l,x,y)=>x<0||y<0||x>=l.w||y>=l.h?1:l.t[y*l.w+x];
@@ -52,11 +52,12 @@ function mkCity(){const l={w:50,h:50,t:new Uint8Array(2500),city:1,houses:[],por
   for(let a=0;a<w;a++)for(let b=0;b<h;b++)l.t[(y+b)*50+x+a]=1;l.t[(y+h-1)*50+x+2]=4;l.houses.push({x,y,door:[x+2,y+h-1],chest:0,done:0})}
  l.houses.sort(()=>Math.random()-.5).slice(0,RI(12,20)).forEach(h=>h.chest=1);       // 1 or no chest per house, max 20
  l.por=[{x:24,y:22,to:0,big:1}];return l}
-function spawnZ(l){for(let i=0;i<20;i++){let x,y;do{x=R(2,48)*T;y=R(2,48)*T}while(blocked(l,x,y)||Math.hypot(x-25*T,y-25*T)<200);ents.push({k:'z',x,y,hp:3,mh:3,cd:0})}}
+// playing together: more zombies (js/team.js), and each has a number, so a hit counts for everybody
+function spawnZ(l){const n=PIXTEAM.on?Math.min(60,Math.round(20*PIXTEAM.more())):20;for(let i=0;i<n;i++){let x,y;do{x=R(2,48)*T;y=R(2,48)*T}while(blocked(l,x,y)||Math.hypot(x-25*T,y-25*T)<200);ents.push({k:'z',x,y,hp:3,mh:3,cd:0,id:i})}}
 function goto(n){fx=[];ents=[];bs=[];pr=[];hd=[];B=null;inv=1;
  if(n===0){L=hub;P.x=7.5*T;P.y=7*T;hub.por=hub.por.filter(p=>p.to!==4);
   if(done2&&!seek.done&&!seek.gone){hub.por.push({x:Math.floor(P.x/T)+2,y:6,w:1,h:2,to:4});say('The door has opened! A dark hole appears near you.',5)}}
- else if(n===1){L=city||(city=mkCity());P.x=25*T;P.y=27*T;if(!L.z){L.z=1;spawnZ(L)}else ents=L.zs||[];L.zs=ents;say('A destroyed town. Zombie apocalypse! Find the big hole.',4)}
+ else if(n===1){L=city||(city=PIXTEAM.seeded(mkCity,'city'));P.x=25*T;P.y=27*T;if(!L.z){L.z=1;PIXTEAM.seeded(()=>spawnZ(L),'z')}else ents=L.zs||[];L.zs=ents;say('A destroyed town. Zombie apocalypse! Find the big hole.',4)}
  else if(n===2){L=arena(10,10);P.x=5*T;P.y=9*T;if(done2){L.por=[{x:4,y:3,to:0}];say('An empty dimension. Nothing is left. Go back through the hole.')}
   else{bs=[{k:'sk',x:5*T,y:4*T,hp:25,mh:25,v:1,r:60}];B={n:2,t:1.5,i:0}}}
  else if(n===4){L=arena(15,10);P.x=2*T;P.y=5*T;seekPrev=maxHp;maxHp=10;hp=10;bs=[{k:'seek',x:11*T,y:5*T,hp:100,mh:100,v:1,r:62}];B={n:4,t:2,q:[]};say('Seek stands still. Watch out for the black hands!',4)}
@@ -81,7 +82,7 @@ const AT={
  juice(){const cx=RI(3,L.w-3)*T,cy=RI(2,L.h-2)*T,ring=(w,h,d)=>[cx-w/2,cy-h/2,w,h,d];
   add({r:[ring(2.8*T,1.6*T,3),ring(4.4*T,2.8*T,2),ring(6*T,4*T,1)],b:now+1.2,c:now+1.9,col:'#f2e04a'})},
  lava(){const s=RI(0,2),w=L.w*T/3;for(let i=0;i<3;i++)if(i!==s)add({x:i*w,y:0,w,h:L.h*T,d:3,b:now+1.4,c:now+2.6,col:'#ff5a1a'})},
- fish(n=5){for(let i=0;i<n;i++)ents.push({k:'f',x:R(1,L.w-1)*T,y:i%2?(L.h-1)*T:T/2,hp:3,mh:3,cd:0})}};
+ fish(n=5){n=Math.min(15,PIXTEAM.gain(n));for(let i=0;i<n;i++)ents.push({k:'f',x:R(1,L.w-1)*T,y:i%2?(L.h-1)*T:T/2,hp:3,mh:3,cd:0})}};
 function hurt(n){if(inv>0||diff==='tester')return;hp-=n;inv=1;if(hp<=0)die()}
 /* normal mode, and no lives left: buy lives, or a new game */
 function noLives(){scene='paused';for(const k in keys)keys[k]=0;PIXSAVE.now();PIXUI.out(2,{go(){lives=1;resume();PIXSAVE.now()},async fresh(){scene='dead';diff='hardcore';await PIXSAVE.now();location.reload()}})}
@@ -147,9 +148,9 @@ function killBoss(b){PIXUI.drop(diff,b.x,b.y-30);if(b.k==='seek'){bs.splice(bs.i
 const DASH=5;let nums=[];const pop=(x,y,d)=>nums.push({x:x+R(-10,10),y,d,t:.9});      // the dash does 5 to every enemy, once per dash
 function hitAt(x,y,r,d,sw,seen){let n=0;
  for(const e of ents.slice()){const dx=e.x-x,dy=e.y-y,m=Math.hypot(dx,dy);
-  if(m<r&&!(seen&&seen.has(e))){if(seen)seen.add(e);e.hp-=d;e.h=.2;n++;e.x+=dx/(m||1)*14;e.y+=dy/(m||1)*14;
-   if(e.hp<=0){ents.splice(ents.indexOf(e),1);PIXUI.drop(diff,e.x,e.y-20);if(Math.random()<.3)gems++}}}
- for(const b of bs.slice())if((b.v||seen)&&!(seen&&seen.has(b))&&Math.hypot(b.x-x,b.y-y)<r+(b.r||16)){if(seen){seen.add(b);d=DASH;b.h=.4}pop(b.x,b.y-10,d);b.hp-=d;b.h=.2;n++;if(b.hp<=0)killBoss(b)}return n}
+  if(m<r&&!(seen&&seen.has(e))){if(seen)seen.add(e);e.hp-=d;e.h=.2;n++;e.x+=dx/(m||1)*14;e.y+=dy/(m||1)*14;if(L.city&&e.id!==undefined)PIXTEAM.emit('z',[e.id,d]);
+   if(e.hp<=0){ents.splice(ents.indexOf(e),1);PIXUI.drop(diff,e.x,e.y-20);if(Math.random()<Math.min(.9,.3*PIXTEAM.more()))gems++}}}
+ for(const b of bs.slice())if((b.v||seen)&&!(seen&&seen.has(b))&&Math.hypot(b.x-x,b.y-y)<r+(b.r||16)){if(seen){seen.add(b);d=DASH;b.h=.4}pop(b.x,b.y-10,d);b.hp-=d;b.h=.2;n++;PIXTEAM.emit('b',['2:'+L.id,b.k,d]);if(b.hp<=0)killBoss(b)}return n}
 function attack(){if(att>0||scene!=='play')return;att=.3;hitAt(P.x,P.y-6,48,dmg,1)}
 function skill(){if(skillCd>0||scene!=='play')return;skillCd=diff==='tester'?1:30;const seen=new Set(),b0=bs;inv=Math.max(inv,.8);hitAt(P.x,P.y,20,5,0,seen);
  for(let i=0;i<24;i++){const nx=P.x+face[0]*4,ny=P.y+face[1]*4;if(blocked(L,nx,ny))break;P.x=nx;P.y=ny;hitAt(P.x,P.y,20,5,0,seen);if(scene!=='play'||bs!==b0)return}say([...seen].some(q=>q.mh>=20)?'Dash hit the boss! '+DASH+' damage':'Dash!',1.5)}
@@ -164,7 +165,7 @@ js.onpointerdown=e=>{e.preventDefault();jid=e.pointerId;js.setPointerCapture(jid
 js.onpointermove=e=>{if(e.pointerId===jid)jmove(e)};
 const jend=e=>{if(e.pointerId===jid){jid=null;joy=null;jk.style.transform=''}};js.onpointerup=jend;js.onpointercancel=jend;
 /* ---------- update ---------- */
-function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;if(scene==='demo'){demoT+=dt;if(demoT>10.8&&!demoDone){demoDone=1;scene='end';show('end');$('on3').focus()}return}
+function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;if(PIXTEAM.on){PIXTEAM.toughen(ents);PIXTEAM.toughen(bs)} // more players: monsters have more healthif(scene==='demo'){demoT+=dt;if(demoT>10.8&&!demoDone){demoDone=1;scene='end';show('end');$('on3').focus()}return}
  if(scene!=='play')return;
  let[dx,dy]=PIXUI.dir(keys);
  if(joy){dx=joy.x;dy=joy.y}
@@ -249,6 +250,7 @@ function draw(){g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==='demo'){draw
  nums=nums.filter(n=>(n.t-=1/60)>0);g.textAlign='center';g.font=16+'px "Press Start 2P"';for(const n of nums){n.y-=.6;g.fillStyle='#0b0610';for(const[a,b]of[[2,0],[-2,0],[0,2],[0,-2]])g.fillText('-'+n.d,n.x+a,n.y+b);g.fillStyle=n.d>=DASH?'#ffd54a':'#fff';g.fillText('-'+n.d,n.x,n.y)}g.textAlign='left';
  PIXUI.drawDrops(g);
  if(inv<=0||inv>9||Math.floor(inv*10)%2){PIXHERO.pet(g,SK,'me',P.x,P.y+8,face[0]<0);g.save();g.translate(Math.round(P.x/2)*2,Math.round(P.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,walk&&Math.floor(now*7)%2?1:0,face[0]<0));g.restore()}
+ if(PIXTEAM.on&&L)for(const o of PIXTEAM.here('2:'+L.id)){g.save();if(o.h<=0)g.globalAlpha=.4;g.translate(Math.round(o.x/2)*2,Math.round(o.y/2)*2);g.scale(2,2);g.outline(()=>sprite(g,-8,-12,o.m&&Math.floor(o.ph)%2?1:0,!!o.f,o.lk));g.restore();PIXTEAM.tag(g,o,o.x,o.y-30)} // the others (js/team.js)
  g.restore();
  for(let i=0;i<maxHp;i++)heart(8+i*18,8,i<hp);
  g.fillStyle='#fff';g.font='10px monospace';g.fillText('GEMS '+gems+'  SKILL '+(skillCd>0?Math.ceil(skillCd)+'s':'Q'),8,34);
@@ -269,4 +271,9 @@ let last=0;function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;updat
 
 GAME.get2=()=>scene==='dead'&&lives<=0?{data:'',status:'Chapter 2: game over',look:JSON.stringify({SKIN:SK,OWN,SET})}:['play','paused','ask'].includes(scene)&&hp>0?{data:saveCode(),status:'Chapter 2: '+gems+(gems===1?' gem':' gems')+', '+DIFF[diff].n.toLowerCase(),look:JSON.stringify({SKIN:SK,OWN,SET})}:null;
 GAME.load2=c=>{const a=decode(c);if(!a)return false;begin(a);return true};GAME.menu2=()=>scene==='menu'&&$('story').classList.contains('hid');GAME.start2=()=>PIXUI.start(2,{load:()=>GAME.load2(PIXSAVE.data('ch23')),saved:()=>GAME.lives(decode(PIXSAVE.data('ch23')),DIFF),modes:GAME.modes(DIFF),pick});GAME.look=d=>{Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET);fit();tune();save()};
+/* playing together (js/team.js): what the others did. z: a hit on a zombie in the town, b: a hit on a boss in the same arena */
+GAME.team2={on:{z(d){if(!Array.isArray(d)||!L||!L.city)return;const e=ents.find(q=>q.id===d[0]);if(!e)return;e.hp-=Math.min(10,Math.max(0,+d[1]||0));e.h=.2;if(e.hp<=0)ents.splice(ents.indexOf(e),1)},
+ b(d){if(!Array.isArray(d)||scene!=='play'||!L||d[0]!=='2:'+L.id)return;const b=bs.find(q=>q.k===d[1]);if(!b)return;const n=Math.min(10,Math.max(0,+d[2]||0));pop(b.x,b.y-10,n);b.hp-=n;b.h=.2;if(b.hp<=0)killBoss(b)}},
+ me:()=>['play','paused','ask'].includes(scene)&&L?{a:'2:'+L.id,x:Math.round(P.x),y:Math.round(P.y),f:face[0]<0?1:0,m:walk?1:0,h:Math.max(0,hp),mh:maxHp,lk:SK}:null,
+ go:m=>{diff=m;lives=DIFF[m].l;begin(null)}};
 /*HOOK2*/})();

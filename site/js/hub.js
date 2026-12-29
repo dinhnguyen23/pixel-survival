@@ -2,13 +2,13 @@
    Shop, classes, achievements and the account of Chapters 4 and 5 belong to the Home screen. They use the code of Chapter 5,
    so the Home screen opens this page as chapter-5.html#hub-shop (js/menu.js). Then no game starts, only these screens show. */
 const HUB=(()=>{const m=/^#hub-(\w+)$/.exec(location.hash);if(!m)return null;
-const GROUP={shop:'shop',classes:'shop',account:'set',bye:'account',follow:'account',erase:'account',ach:'ach'},TITLE={shop:'SHOP',set:'SETTING',ach:'ACHIEVEMENTS'},
+const GROUP={shop:'shop',classes:'shop',account:'account',bye:'account',follow:'account',erase:'account',ach:'ach'},TITLE={shop:'SHOP',account:'ACCOUNT',ach:'ACHIEVEMENTS'},TABBED=['shop'], // ACCOUNT has its own button on the Home screen, beside the name
  NOTE={shop:'Characters, pets and items look the same in every chapter and do not make you stronger. You get ECOH Coins from monsters in every chapter, and from achievements in Chapters 4 and 5.',classes:'Classes work in Chapters 4 and 5.',account:'Your name, description and own items are for Chapters 4 and 5.',ach:'Only Chapters 4 and 5 have achievements.'};
 const LOCKED=['shop','classes','ach']; // these tell which chapters are locked
 const make=(t,p,...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};let at=Object.hasOwn(GROUP,m[1])?m[1]:'shop';
 /* every screen gets the title and the tabs of its group */
-const panel0=panel;panel=(title,html,back,wide)=>{panel0(title,html,back,wide);const tab=GROUP[curUI],group=GROUP[tab]||tab;U.classList.toggle('shop',group==='shop');if(!group)return;const box=U.firstChild,own=tab in GROUP&&tab!==group&&!TITLE[tab],head=make('div',{className:'phead'},make('h2',{textContent:TITLE[group]}));
- if(group!=='ach')head.append(PIXUI.tabs(group,own?tab:curUI));if(NOTE[curUI])head.append(make('p',{className:'dim',textContent:NOTE[curUI]}));const lock=PIXUI.progress();if(LOCKED.includes(curUI)&&lock.shut.length)head.append(make('p',{className:'pcoins shut'},make('span',{textContent:'Chapters 4 and 5 are still locked.'}),make('span',{textContent:lock.text})));if(own||title==='FRIEND')head.append(make('h3',{textContent:title}));box.firstChild.replaceWith(head)};
+const panel0=panel;panel=(title,html,back,wide)=>{panel0(title,html,back,wide);const tab=GROUP[curUI],group=GROUP[tab]||tab;U.classList.toggle('shop',group==='shop');if(!group)return;const box=U.firstChild,own=TABBED.includes(group)?tab in GROUP&&tab!==group&&!TITLE[tab]:curUI!==group,head=make('div',{className:'phead'},make('h2',{textContent:TITLE[group]}));
+ if(TABBED.includes(group))head.append(PIXUI.tabs(group,own?tab:curUI));if(NOTE[curUI])head.append(make('p',{className:'dim',textContent:NOTE[curUI]}));const lock=PIXUI.progress();if(LOCKED.includes(curUI)&&lock.shut.length)head.append(make('p',{className:'pcoins shut'},make('span',{textContent:'Chapters 4 and 5 are still locked.'}),make('span',{textContent:lock.text})));if(own||title==='FRIEND')head.append(make('h3',{textContent:title}));box.firstChild.replaceWith(head)};
 const blank=()=>{U.classList.remove('hid');U.classList.add('full');U.innerHTML=''};
 UI.title=blank;UI.menu=()=>PIXUI.home();
 /* the setting and the character are the same screens as on the Home screen */

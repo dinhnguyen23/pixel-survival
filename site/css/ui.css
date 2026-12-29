@@ -159,3 +159,15 @@ body:has(#pixui.over) #ui{visibility:hidden}
 #pixcall{position:fixed;z-index:9500;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);width:min(460px,calc(100% - 28px));font:22px/1.2 PixIcons,VT323,monospace;color:#fff;box-shadow:0 0 0 4px #000}
 .pwb{display:flex;gap:10px}.pwb .pb,.pwb button{flex:1}
 .ptop{margin-top:0}.pbody .pcode{width:100%}.pbody .pcode input{flex:1;width:auto;min-width:0}
+/* playing together (js/online.js): somebody asks to come in, waiting for a yes, the team goes on */
+#pixnets{position:fixed;top:72px;left:50%;transform:translateX(-50%);z-index:2147483000;display:flex;flex-direction:column;gap:8px;width:min(440px,calc(100% - 20px));pointer-events:none}
+.pixnet{pointer-events:auto;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px;padding:10px 12px;background:var(--ui-panel,#2a1f14);border:4px solid var(--ui-gold,#f2d24a);box-shadow:0 4px 0 #000;color:#fff;font:22px/1.1 PixIcons,VT323,monospace;text-align:center}
+.pixnet p{flex:0 0 100%;margin:0}.pixnet b{font-weight:400;color:var(--ui-gold,#f2d24a)}.pixnet .pb{min-height:44px;padding:0 14px}
+/* the buttons beside LOG OUT stay on one line */
+.pwb button{white-space:nowrap}
+/* Chapters 1 to 3 together (js/team.js): the number of players, and who joined or left */
+#pixteam{all:unset;position:fixed;top:6px;left:50%;transform:translateX(-50%);z-index:2147482000;cursor:pointer;padding:2px 10px;background:rgba(0,0,0,.6);border:3px solid var(--ui-gold,#f2d24a);color:#fff;font:20px/1.1 PixIcons,VT323,monospace}
+#pixteamnote{position:fixed;top:42px;left:50%;transform:translateX(-50%);z-index:2147482000;margin:0;max-width:min(520px,calc(100% - 20px));padding:4px 12px;background:rgba(0,0,0,.72);color:#fff;font:20px/1.15 PixIcons,VT323,monospace;text-align:center;pointer-events:none}
+#pixteamnote[hidden]{display:none}
+/* the waiting room (js/hall.js) */
+.phall{display:block;width:100%;height:auto;aspect-ratio:320/208;image-rendering:pixelated;border:4px solid #000;box-shadow:0 0 0 4px var(--ui-line,#5c3a22)}

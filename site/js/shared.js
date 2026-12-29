@@ -124,7 +124,7 @@ function out(n,{go,fresh}){const again=()=>out(n,{go,fresh});if(life()){close();
 function news(lines,sec){const o=document.getElementById('pixnews');if(o)o.remove();const p=el('p',{id:'pixnews'},...lines.map(t=>el('span',{textContent:t})));p.setAttribute('role','status');document.body.append(p);setTimeout(()=>p.remove(),sec*1000)}
 
 /* ---------- screens that belong together have tabs. nav(tab, back) opens one: js/menu.js and js/hub.js set it ---------- */
-const TABS={set:[['set','GAME'],['account','ACCOUNT']],shop:[['shop','ITEMS AND LIVES'],['classes','CLASSES']]};let nav=null;
+const TABS={shop:[['shop','ITEMS AND LIVES'],['classes','CLASSES']]};let nav=null;
 const row=(list,now,f)=>{const r=el('div',{className:'ptabs'},...list.map(([k,t])=>{const b=button(t,()=>f(k),k===now?'on':'');b.setAttribute('aria-pressed',k===now);return b}));r.style.setProperty('--n',list.length);return r};
 const tabs=(group,now)=>row(TABS[group],now,k=>k!==now&&nav(k,back));
 
@@ -146,11 +146,11 @@ addEventListener('keydown',e=>{if(!layer||document.getElementById('pixsave'))ret
 /* ---------- SETTING ---------- */
 /* get(name), set(name, value), more: also the ones only Chapters 4 and 5 have */
 function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('span',{textContent:t}),x),range=(k,a,b)=>{const i=el('input',{type:'range',min:a,max:b,step:.05});i.value=m.get(k);i.oninput=()=>m.set(k,+i.value);return i};
- const tick=k=>{const b=button('',()=>{m.set(k,!m.get(k));paint()},'ptick'),paint=()=>{const on=m.get(k);b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};paint();return b},parts=m.home?[tabs('set','set'),...(PIXNET.on?[modeBox()]:[])]:[];parts.push(line('LIGHT',range('light',.6,1.5)),line('ZOOM IN',range('zoom',.8,1.5)),line('MUSIC',range('music',0,1)));
+ const tick=k=>{const b=button('',()=>{m.set(k,!m.get(k));paint()},'ptick'),paint=()=>{const on=m.get(k);b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};paint();return b},parts=m.home&&PIXNET.on?[modeBox()]:[];parts.push(line('LIGHT',range('light',.6,1.5)),line('ZOOM IN',range('zoom',.8,1.5)),line('MUSIC',range('music',0,1)));
  if(typeof PIXMUSIC!=='undefined')parts.push(el('p',{className:'dim mstat'}));
  if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
  parts.push(el('h3',{textContent:'MOVING'}),el('p',{textContent:'Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.'}));screen('SETTING',parts,onBack)}
-function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE FOR ONLINE GAMES'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()}),el('p',{className:'pcoins',textContent:dropText()}),el('p',{className:'dim',textContent:'For all other games, you choose the mode when you start a new game.'}))};paint();return box}
+function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE FOR MULTIPLAYER'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()}),el('p',{className:'pcoins',textContent:dropText()}),el('p',{className:'dim',textContent:'For all other games, you choose the mode when you start a new game.'}))};paint();return box}
 /* the settings of the Home screen: for every chapter */
 function homeSettings(onBack){settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k)},onBack)}
 /* the settings inside a chapter: 1 to 3 work on their own SET, 4 and 5 on their account */
@@ -177,14 +177,15 @@ function progress(plain){let S=null;try{S=JSON.parse(PIXSAVE.data('look')).SET}c
  if(!plain&&shut().length){const p=PIXSAVE.past(),more=p.done.filter(n=>!had[n]),old=p.five||p.four;if(old||more.length){change(d=>{d.SET.done={...d.SET.done};for(const n of more)d.SET.done[n]=1;if(old)d.SET.open=1});done.push(...more);all=old}}
  return{done,all,open,shut:shut(),text:'Finish 1 of Chapters 1 to 3'}}
 /* chapter n is finished. SET: the settings in the memory of that chapter. wait: seconds until the ending is over and the news can show */
-function finish(n,SET,wait=0){const was=progress(true);progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});
+function finish(n,SET,wait=0){const net=typeof PIXNET!=='undefined'&&PIXNET.live;if(net&&n<5)net.next(n+1,Math.max(8,wait+4)); // playing together: the whole team goes on
+ const was=progress(true);progress();SET.done={...SET.done,[n]:1};if(was.done.includes(n))return;change(d=>{d.SET.done={...d.SET.done,[n]:1}});
  const now=progress(),fresh=now.all?[]:was.shut.filter(k=>now.open(k));if(!fresh.length)return;
  setTimeout(()=>news(['Chapters 4 and 5 are open now!'],9),wait*1000)}
-/* the buttons that start an online game, for PLAY ONLINE and TEAM UP. A locked chapter shows its lock */
-const starts=(go,again)=>{const p=progress();return CHAPTERS.filter(c=>c.account).map(c=>{const b=button('Chapter '+c.n,p.open(c.n)?x=>go(c.n,x):()=>locked(c.n,again,{why:'online'}),p.open(c.n)?'go':'pshut');if(!p.open(c.n))b.insertAdjacentHTML('afterbegin',LOCK);return b})};
+/* the buttons that start a game for many players, for MULTIPLAYER and TEAM UP. A locked chapter shows its lock */
+const starts=(go,again)=>{const p=progress();return CHAPTERS.map(c=>{const b=button('Chapter '+c.n,p.open(c.n)?x=>go(c.n,x):()=>locked(c.n,again,{why:'online'}),p.open(c.n)?'go':'pshut');if(!p.open(c.n))b.insertAdjacentHTML('afterbegin',LOCK);return b})};
 /* the screen of a locked chapter. why: 'invite' = a friend calls, 'online' = PLAY ONLINE and TEAM UP. login: what LOG IN does for a player who is not logged in */
 function locked(n,onBack,{why='',word='BACK',login}={}){const p=progress(),c=chapter(n);
- screen(why==='online'?'PLAY ONLINE':'',[...(why==='online'?[]:[title(c)]),el('div',{className:'plock',innerHTML:LOCK}),
+ screen(why==='online'?'MULTIPLAYER':'',[...(why==='online'?[]:[title(c)]),el('div',{className:'plock',innerHTML:LOCK}),
   el('p',{className:'plast',textContent:why==='invite'?'Your friend invites you to play Chapter '+n+', but it is still locked for you.':why==='online'?'Chapter '+n+' is still locked for you, online too.':'This chapter is still locked.'}),
   el('p',{className:'pmsg',textContent:p.text}),el('div',{},...FREE.map(f=>{const ok=p.done.includes(f.n);return el('div',{className:'prow'},el('span',{},el('span',{textContent:'Chapter '+f.n}),': ',el('span',{textContent:f.name})),el('b',{className:ok?'pdone':'dim',textContent:ok?'FINISHED':'NOT FINISHED'}))})),
   ...(why==='invite'?[el('p',{className:'dim',textContent:'Ask your friend for a new invite when it is open.'})]:[]),
@@ -194,16 +195,23 @@ function gate(n,{UI,blank,go}){const menu=UI.menu;let shut=false;const call=/^#p
  UI.menu=m=>{if(!PIXSAVE.name||progress().open(n)){if(shut){shut=false;close()}return menu(m)}shut=true;blank();locked(n,home,{word:'HOME',why:call})};
  return{go(){if(progress().open(n))go()},again(){if(shut&&progress().open(n)){UI.menu();go()}}}}
 
-/* ---------- PLAY ONLINE: start a game or join a friend. go(code, make) opens the chapter (js/menu.js) ---------- */
-function online(onBack,go){const d=look(),msg=el('p',{className:'pmsg'}),box=el('input',{maxLength:120,autocomplete:'off',autocapitalize:'characters',spellcheck:false,placeholder:'5-ABC234'}),join=()=>{const c=PIXNET.read(box.value);if(c)go(c,false);else msg.textContent='Type the code from your friend. It looks like 5-ABC234.'};
- box.setAttribute('aria-label','Code from your friend');
+/* ---------- MULTIPLAYER: the games that go on now, and new ones. go(code, make) opens the chapter (js/menu.js) ----------
+   There is no code to type: a player picks a game in the list and asks to come in. The players of that game decide (js/online.js) */
+function online(onBack,go){const msg=el('p',{className:'pmsg',role:'status'}),list=el('div',{className:'pmen pgames'},el('p',{className:'dim',textContent:'One moment...'}));let clock=0,turn=0;
+ const raw=(t,p)=>{const e=el(t,p);e.dataset.raw=1;return e},stop=()=>{clearInterval(clock);clock=0};
+ const fill=async()=>{const t=++turn;if(!list.isConnected&&t>1)return stop();try{const l=await PIXNET.games();if(t!==turn||!list.isConnected)return;
+  list.replaceChildren(...(l.length?l.map(g=>el('div',{className:'pman'},el('div',{className:'pwho'},el('span',{},raw('b',{textContent:g.name}),el('span',{className:'dim'},el('span',{textContent:'Chapter '+g.ch}),' · ',el('span',{textContent:g.p+' / '+PIXNET.CAP+' players'}),...(g.w?[' · ',el('span',{textContent:'waiting room'})]:[])))),
+   g.p>=PIXNET.CAP?el('span',{className:'dim',textContent:'FULL'}):button('JOIN GAME',()=>{stop();if(g.w&&typeof PIXPLAYERS!=='undefined')PIXPLAYERS.wait(g.code,{back:again});else go(g.code,false)},'go'))):[el('p',{className:'dim',textContent:'Nobody plays together right now. Start a game below!'})]));msg.textContent=''}
+  catch(e){if(t===turn&&list.isConnected){list.replaceChildren();msg.textContent=PIXNET.why(e)}}};
  const pvp=button('',()=>{change(x=>{x.SET.pvp=x.SET.pvp===false});paint()},'ptick'),paint=()=>{const on=look().SET.pvp!==false;pvp.textContent=on?'ON':'OFF';pvp.setAttribute('aria-pressed',on)};paint();
- screen('PLAY ONLINE',[el('p',{textContent:'Play with up to '+(PIXNET.CAP-1)+' friends, each on their own phone or computer. Only friends with the code or the link can come in.'}),
-  el('h3',{textContent:'START A GAME'}),el('div',{className:'ponline'},...starts(n=>go(PIXNET.code(n),true),()=>online(onBack,go))),
-  button('TEAM UP WITH FRIENDS',()=>nav('team',()=>online(onBack,go))),
-  el('h3',{textContent:'JOIN A FRIEND'}),el('div',{className:'pcode'},box,button('JOIN GAME',join)),msg,
+ const again=()=>online(onBack,go);
+ screen('MULTIPLAYER',[el('p',{textContent:'Play together, up to '+PIXNET.CAP+' players, each on their own phone or computer. Pick a game in the list and ask to come in, or start your own game.'}),
+  button('PLAY WITH FRIENDS',()=>{stop();nav('team',again)},'go'),el('p',{className:'dim',textContent:'Invite friends who are online or your whole clan. You wait for them in a waiting room and start when you want.'}),
+  el('h3',{textContent:'GAMES RIGHT NOW'}),list,msg,button('REFRESH',fill),
+  el('h3',{textContent:'START A GAME NOW'}),el('div',{className:'ponline'},...starts(n=>{stop();go(PIXNET.code(n),true)},again)),
   el('label',{className:'prow'},el('span',{textContent:'Players can hurt each other (PVP)'}),pvp),
-  el('p',{className:'dim',textContent:'Keys, codes and open doors count for everybody. Online games are not saved, but you keep your coins and achievements. The mode is the one from SETTING.'})],onBack)}
+  el('p',{className:'dim',textContent:'Everybody who is logged in sees your game in this list. When somebody asks to come in, the player who is in the game the longest can say no. The game goes on when you leave, and when one player finishes a chapter, the whole team goes on to the next one. More players: more monsters and more to collect, and monsters have more health. Games are not saved, but you keep your coins and achievements. The mode is the one from SETTING.'})],()=>{stop();onBack()});
+ fill();clock=setInterval(()=>{if(document.hidden)return;if(!list.isConnected)return stop();fill()},5000)}
 
 /* ---------- SKIN: pick a character, or make an own look from colours. It is the same one in every chapter ----------
    SKIN.old has the own looks, at most OWN_LOOKS. A colour picked while a ready-made character is on starts a new own look, so no saved look is changed by accident */
