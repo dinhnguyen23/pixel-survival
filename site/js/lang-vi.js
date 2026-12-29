@@ -1490,7 +1490,8 @@ window.PIXVI={
 "Press MULTIPLAYER.": "Bấm CHƠI NHIỀU NGƯỜI.",
 "Join a game from the list, or press PLAY WITH FRIENDS to invite friends or your clan.": "Chọn một trận trong danh sách để vào, hoặc bấm RỦ BẠN BÈ CHƠI CÙNG để rủ bạn bè hay cả bang.",
 "In the waiting room, the player who made it presses START GAME.": "Trong phòng chờ, chủ phòng bấm BẮT ĐẦU.",
-"When somebody asks to come in, press LET IN or NO. With no answer they come in by themselves.": "Khi có người xin vào, bấm ĐỒNG Ý hoặc KHÔNG. Nếu không bấm gì, họ sẽ tự vào.",
+"When somebody asks to come in, press LET IN or NO. With no answer they come in by themselves. Players of your clan come in without asking.": "Khi có người xin vào, bấm ĐỒNG Ý hoặc KHÔNG. Nếu không bấm gì, họ sẽ tự vào. Người cùng bang vào thẳng, không cần hỏi.",
 "When one player finishes a chapter, the whole team goes on to the next one.": "Khi một người hoàn thành chương, cả đội cùng sang chương tiếp theo.",
-"More players: more monsters and more to collect, and monsters have more health.": "Càng đông người: càng nhiều quái và tài nguyên, quái cũng nhiều máu hơn."
+"More players: more monsters and more to collect, and monsters have more health.": "Càng đông người: càng nhiều quái và tài nguyên, quái cũng nhiều máu hơn.",
+"More players: more monsters and more to collect, and monsters have more health. It changes by itself when somebody comes in or leaves.": "Càng đông người: càng nhiều quái và tài nguyên, quái cũng nhiều máu hơn. Tự thay đổi khi có người vào hoặc rời trận."
 };
