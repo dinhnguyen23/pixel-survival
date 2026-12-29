@@ -28,9 +28,15 @@ function got(c){const ids=new Set();for(const p of c.peers){if(p.me||!p.presence
 /* where the others are: a little closer every frame, so they move smoothly */
 let t0=0;const step=t=>{const dt=Math.min(.1,(t-t0)/1000||0);t0=t;for(const o of peers.values()){const k=Math.min(1,dt*12);o.x+=(o.tx-o.x)*k;o.y+=(o.ty-o.y)*k;o.ph=(o.ph||0)+(o.m?dt*8:0)}requestAnimationFrame(step)};
 const here=a=>[...peers.values()].filter(o=>o.a===String(a)&&o.a!=='');
-/* the name and the health over somebody: g is the canvas, x and y the middle of the top of the head */
-function tag(g,o,x,y,s=1){g.save();g.font=(8*s)+'px "Press Start 2P"';g.textAlign='center';const w=Math.max(10,g.measureText(o.n).width);g.fillStyle='rgba(0,0,0,.6)';g.fillRect(x-w/2-2*s,y-12*s,w+4*s,10*s);g.fillStyle='#cfe';g.fillText(o.n,x,y-4*s);
- g.fillStyle='#000';g.fillRect(x-12*s,y,24*s,4*s);g.fillStyle='#ff4d63';g.fillRect(x-11*s,y+s,22*s*Math.max(0,Math.min(1,o.h/o.mh)),2*s);g.restore()}
+/* the name and the health over somebody: g is the canvas, x and y the middle of the top of the head.
+   The name is in tiny letters of 3 x 5 pixels, so that it does not cover the game. Letters with marks lose them (Đức: DUC) */
+const FONT={A:'25755',B:'65656',C:'34443',D:'65556',E:'74647',F:'74644',G:'34553',H:'55755',I:'72227',J:'11152',K:'55655',L:'44447',M:'57755',N:'57775',O:'25552',P:'65644',Q:'25563',R:'65655',S:'34216',T:'72222',U:'55557',V:'55552',W:'55775',X:'55255',Y:'55222',Z:'71247','0':'75557','1':'26227','2':'61247','3':'61216','4':'55711','5':'74616','6':'34757','7':'71222','8':'75757','9':'75716','-':'00700','_':'00007','.':'00002'};
+const glyph=c=>[...(FONT[c]||'00000')].map(Number); // 5 rows, each a number of 3 bits: 4 = left, 2 = middle, 1 = right
+const plain=n=>String(n).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[đĐ]/g,'D').toUpperCase();
+function tag(g,o,x,y){const t=plain(o.n).slice(0,16),w=t.length*4-1;let X=Math.round(x-w/2);const Y=Math.round(y-8);
+ g.fillStyle='rgba(0,0,0,.55)';g.fillRect(X-1,Y-1,w+2,7);g.fillStyle='#e8f0ff';
+ for(const c of t){if(c!==' '){const rows=glyph(c);rows.forEach((r,j)=>{for(let i=0;i<3;i++)if(r>>(2-i)&1)g.fillRect(X+i,Y+j,1,1)})}X+=4}
+ g.fillStyle='#000';g.fillRect(Math.round(x)-9,Math.round(y),18,3);g.fillStyle='#ff4d63';g.fillRect(Math.round(x)-8,Math.round(y)+1,16*Math.max(0,Math.min(1,o.h/o.mh)),1)}
 /* the number of players, top middle. A tap shows who */
 function paint(){if(!net)return;if(!badge){badge=document.createElement('button');badge.type='button';badge.id='pixteam';badge.dataset.raw=1;badge.onclick=e=>{e.stopPropagation();note([PIXLANG.t(PIXSAVE.name+' (you)'),...[...peers.values()].map(o=>o.n)].join(', '),6,true)};for(const k of['pointerdown','touchstart','mousedown'])badge.addEventListener(k,e=>e.stopPropagation());document.body.append(badge)}
  const t='👥 '+count();if(badge.textContent!==t)badge.textContent=t}
