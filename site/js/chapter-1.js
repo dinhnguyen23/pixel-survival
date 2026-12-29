@@ -2305,36 +2305,20 @@
     const dur = isKill ? 0.26 : 0.15;
     slashEffect = { x:sx, y:sy, timer:dur, dur, isKill, space };
   }
-  // a hit: a curved cut that sweeps across, with a trail of wind behind it
+  // a hit: the same swing with a trail of wind as in the other chapters (PIXUI.slash)
   function drawSlash(sx, sy, s){
-    const a = Math.max(0, s.timer / s.dur), p = 1 - a, r = s.isKill ? 16 : 11;
-    const st = -2.4, end = st + 2.0 * Math.min(1, p * 1.8), tail = Math.max(st, end - 1.5);
-    ctx.save();
-    for(let i=0;i<3;i++){
-      ctx.globalAlpha = a * (1 - i/3);
-      ctx.strokeStyle = i ? '#cfe8ff' : '#ffffff';
-      ctx.lineWidth = (s.isKill ? 3 : 2) - (i ? 1 : 0);
-      ctx.beginPath();
-      ctx.arc(sx, sy, r * (1 - i*.2), tail + (end - tail) * i * .3, end);
-      ctx.stroke();
-    }
-    ctx.globalAlpha = a * .6;
-    ctx.lineWidth = 1;
-    ctx.strokeStyle = '#ffffff';
-    for(let i=0;i<2;i++){
-      const b = tail + (end - tail) * (.35 + i * .35);
-      ctx.beginPath();
-      ctx.arc(sx, sy, r * 1.3 + i * 2, b, b + .35);
-      ctx.stroke();
-    }
+    const a = Math.max(0, s.timer / s.dur), r = s.isKill ? 16 : 11;
+    PIXUI.slash(ctx, sx, sy, -0.5, r, 1 - a, '#ffffff');
     if(s.isKill){
+      ctx.save();
       ctx.globalAlpha = a*0.5;
       ctx.lineWidth = 1.5;
+      ctx.strokeStyle = '#ffffff';
       ctx.beginPath();
       ctx.arc(sx, sy, r+5, 0, Math.PI*2);
       ctx.stroke();
+      ctx.restore();
     }
-    ctx.restore();
   }
   function spawnChopParticles(px,py,color){
     for(let i=0;i<5;i++){
@@ -3348,12 +3332,19 @@
     }
   }
 
+  // a new place (outside, a house, the tower...): it comes out of black (PIXUI.fade)
+  let fadeAt = 0, fadeScene = '';
   function render(){
     ctx.fillStyle = '#000';
     ctx.fillRect(0,0,CVW,CVH);
 
     if(scene==='title' || scene==='gameover') return;
     if(cutscene){ renderCutscene(); return; }
+    if(scene!==fadeScene){ fadeScene = scene; fadeAt = performance.now(); }
+    renderPlace();
+    PIXUI.fade(ctx, CVW, CVH, fadeAt);
+  }
+  function renderPlace(){
 
     const t = performance.now()/1000;
 
