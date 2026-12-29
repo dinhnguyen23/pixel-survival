@@ -245,7 +245,7 @@ Online, everybody in the fight gets their own chance on a coin.
 
 Players who are logged in write an idea under **CREDITS** (500 letters, 3 every 10 minutes and 10 a day; bad words, links, emails and phone numbers are refused). Everybody sees the newest ones with the name and the day. They are kept in the database (table `ideas`), not in a file of this repository, because players write them while the game runs.
 
-Admins see **EDIT** and **DELETE** under every idea. An admin is a username in `ADMINS` at the end of the API part of `site/_worker.js` (for example `const ADMINS=['dinhnguyen'];`), or in the variable `ADMINS` of the Cloudflare Pages project (Settings > Variables, usernames with commas). A player can delete their own ideas. The Cloudflare dashboard (D1 > the database > table `ideas`) works too.
+Admins see **EDIT** and **DELETE** under every idea. An admin is a username in `ADMINS` at the end of the API part of `site/_worker.js` (now `const ADMINS=['ecoh'];`), or in the variable `ADMINS` of the Cloudflare Pages project (Settings > Variables, usernames with commas). A player can delete their own ideas. The Cloudflare dashboard (D1 > the database > table `ideas`) works too.
 
 ## 🙌 Credits
 

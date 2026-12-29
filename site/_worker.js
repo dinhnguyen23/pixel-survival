@@ -193,7 +193,7 @@ Object.assign(API,{
   if(isAdmin(env,u))await db.prepare('DELETE FROM ideas WHERE id=?').bind(id).run();else await db.prepare('DELETE FROM ideas WHERE id=? AND uid=?').bind(id,u.id).run();return{}}
 });
 const RUDE=new RegExp(BAD.source.replace('|@|','|\\S@\\w|'),'iu'); // as BAD, but @$# (a boss of Chapter 4) is fine in an idea
-const ADMINS=[]; // for example ['dinhnguyen']: these players can change and delete every idea under CREDITS
+const ADMINS=['ecoh']; // these players (any case) can change and delete every idea under CREDITS
 const isAdmin=(env,u)=>!!u&&[...ADMINS,...String(env.ADMINS||'').split(',')].map(s=>s.trim().toLowerCase()).filter(Boolean).includes(u.name.toLowerCase());
 const cleanIdea=t=>typeof t==='string'?t.normalize('NFC').replace(/\r/g,'').replace(/[\x00-\x09\x0b-\x1f\x7f]/g,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,500):'';
 
