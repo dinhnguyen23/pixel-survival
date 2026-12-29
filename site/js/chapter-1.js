@@ -2753,8 +2753,11 @@
         const m = makeMonster(Math.min(IW-3, Math.max(2, Math.round(o.spawnX/TILE) + (k%2 ? k : -k))), Math.min(IH-3, Math.max(2, Math.round(o.spawnY/TILE) + (k%3 ? 1 : -1))), o._base||o.maxHp, false, o.dmg);
         f.monsters.push(m);
       }
+      for(let i=f.base; i<f.monsters.length; i++){       // fewer players now: the extra monsters beyond want stay away
+        const m = f.monsters[i]; if(i>=want && !m.alive && !m.isSummon) m.respawnTimer = Math.max(m.respawnTimer||0, 1);
+      }
     }
-    PIXTEAM.toughen(f.monsters, 'hp', 'maxHp');
+    PIXTEAM.toughen(f.monsters, 'hp', 'maxHp');             // every frame: the health follows the number of players now
   }
   const PIXTEAM_ON = {
     t(d){ if(!Array.isArray(d)) return; const [ref, x, y, after, back, time] = d; if(ref!=='world' && ref!=='cave') return;

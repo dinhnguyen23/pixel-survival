@@ -180,6 +180,8 @@ The game server is a second Cloudflare Worker, in the folder `rooms/` (the name 
 - A game code is the chapter and 6 letters. The 6 letters are the room, so the room stays when the team goes on: when one player finishes a chapter, everybody goes to the next one (`PIXUI.finish` in `js/shared.js`). The game goes on when the player who started it leaves.
 - **PLAY WITH FRIENDS** invites friends who are online or the whole clan into a waiting room: a pixel tavern (`js/hall.js`). Walk around, get a beer at the bar, tap an item on the rack to read about it. The player who made it presses START GAME, the door opens and everybody walks in.
 - **Invites** pop up in the middle of the screen, also while you play a chapter alone (not while you are in a game with others).
+- **Clan**: MULTIPLAYER on the Home screen shows how many games players of your clan play now. You come into those games without a question.
+- **More players, live**: resources, monsters and their health follow the number of players in the game now, also when somebody comes in or leaves.
 - **PVP** is off at first. Only the host (who made the game) turns it on or off, in LIST during the game.
 - Chapters 1 to 3 play together through `js/team.js`: the same world from the game code, the others drawn where they are, and small events for what changes the world (a tree, a hit on a monster). Chapters 4 and 5 have their own code for it.
 - More players: more monsters and more to collect, and everything comes back faster: `PIXNET.more(n)` is 1.25 × n (2 players: 2.5). Monsters and bosses get more health, but less than the number of players: `PIXNET.tough(n)` is 1 + 0.75 × (n − 1) (2 players: 1.75).

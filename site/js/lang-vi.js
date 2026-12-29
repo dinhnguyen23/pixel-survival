@@ -1431,6 +1431,7 @@ window.PIXVI={
 "Characters, pets and items look the same in every chapter and do not make you stronger. You get ECOH Coins from monsters in every chapter, and from achievements in Chapters 4 and 5.": "Nhân vật, thú cưng và đồ trông giống nhau ở mọi chương và không làm bạn mạnh hơn. Bạn nhận Xu ECOH từ quái vật ở mọi chương, và từ thành tích ở Chương 4 và 5.",
 "Your name, description and own items are for Chapters 4 and 5.": "Tên, mô tả và đồ riêng của bạn dùng cho Chương 4 và 5.",
 "MULTIPLAYER": "CHƠI NHIỀU NGƯỜI",
+"MULTIPLAYER ({})": "CHƠI NHIỀU NGƯỜI ({})",
 "MODE FOR MULTIPLAYER": "CHẾ ĐỘ KHI CHƠI NHIỀU NGƯỜI",
 "Multiplayer needs an account. Log in or register here.": "Chơi nhiều người cần có tài khoản. Hãy đăng nhập hoặc đăng ký ở đây.",
 "Multiplayer needs an account. Go back to the Home screen and log in.": "Chơi nhiều người cần có tài khoản. Hãy về Trang chủ và đăng nhập.",

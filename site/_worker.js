@@ -54,13 +54,14 @@ const CODE=/^[1-5][a-z2-9]{6}$/; // the chapter, then the 6 letters of the room.
 async function play(req,env,url,setUp){const token=(req.headers.get('sec-websocket-protocol')||'').split(',').map(s=>s.trim())[1];
  try{const code=url.searchParams.get('code')||'';if(!CODE.test(code))throw new Stop('none',404);if(!env.DB||!env.ROOMS)throw new Stop('setup',503);await setUp();
   const u=await whose(env.DB,token),limit=[['play '+u.id,200,QUARTER]];await blocked(env.DB,limit);await count(env.DB,limit);
-  const room=code.slice(1),headers={upgrade:'websocket','sec-websocket-protocol':'pix','x-pix-id':(await sha('room '+room+' '+u.id)).slice(0,8),'x-pix-name':encodeURIComponent(u.name),'x-pix-ch':code[0],'x-pix-room':room};if(url.searchParams.has('new'))headers['x-pix-new']='1';if(url.searchParams.has('wait'))headers['x-pix-wait']='1';
+  const room=code.slice(1),headers={upgrade:'websocket','sec-websocket-protocol':'pix','x-pix-id':(await sha('room '+room+' '+u.id)).slice(0,8),'x-pix-name':encodeURIComponent(u.name),'x-pix-ch':code[0],'x-pix-room':room};if(url.searchParams.has('new'))headers['x-pix-new']='1';if(url.searchParams.has('wait'))headers['x-pix-wait']='1';if(u.clan)headers['x-pix-clan']=(await sha('clan '+u.clan)).slice(0,10); // the same clan comes in without a question
   return await env.ROOMS.fetch('https://rooms/'+room,{headers})}
  catch(e){if(!(e instanceof Stop))console.error(e);const[mine,ws]=Object.values(new WebSocketPair());ws.accept();ws.send(JSON.stringify({e:e instanceof Stop?e.message:'server'}));ws.close(4004,'');return new Response(null,{status:101,webSocket:mine,headers:{'sec-websocket-protocol':'pix'}})}}
 
 const API={
  // the games that are going on now, for MULTIPLAYER on the Home screen. Only for players who are logged in
- async games({db,env,req}){await who(db,req);if(!env.ROOMS)throw new Stop('setup',503);const r=await env.ROOMS.fetch('https://rooms/_list');if(!r.ok)throw new Stop('server',502);return{list:await r.json()}},
+ async games({db,env,req}){const u=await who(db,req);if(!env.ROOMS)throw new Stop('setup',503);const r=await env.ROOMS.fetch('https://rooms/_list');if(!r.ok)throw new Stop('server',502);const k=u.clan?(await sha('clan '+u.clan)).slice(0,10):'';
+  return{list:(await r.json()).map(({k:ks,...g})=>({...g,c:k&&Array.isArray(ks)&&ks.includes(k)?1:0}))}}, // c: somebody of my clan plays in it
  // does the game server answer? For scripts/check-site.sh
  async online({env}){return{on:!!env.ROOMS&&await(await env.ROOMS.fetch('https://rooms/check')).text()==='ok'}},
  // is this name an account? The browser needs the salt to make the key. uid: the account this device knows by that name, gone: it was deleted

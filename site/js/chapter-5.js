@@ -565,7 +565,8 @@ function mpBoss(){if(!room||room.id!=='right'||scene!=='play'){if(scene!=='cut'&
  if(S.st>0){if(!MP.xt)MP.xt=now;if(now-MP.xt>4)MP.host=false;return}MP.xt=0;
  const ms=mates(),hosts=ms.filter(o=>o.b&&typeof o.b.f==='string'&&o.b.f).sort((a,b)=>a.id<b.id?-1:1),h=hosts[0];
  if(MP.host&&h&&h.id<MP.me){MP.host=false;B=null;hz=[];en=[]}
- if(MP.host){if(!B||!B.on)return;MP.nmax=Math.max(MP.nmax,ms.length+1);B.mh=Math.round(B.bh*PIXNET.tough(MP.nmax));B.hp=B.mh-total()-MP.adj;if(B.hp<=0){MP.st='x';MP.ev=[];B.dead=1;bossDie()}return}
+ if(MP.host){if(!B||!B.on)return;{const m1=Math.round(B.bh*PIXNET.tough(ms.length+1));if(m1!==B.mh&&B.mh>0){const h0=B.mh-total()-MP.adj,h1=Math.max(1,Math.round(h0*m1/B.mh));MP.adj=m1-total()-h1;B.mh=m1}} // the health follows the players here now, and keeps its share: a player who leaves does not take the boss down with them
+ B.hp=B.mh-total()-MP.adj;if(B.hp<=0){MP.st='x';MP.ev=[];B.dead=1;bossDie()}return}
  if(h){MP.wait=now;const b=h.b,k=num(b.k,0,2)|0,f=b.f.slice(0,20);
   if(MP.done===f){if(!B)waitMsg(h.n);return}
   if(b.st==='x'){if(B&&B.on&&MP.f===f){MP.done=f;MP.heal=1;B.hp=0;B.dead=1;bossDie()}else{MP.done=f;S.phase=Math.min(2,k+1)}return}

@@ -5,7 +5,7 @@
 
    A room keeps a few things, so that the game goes on when the player who started it leaves, and when the whole team
    goes to the next chapter (everybody opens a new page for a moment): its name, the chapter, and who may come in.
-   A new player asks first. The player who is in the game the longest (the "lead") gets the question and can say no.
+   A new player asks first, unless a player of the same clan is in the game (x-pix-clan, from the website). The player who is in the game the longest (the "lead") gets the question and can say no.
    Nobody answers in AUTO seconds: the player comes in. Nobody there to ask: the player comes in.
 
    To a player:   {"me":id,"all":[ids],"ch":chapter,"name":name} first, or {"w":lead name} while the lead decides,
@@ -38,22 +38,22 @@ export class Room extends DurableObject{
  name(){const m=this.members(),by=this.s&&m.find(ws=>idOf(ws)===this.s.by);if(by||!m.length)return this.s?this.s.name:'';const l=this.lead();return l?ATT(l).n:this.s.name}
  count(){return new Set(this.members().map(idOf)).size}
  /* the list of games: only when something changed, and once a minute so that it knows the game still goes on */
- list(now){if(!this.s||!this.s.code)return;const p=this.count(),info={n:this.name(),ch:this.s.ch,p,w:this.s.go===false?1:0,at:Date.now()},key=JSON.stringify([info.n,info.ch,p,info.w]);
+ list(now){if(!this.s||!this.s.code)return;const p=this.count(),info={n:this.name(),ch:this.s.ch,p,w:this.s.go===false?1:0,k:[...new Set(this.members().map(ws=>ATT(ws).k).filter(Boolean))].slice(0,30),at:Date.now()},key=JSON.stringify([info.n,info.ch,p,info.w,info.k]);
   if(!now&&key===this.last&&Date.now()-this.told<BEAT)return;if(!now&&key!==this.last&&Date.now()-this.told<2000)return;this.last=key;this.told=Date.now();
   this.ctx.waitUntil(this.env.LOBBY.getByName('all').put(this.s.code,info).catch(()=>{}))}
  async later(){const t=Date.now(),w=this.waiting().map(ws=>ATT(ws).at+AUTO),m=this.members().length,next=Math.min(...w,m?t+BEAT:this.s?(this.s.empty||t)+GRACE+1000:Infinity);if(next<Infinity)await this.ctx.storage.setAlarm(Math.max(t+1000,next))}
  async fetch(req){
   if(req.headers.get('upgrade')!=='websocket')return new Response('ok');
-  const h=k=>req.headers.get(k)||'',id=h('x-pix-id'),n=clean(h('x-pix-name')),ch=+h('x-pix-ch')||1,make=!!h('x-pix-new'),[mine,ws]=Object.values(new WebSocketPair()),answer=new Response(null,{status:101,webSocket:mine,headers:{'sec-websocket-protocol':'pix'}}),now=Date.now();
+  const h=k=>req.headers.get(k)||'',id=h('x-pix-id'),n=clean(h('x-pix-name')),cl=/^[0-9a-f]{10}$/.test(h('x-pix-clan'))?h('x-pix-clan'):'',ch=+h('x-pix-ch')||1,make=!!h('x-pix-new'),[mine,ws]=Object.values(new WebSocketPair()),answer=new Response(null,{status:101,webSocket:mine,headers:{'sec-websocket-protocol':'pix'}}),now=Date.now();
   for(const w of this.open()){const t=this.ctx.getWebSocketAutoResponseTimestamp(w),at=Math.max(t?+t:0,ATT(w).at||0);if(now-at>GONE)shut(w,4000,'silent')}
   const no=why=>{ws.accept();send(ws,JSON.stringify({e:why}));shut(ws,4004,why);return answer};
   const m=this.members(),ids=[...new Set(m.map(idOf))].filter(i=>i!==id),over=this.s&&!m.length&&this.s.empty&&now-this.s.empty>GRACE;
   if(!this.s||over){if(!make)return no('none');this.s={code:h('x-pix-room'),name:n,by:id,ch,ok:{},made:now,empty:0,go:!h('x-pix-wait')}} // x-pix-wait: a waiting room first, the game starts with "!s"
   if(ids.length>=CAP)return no('full');
   if(this.s.no&&this.s.no[id]>now)return no('no'); // the lead said no: not again for a while
-  if(!this.s.ok[id]&&ids.length){ // ask the lead
-   this.ctx.acceptWebSocket(ws);ws.serializeAttachment({id,at:now,n,w:1});const l=this.lead();send(ws,JSON.stringify({w:l?ATT(l).n:this.name()}));if(l)send(l,JSON.stringify({q:id,n}));await this.later();return answer}
-  this.ctx.acceptWebSocket(ws);ws.serializeAttachment({id,at:now,n});await this.come(ws);return answer}
+  if(!this.s.ok[id]&&ids.length&&!(cl&&m.some(w=>ATT(w).k===cl))){ // ask the lead. Somebody of the same clan is here: no question
+   this.ctx.acceptWebSocket(ws);ws.serializeAttachment({id,at:now,n,w:1,k:cl});const l=this.lead();send(ws,JSON.stringify({w:l?ATT(l).n:this.name()}));if(l)send(l,JSON.stringify({q:id,n}));await this.later();return answer}
+  this.ctx.acceptWebSocket(ws);ws.serializeAttachment({id,at:now,n,k:cl});await this.come(ws);return answer}
  /* a player is in: tell everybody */
  async come(ws){const a=ATT(ws),id=a.id;if(a.w){delete a.w;ws.serializeAttachment(a)}
   for(const w of this.open())if(w!==ws&&idOf(w)===id){send(w,'{"e":"again"}');shut(w,4001,'again')} // the same account came in again: the new one counts
@@ -89,7 +89,7 @@ export class Lobby extends DurableObject{
  constructor(ctx,env){super(ctx,env);ctx.blockConcurrencyWhile(async()=>{this.all=new Map(await ctx.storage.list())})}
  async put(code,info){if(!/^[a-z2-9]{6}$/.test(code))return;this.all.set(code,info);await this.ctx.storage.put(code,info)}
  async del(code){this.all.delete(code);await this.ctx.storage.delete(code)}
- async list(){const t=Date.now(),gone=[],out=[];for(const[c,i]of this.all){if(t-i.at>OLD)gone.push(c);else if(i.p>0)out.push({code:i.ch+c,name:i.n,ch:i.ch,p:i.p,w:i.w?1:0})}
+ async list(){const t=Date.now(),gone=[],out=[];for(const[c,i]of this.all){if(t-i.at>OLD)gone.push(c);else if(i.p>0)out.push({code:i.ch+c,name:i.n,ch:i.ch,p:i.p,w:i.w?1:0,k:i.k||[]})}
   for(const c of gone)this.all.delete(c);if(gone.length)await this.ctx.storage.delete(gone);out.sort((a,b)=>b.p-a.p||a.name.localeCompare(b.name));return out.slice(0,200)}}
 
 /* the path is the room: the 6 letters of a game code, without the chapter in front. "check" is a room that scripts/check-site.sh uses to see if everything works */
