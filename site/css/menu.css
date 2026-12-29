@@ -38,14 +38,16 @@ main{justify-content:flex-start;padding-top:max(66px,50vh - 282px)} /* in the mi
 /* a tablet or a phone: two by two */
 @media(max-width:911px){
 main{max-width:620px;gap:16px}#account{max-width:480px}
-nav{grid-template-columns:1fr 1fr;gap:12px}
+/* the chapters: one row to swipe sideways, not two by two */
+nav{display:flex;gap:12px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;scrollbar-width:thin;padding-bottom:6px;margin:0 -16px;padding-left:16px;padding-right:16px;scroll-padding:0 16px}
+nav .pcard{flex:0 0 min(78%,300px);scroll-snap-align:start}
 .pmenu{grid-template-columns:1fr 1fr;gap:12px}
 }
 @media(max-width:480px){.pcard b{padding:10px 0 4px;font-size:12px}.pcard span{font-size:20px;line-height:1.1}}
 /* a phone on its side: all chapters in one row */
 @media(max-width:911px) and (max-height:500px) and (min-width:600px){
 main{max-width:none;padding-top:12px;gap:10px}main>h1{font-size:26px;text-align:left}#account{max-width:620px}
-nav{grid-template-columns:repeat(var(--n,4),1fr);gap:8px}
+nav{gap:8px}nav .pcard{flex-basis:min(34%,260px)}
 .pcard b{padding-top:8px;font-size:12px}.pcard span{font-size:18px;line-height:1.1}
 .pmenu{grid-template-columns:repeat(3,1fr);gap:8px}
 }
