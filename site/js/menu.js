@@ -32,7 +32,8 @@ const show=()=>{const g=/^#(new|play)-(\w+)$/.exec(location.hash),code=g&&PIXNET
  if(code&&!PIXSAVE.name){history.replaceState(null,'',location.pathname);login('Your friend invites you to play! Log in or register here.',g[1]+'-'+code)}
  const m=/^#chapter-(\d+)/.exec(location.hash),c=m&&PIXUI.CHAPTERS.find(c=>c.n===+m[1]),hub=/^#hub-\w+$/.test(location.hash),n=c?c.n:hub||code&&PIXSAVE.name?location.hash:0;if(n===now)return;now=n;if(n&&early&&early.page!==(c||{}).page)early.stop.abort();main.hidden=!!n;frame.hidden=!n;PIXUI.close();frame.src=c?c.page+HTML+'#'+n:hub?'chapter-5'+HTML+n:n?PIXUI.CHAPTERS.find(c=>c.n===+code[0]).page+HTML+'?'+code+'#'+g[1]:'about:blank';if(!n){window.scrollTo(0,0);if(look)look();words()}};
 frame.addEventListener('load',()=>{if(now)frame.contentWindow.focus()});
-addEventListener('message',e=>{if(e.source!==frame.contentWindow)return;if(e.data==='pix-home')location.hash='';const c=typeof e.data==='string'&&/^pix-room-(\w+)$/.exec(e.data);if(c&&PIXNET.read(c[1]))location.hash='play-'+c[1]}); // pix-room: the team goes on to the next chapter
+addEventListener('message',e=>{if(e.source!==frame.contentWindow)return;if(e.data==='pix-home')location.hash='';const pl=typeof e.data==='string'&&/^pix-players-(friends|clans)$/.exec(e.data);if(pl&&PIXSAVE.name){location.hash='';setTimeout(()=>PIXPLAYERS.open(()=>PIXUI.close(),pl[1]),250)} // ACCOUNT: friends and clan open PLAYERS
+const c=typeof e.data==='string'&&/^pix-room-(\w+)$/.exec(e.data);if(c&&PIXNET.read(c[1]))location.hash='play-'+c[1]}); // pix-room: the team goes on to the next chapter
 addEventListener('hashchange',show);
 // ACCOUNT, PLAYERS and LOG OUT show beside the name when the player is logged in
 const acc=()=>{const b=make('button',{type:'button',textContent:'ACCOUNT',onclick:()=>open('account')});return b};
