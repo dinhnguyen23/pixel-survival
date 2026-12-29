@@ -63,7 +63,7 @@ function hush(){const v=vs;vs=null;if(v&&v.s)try{v.s.stop()}catch(x){}if(vt&&!vt
 function swap(){hush();if(mode==='web')useTag('you chose player 2');else{mode='web';if(tag&&tagN){keep(tagN,tag.currentTime);tag.pause()}tagN='';const w=want;want='';tok++;if(ac&&!run())ac.resume();start(w)}try{localStorage.setItem('pixplayer',mode)}catch(x){}}
 function bytes(n){const el=document.querySelector('script[data-song="'+n+'"]');if(!el||!el.textContent){missing=true;return null}const s=atob(el.textContent.trim()),u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i);return u}
 /* a song that is coming in: the bytes that are here already. It keeps coming when another song plays, so nothing is downloaded twice */
-const RATE=12000,coming=new Map(),silent=()=>mute||!vol; // RATE: bytes of one second, because all songs are mp3 with 96 kbit/s
+const RATE=8000,coming=new Map(),silent=()=>mute||!vol; // RATE: bytes of one second, because all songs are mp3 with 64 kbit/s (made smaller from 96 on 2026-12-29: a third less to download)
 const good=r=>r&&r.ok&&!/html/.test(r.headers.get('content-type')||''),wait=ms=>new Promise(f=>setTimeout(f,ms));
 async function ask(u,o){let r=await fetch(u,o).catch(()=>null);if(!good(r)){await wait(500);r=await fetch(u,{cache:'reload'})}if(!good(r))throw Error('song');return r}
 function bring(n){let c=coming.get(n);if(c)return c;c={parts:[],size:0,done:false,bad:false,hear:new Set()};coming.set(n,c);

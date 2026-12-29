@@ -12,7 +12,7 @@ const LS={get:k=>{try{return localStorage.getItem(k)}catch(e){return null}},set:
 const el=(t,p={},...k)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...k);return e};
 const mix=s=>{let a=0xdeadbeef,b=0x41c6ce57;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=Math.imul(a^c,2654435761);b=Math.imul(b^c,1597334677)}a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909);b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909);return(b>>>0).toString(36)+(a>>>0).toString(36)};
 const hash=(salt,p)=>{let h=salt+p;for(let i=0;i<3000;i++)h=mix(salt+h+p);return h};
-const H4=s=>{let h=7;for(const c of String(s))h=(h*33+c.charCodeAt(0))%4294967291;return h.toString(36)}; // the same as H in chapter-4.js
+const H4=s=>{let h=7;for(const c of String(s))h=(h*33+c.charCodeAt(0))%4294967291;return h.toString(36)}; // the same as H in school.js (Chapters 4 and 5)
 const clean=n=>String(n||'').normalize('NFC').replace(/[\\/:*?"<>|\x00-\x1f]/g,'').replace(/\s+/g,' ').trim().slice(0,20);
 const fileOf=n=>'player '+n.toLowerCase()+'.txt';
 const time=(d=new Date())=>{const z=n=>String(n).padStart(2,'0');return`${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())} ${z(d.getHours())}:${z(d.getMinutes())}`};

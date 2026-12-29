@@ -167,7 +167,7 @@ The workflow runs `scripts/build.mjs`. It makes the folder `dist/` from `site/`,
 
 In the code, write the normal names between quotes (`'js/lang-vi.js'`, `'assets/music/'`), so that the script finds them.
 
-Only what is needed is downloaded: the page and its code first, a song when it plays (it starts after its first 3 seconds are here, `js/music.js`), a voice when somebody talks, `js/lang-vi.js` only for players who use Vietnamese (`js/lang.js`). When Home is ready, it gets the code of the chapter the player will most likely open (end of `js/menu.js`). All songs must be mp3 with 96 kbit/s (`RATE` in `js/music.js`).
+Only what is needed is downloaded: the page and its code first, a song when it plays (it starts after its first 3 seconds are here, `js/music.js`), a voice when somebody talks, `js/lang-vi.js` only for players who use Vietnamese (`js/lang.js`). When Home is ready, it gets the code of the chapter the player will most likely open (end of `js/menu.js`). All songs must be mp3 with 64 kbit/s, stereo, 44.1 kHz (`RATE` in `js/music.js`). Chapters 4 and 5 share their functions in `js/school.js`.
 
 </details>
 
@@ -240,6 +240,12 @@ Online, everybody in the fight gets their own chance on a coin.
 </details>
 
 ---
+
+### Ideas from players (under CREDITS)
+
+Players who are logged in write an idea under **CREDITS** (500 letters, 3 every 10 minutes and 10 a day; bad words, links, emails and phone numbers are refused). Everybody sees the newest ones with the name and the day. They are kept in the database (table `ideas`), not in a file of this repository, because players write them while the game runs.
+
+Admins see **EDIT** and **DELETE** under every idea. An admin is a username in `ADMINS` at the end of the API part of `site/_worker.js` (for example `const ADMINS=['dinhnguyen'];`), or in the variable `ADMINS` of the Cloudflare Pages project (Settings > Variables, usernames with commas). A player can delete their own ideas. The Cloudflare dashboard (D1 > the database > table `ideas`) works too.
 
 ## 🙌 Credits
 

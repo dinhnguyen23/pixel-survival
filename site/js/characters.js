@@ -41,7 +41,8 @@ const ITEMS={flame:['Big Update shirt','shirt'],bat:['Club bat','back'],wings:['
    The achievements of Chapters 4 and 5 pay about 10,800 coins together in easy mode, 2 times that in normal mode and 3 times in hardcore mode. */
 const SPECIAL=[['light','Light blade',2500,'hand'],['gold','Golden crown',2000,'head'],['halo','Halo',1200,'head'],['stars','Star glasses',1200,'eye'],['rocket','Rocket pack',2000,'back'],['dark','Dark wings',2500,'back'],
  ['stubby','Stubby the Toy',2500,'who'],['digger','Digger',2500,'who'],['max','Meteor Max',3000,'who'],['volt','Volt',4000,'who'],
- ['kitten','Kitten',1500,'pet'],['crow','Crow',2000,'pet'],['boo','Little ghost',2000,'pet'],['bolt','Robo buddy',2500,'pet'],['drake','Baby dragon',4000,'pet']];
+ ['kitten','Kitten',50,'pet'],['crow','Crow',2000,'pet'],['boo','Little ghost',2000,'pet'],['bolt','Robo buddy',2500,'pet'],['drake','Baby dragon',4000,'pet'],
+ ['puppy','Puppy',50,'pet']]; // new things go at the end: friend codes count the places
 for(const[i,n,,s]of SPECIAL)ITEMS[i]=[n,s];
 const get=id=>Object.hasOwn(HEROES,String(id))?HEROES[id]:null;
 /* what is worn. Saves from before had one switch for each of the four old things */
@@ -84,6 +85,7 @@ function draw(c,K,b=0,armour=false){const h=get(K.who),q=worn(K),k=h?colours(K.w
  front(c,q)}
 /* ===== PETS ===== They look to the right, x 0 is their middle and y 0 the floor. t: seconds, go: 1 while they walk */
 const PETS={
+ puppy(c,t,go){const s=go?Math.floor(t*8)%2:0,w=Math.floor(t*6)%2;F(c,'#c68642',-7,-9+w,2,4);F(c,'#c68642',-5,-6,9,4);F(c,'#7a4a22',-3,-6,2,2);F(c,'#c68642',-5+s,-2,2,2);F(c,'#c68642',1-s,-2,2,2);F(c,'#c68642',2,-11,6,6);F(c,'#e8c39e',6,-8,3,3);F(c,'#15151c',8,-8,1,1);F(c,'#15151c',5,-9,1,1);F(c,'#7a4a22',2,-11,2,5);F(c,'#e63946',3,-6,4,1);F(c,'#ff5d8f',7,-5,1,1)},
  kitten(c,t,go){const s=go?Math.floor(t*8)%2:0,w=Math.floor(t*3)%2;F(c,'#f4a261',-5,-6,8,4);F(c,'#d9803c',-3,-6,1,2);F(c,'#d9803c',0,-6,1,2);F(c,'#f4a261',-7,-9+w,2,5);F(c,'#fff4e6',-7,-10+w,2,2);F(c,'#f4a261',-5+s,-2,2,2);F(c,'#f4a261',1-s,-2,2,2);F(c,'#f4a261',1,-10,6,6);F(c,'#f4a261',1,-12,2,2);F(c,'#f4a261',5,-12,2,2);F(c,'#fff4e6',4,-6,3,2);F(c,'#15151c',3,-8,1,2);F(c,'#15151c',6,-8,1,2);F(c,'#ff5d8f',5,-6,1,1)},
  crow(c,t){const y=-13+Math.round(Math.sin(t*3)*2),u=Math.floor(t*7)%2;F(c,'#23263a',-4,y,7,4);F(c,'#23263a',-7,y+1,3,2);F(c,'#23263a',1,y-3,5,5);F(c,'#ffb703',6,y-1,3,2);F(c,'#fff',3,y-2,2,2);F(c,'#e63946',4,y-2,1,1);F(c,'#4b5278',-4,u?y-5:y+1,5,u?5:4);F(c,'#23263a',-5,u?y-6:y+4,3,2);F(c,'#ffb703',-2,y+4,1,2);F(c,'#ffb703',1,y+4,1,2)},
  boo(c,t){const y=-15+Math.round(Math.sin(t*2.5)*2),w=Math.floor(t*4)%2;F(c,'#eaf4ff',-4,y,8,10);F(c,'#eaf4ff',-3,y-2,6,2);for(let i=0;i<4;i++)F(c,'#eaf4ff',-4+i*2,y+10,2,(i+w)%2+1);F(c,'#b9d2ee',-4,y+1,1,9);F(c,'#15151c',-1,y+2,2,3);F(c,'#15151c',2,y+2,2,3);F(c,'#ff9ab8',1,y+6,1,1);F(c,'#eaf4ff',4,y+4,2,2)},

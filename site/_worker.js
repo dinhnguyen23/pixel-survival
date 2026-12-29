@@ -22,6 +22,8 @@ const TABLES=['CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY AUTOINCRE
 'CREATE TABLE IF NOT EXISTS links(a INTEGER NOT NULL,b INTEGER NOT NULL,kind TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(a,b,kind)) WITHOUT ROWID','CREATE INDEX IF NOT EXISTS links_b ON links(b,kind)',
 // gone: the numbers of deleted accounts, so that their other devices know it. A number is never used again
 'CREATE TABLE IF NOT EXISTS gone(uid INTEGER PRIMARY KEY)',
+// ideas: what players write under CREDITS. ed: the time an admin changed it
+'CREATE TABLE IF NOT EXISTS ideas(id INTEGER PRIMARY KEY AUTOINCREMENT,uid INTEGER NOT NULL,at INTEGER NOT NULL,text TEXT NOT NULL,ed INTEGER NOT NULL DEFAULT 0)','CREATE INDEX IF NOT EXISTS ideas_at ON ideas(at)',
 'CREATE TABLE IF NOT EXISTS teams(uid INTEGER NOT NULL,by INTEGER NOT NULL,code TEXT NOT NULL,at INTEGER NOT NULL,PRIMARY KEY(uid,by)) WITHOUT ROWID',
 // players from before this list
 'INSERT OR IGNORE INTO people(uid,seen) SELECT u.id,MAX(u.made,COALESCE((SELECT MAX(at) FROM logins WHERE uid=u.id),0),COALESCE((SELECT MAX(at) FROM saves WHERE uid=u.id),0)) FROM users u WHERE u.id NOT IN(SELECT uid FROM people)'];
@@ -174,8 +176,26 @@ Object.assign(API,{
   if(await db.prepare("SELECT 1 FROM links WHERE a=? AND b=? AND kind='x'").bind(u.id,o.uid).first())throw new Stop('nobody',404);await often(db,'team '+u.id,60,QUARTER);const now=Date.now();
   await db.batch([db.prepare('INSERT INTO teams(uid,by,code,at) VALUES(?1,?2,?3,?4) ON CONFLICT(uid,by) DO UPDATE SET code=?3,at=?4').bind(o.uid,u.id,body.code,now),db.prepare('DELETE FROM teams WHERE at<?').bind(now-CALL)]);return{}},
  // the invite was answered: with yes the browser joins the game by its code
- async teamDone({db,req,body}){const u=await who(db,req);await db.prepare('DELETE FROM teams WHERE uid=? AND by=(SELECT id FROM users WHERE low=?)').bind(u.id,cleanName(body.name).toLowerCase()).run();return{}}
+ async teamDone({db,req,body}){const u=await who(db,req);await db.prepare('DELETE FROM teams WHERE uid=? AND by=(SELECT id FROM users WHERE low=?)').bind(u.id,cleanName(body.name).toLowerCase()).run();return{}},
+ /* ===== IDEAS UNDER CREDITS =====
+    Players who are logged in write an idea (500 letters). Everybody sees the newest ones with the name and the day.
+    ADMINS (lower case usernames, below or in the setting ADMINS of the Cloudflare project, with commas) can change or delete any idea. A player can delete their own. */
+ async ideas({db,env,req,body}){let u=null;try{u=await who(db,req)}catch(e){}const admin=isAdmin(env,u),skip=skipOf(body.skip);
+  const l=(await db.prepare('SELECT i.id,i.uid,i.at,i.text,i.ed,u.name FROM ideas i JOIN users u ON u.id=i.uid ORDER BY i.at DESC LIMIT ? OFFSET ?').bind(PAGE+1,skip).all()).results;
+  return{admin,me:!!u,list:l.slice(0,PAGE).map(r=>({id:r.id,name:BAD.test(r.name)?'####':r.name,at:r.at,text:r.text,ed:r.ed?1:0,mine:!!u&&r.uid===u.id})),next:l.length>PAGE?skip+PAGE:0}},
+ async ideaAdd({db,req,body,ip}){const u=await who(db,req),text=cleanIdea(body.text);if(text.length<3)throw new Stop('short',400);if(RUDE.test(text))throw new Stop('rude',400);
+  const limit=[['idea '+u.id,3,10*6e4],['ideaday '+u.id,10,DAY],['ideaip '+ip,20,DAY]];await blocked(db,limit);
+  if(await db.prepare('SELECT 1 FROM ideas WHERE uid=? AND text=?').bind(u.id,text).first())throw new Stop('same',409);
+  await count(db,limit);await db.prepare('INSERT INTO ideas(uid,at,text) VALUES(?,?,?)').bind(u.id,Date.now(),text).run();return{}},
+ async ideaEdit({db,env,req,body}){const u=await who(db,req);if(!isAdmin(env,u))throw new Stop('no',403);const text=cleanIdea(body.text);if(text.length<3)throw new Stop('short',400);
+  await db.prepare('UPDATE ideas SET text=?,ed=? WHERE id=?').bind(text,Date.now(),+body.id||0).run();return{}},
+ async ideaDel({db,env,req,body}){const u=await who(db,req),id=+body.id||0;
+  if(isAdmin(env,u))await db.prepare('DELETE FROM ideas WHERE id=?').bind(id).run();else await db.prepare('DELETE FROM ideas WHERE id=? AND uid=?').bind(id,u.id).run();return{}}
 });
+const RUDE=new RegExp(BAD.source.replace('|@|','|\\S@\\w|'),'iu'); // as BAD, but @$# (a boss of Chapter 4) is fine in an idea
+const ADMINS=[]; // for example ['dinhnguyen']: these players can change and delete every idea under CREDITS
+const isAdmin=(env,u)=>!!u&&[...ADMINS,...String(env.ADMINS||'').split(',')].map(s=>s.trim().toLowerCase()).filter(Boolean).includes(u.name.toLowerCase());
+const cleanIdea=t=>typeof t==='string'?t.normalize('NFC').replace(/\r/g,'').replace(/[\x00-\x09\x0b-\x1f\x7f]/g,'').replace(/\n{3,}/g,'\n\n').trim().slice(0,500):'';
 
 export default{async fetch(req,env){const url=new URL(req.url);if(!url.pathname.startsWith('/api/'))return env.ASSETS.fetch(req);
  const setUp=()=>ready||(ready=env.DB.batch(TABLES.map(t=>env.DB.prepare(t))).catch(e=>{ready=null;throw e}));

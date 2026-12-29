@@ -52,7 +52,7 @@ const four={ // chapters 4 and 5: A is their account. The look is the same as in
 
 /* ---------- the modes. A new game asks for one (choose), and a saved game keeps its own. mode() is the one for online games, picked in SETTING on the Home screen ---------- */
 const MODES={easy:['EASY','#9aa0a6','Infinite lives, keep gear.',1,1/4],normal:['NORMAL','#2ea043','3 lives, lose gear when you die. More lives cost coins.',2,1/3],hardcore:['HARDCORE','#d63a2f','1 life. Die and that game is deleted.',3,1/2],tester:['TESTER','#e8c04a',"Can't die. Only for trying things out, so no achievements and no coins.",0,0]}; // the last two: how many times the coins of an achievement, and the chance that a monster drops a coin
-const LIFE={free:3,packs:[[1,1],[5,2],[10,3]]}; // normal mode in every chapter: the free lives of a new game, and the packs in the shop: [lives, coins]. The 3 is also in the text of MODES here
+const LIFE={free:3,packs:[[1,10],[5,45],[10,80]]}; // normal mode in every chapter: the free lives of a new game, and the packs in the shop: [lives, coins]. The 3 is also in the text of MODES here
 const DAY=100; // monsters give at most this many coins a day, because some of them come back for ever
 const mode=()=>{const m=look().SET.mode;return Object.hasOwn(MODES,m)?m:'normal'};
 /* what a mode pays */
@@ -93,6 +93,27 @@ function drawDrops(c,s=2){const t=performance.now();pops=pops.filter(p=>t-p.at<1
  for(const p of pops){const k=(t-p.at)/1100,x=Math.round(p.x)-9*s,y=Math.round(p.y-(8+16*(1-(1-k)*(1-k)))*s),R=(f,a,b,w,h)=>{c.fillStyle=f;c.fillRect(x+a*s,y+b*s,w*s,h*s)};c.globalAlpha=Math.min(1,(1-k)*3);
   R('#0b0610',1,-1,5,9);R('#0b0610',-1,1,9,5);R('#0b0610',0,0,7,7);R('#f2d24a',1,0,5,7);R('#f2d24a',0,1,7,5);R('#fff2a8',1,1,2,3);R('#a8761a',3,2,1,3);R('#c79a3a',5,2,1,3);
   c.fillStyle='#0b0610';for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])c.fillText('+1',x+(10+a)*s,y+(7+b)*s);c.fillStyle='#f2d24a';c.fillText('+1',x+10*s,y+7*s)}c.restore()}
+/* every life that was ever bought, in all chapters */
+const bought=()=>{const p=purse();let n=p.A?whole(p.A.more)+whole(p.A.more5):0;for(const k in p.wal)n+=p.wal[k][2];return n};
+/* ---------- ACHIEVEMENTS FOR EVERY CHAPTER: easy ones, and the titles. They are kept with the ones of Chapter 4 (A.ach), with keys that start with g_.
+   The Home screen marks them (js/hub.js) when it shows a screen. A title comes with the number of achievements a player has ---------- */
+const GEN={g_ch:['Easy','Finish a chapter'],g_ch1:['Easy','Finish Chapter 1'],g_ch2:['Easy','Finish Chapter 2'],g_ch3:['Easy','Finish Chapter 3'],g_pet:['Easy','Get a pet'],g_life:['Easy','Buy an extra life'],g_c100:['Easy','Have 100 ECOH Coins'],
+ g_t1:['Easy','Get the title Explorer'],g_t2:['Normal','Get the title Survivor'],g_all5:['Hard','Finish all 5 chapters'],g_t3:['Hard','Get the title Legend']};
+const TITLES=[[0,'Newcomer'],[3,'Explorer'],[10,'Survivor'],[25,'Legend'],[45,'Pixel Master']],TITLE_ACH={g_t1:3,g_t2:10,g_t3:25};
+const titleOf=n=>{let t=TITLES[0];for(const x of TITLES)if(n>=x[0])t=x;return t},nextTitle=n=>TITLES.find(x=>x[0]>n)||null;
+/* A: the account of Chapters 4 and 5, others: how many achievements of the chapters it has. true when one is new */
+function genCheck(A,others){if(!A||!A.ach)return false;const d=progress(true).done,own=A.own||[],have=k=>A.ach[k]===1||A.ach[k]===2;let fresh=false;const mark=k=>{if(!have(k)){A.ach[k]=1;fresh=true}};
+ if(d.length)mark('g_ch');for(const n of[1,2,3])if(d.includes(n))mark('g_ch'+n);if(d.length>=CHAPTERS.length)mark('g_all5');
+ if(own.some(i=>PIXHERO.ITEMS[i]&&PIXHERO.ITEMS[i][1]==='pet'))mark('g_pet');if(bought()>0)mark('g_life');if(Math.max(coins(),+A.coins||0)>=100)mark('g_c100');
+ const n=others+Object.keys(GEN).filter(k=>!TITLE_ACH[k]&&have(k)).length;for(const k in TITLE_ACH)if(n>=TITLE_ACH[k])mark(k);return fresh}
+/* share: the choices for a text and the address of the game */
+function share(kind,text){const url=location.origin+'/',e=encodeURIComponent,all=text+' '+url,open=u=>{const w=window.open(u,'_blank','noopener,width=640,height=600');return!!w||(location.href=u,true)};
+ const copy=()=>navigator.clipboard?navigator.clipboard.writeText(all).then(()=>true,()=>false):Promise.resolve(false);
+ if(kind==='facebook')return Promise.resolve(open('https://www.facebook.com/sharer/sharer.php?u='+e(url)+'&quote='+e(text))&&'');
+ if(kind==='teams')return Promise.resolve(open('https://teams.microsoft.com/share?href='+e(url)+'&msgText='+e(text)+'&preview=true')&&'');
+ if(kind==='zalo'){if(navigator.share&&matchMedia('(pointer:coarse)').matches)return navigator.share({title:'Pixel Survival',text,url}).then(()=>'',()=>'');
+  return copy().then(ok=>{open('https://chat.zalo.me/');return ok?'The text is copied. Paste it in a chat in Zalo.':'Copy this and paste it in Zalo: '+all})}
+ return copy().then(ok=>ok?'The text is copied.':all)}
 /* buy a pack of lives */
 function buy(n){const k=LIFE.packs.find(p=>p[0]===+n);if(!k||coins()<k[1])return false;put([0,k[1],k[0]]);return true}
 const poor=()=>coins()<LIFE.packs[0][1]&&!stock();
@@ -168,7 +189,25 @@ const TEAM=['Log in on the Home screen.','Press MULTIPLAYER.','Join a game from 
 function howAll(onBack,n='multi'){const top=row([['multi','MULTIPLAYER'],...CHAPTERS.map(c=>[c.n,'Chapter '+c.n]),['rules','RULES']],n,k=>howAll(onBack,k));top.classList.add('phowtabs'); // MULTIPLAYER first and shown first; every tab on one line
  screen('HOW TO PLAY',n==='multi'?[top,el('h3',{textContent:'PLAY TOGETHER'}),el('ol',{className:'prules'},...TEAM.map(r=>el('li',{textContent:r}))),el('p',{className:'dim',textContent:'More players: more monsters and more to collect, and monsters have more health. It changes by itself when somebody comes in or leaves.'})]:n==='rules'?[top,el('h3',{textContent:'RULES FOR PIXEL SURVIVAL'}),el('ol',{className:'prules'},...RULES.map(r=>el('li',{textContent:r})))]:[top,head(chapter(n)),el('div',{className:'ptext',innerHTML:HOW[n]})],onBack,'BACK','mid');layer.querySelector('.ptabs .on').focus({preventScroll:true})}
 function credits(onBack){const list=el('div',{className:'pcred'},...CHAPTERS.map(c=>el('section',{},head(c),...CREDITS[c.n].map(r=>el('div',{className:'prow'},el('span',{textContent:r[0]+':'}),el('b',{innerHTML:r[1]})))))),
- p=PIXHERO.picture(look().SKIN,5),s=el('section',{className:'pposter'},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));list.append(s);screen('CREDITS',[list],onBack,'BACK','wide')}
+ p=PIXHERO.picture(look().SKIN,5),wall=ideas(),s=el('button',{type:'button',className:'pposter',onclick:()=>{wall.scrollIntoView({behavior:'smooth',block:'start'});const t=wall.querySelector('textarea');if(t)t.focus({preventScroll:true})}},el('b',{textContent:'PIXEL SURVIVAL'}),p,el('b',{textContent:'NEEDS YOU'}));
+ s.title='Write your idea for the game';list.append(s);screen('CREDITS',[list],onBack,'BACK','wide').append(wall)}
+/* ---------- IDEAS: what players write under CREDITS (the ideas in _worker.js). Everybody reads them, players who are logged in write one ---------- */
+const IDEA_ERR={short:'Write a little more.',rude:'There are bad words, a link, an email or a phone number in it.',same:'You wrote that already.',slow:'You wrote a lot. Try again later.',out:'Log in to write an idea.',no:'Only admins can do that.',net:'No connection. Try again.'};
+async function ideaCall(path,body={}){if(typeof PIXSAVE==='undefined'||!PIXSAVE.online)throw Object.assign(new Error('off'),{code:'off'});if(PIXSAVE.token)return PIXSAVE.api(path,body);
+ let r,o;try{r=await fetch(window.PIXSERVER+path,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(body)});o=await r.json()}catch(e){throw Object.assign(new Error('net'),{code:'net'})}if(!r.ok)throw Object.assign(new Error(o.error),{code:o.error});return o}
+const day=t=>{const d=new Date(t),z=n=>String(n).padStart(2,'0');return z(d.getDate())+'/'+z(d.getMonth()+1)+'/'+d.getFullYear()+' '+z(d.getHours())+':'+z(d.getMinutes())};
+function ideas(){const box=el('section',{className:'pideas'}),list=el('div',{className:'plist'}),msg=el('p',{className:'pmsg',role:'status'}),more=button('MORE',()=>load(more.dataset.n),'');more.hidden=true;let admin=false;
+ const say=e=>{msg.textContent=IDEA_ERR[e&&e.code]||IDEA_ERR.net};
+ const row=r=>{const t=el('p',{className:'ptext',textContent:r.text}),b=el('div',{className:'pidea'},el('div',{className:'phead2'},el('b',{textContent:r.name}),el('span',{className:'dim',textContent:day(r.at)+(r.ed?' (edited)':'')})),t);
+  b.querySelectorAll('b,.ptext').forEach(x=>x.dataset.raw=1);const acts=[];
+  if(admin)acts.push(button('EDIT',()=>{const i=el('textarea',{maxLength:500,value:r.text});i.dataset.raw=1;const ok=button('SAVE',async()=>{try{await ideaCall('ideaEdit',{id:r.id,text:i.value});load(0)}catch(e){say(e)}},'go');t.replaceWith(i);ok.classList.add('s');i.after(ok)},'s'));
+  if(admin||r.mine)acts.push(button('DELETE',async x=>{if(!x.dataset.sure){x.dataset.sure=1;x.textContent='SURE?';return}try{await ideaCall('ideaDel',{id:r.id});load(0)}catch(e){say(e)}},'s'));
+  if(acts.length)b.append(el('div',{className:'pwb'},...acts));return b};
+ async function load(skip){skip=+skip||0;try{const o=await ideaCall('ideas',{skip});admin=o.admin;if(!skip)list.replaceChildren();if(!o.list.length&&!skip)list.append(el('p',{className:'dim',textContent:'No ideas yet. Be the first!'}));list.append(...o.list.map(row));more.hidden=!o.next;more.dataset.n=o.next;
+  form.hidden=!o.me;note.hidden=o.me}catch(e){if(e.code==='off'){box.hidden=true;return}say(e)}}
+ const text=el('textarea',{maxLength:500,rows:3,placeholder:'Write your idea, a suggestion or what you want to add to the game...'}),send=button('SEND',async()=>{const v=text.value.trim();if(v.length<3)return say({code:'short'});send.disabled=true;
+  try{await ideaCall('ideaAdd',{text:v});text.value='';msg.textContent='Thank you! Your idea is in the list.';load(0)}catch(e){say(e)}finally{send.disabled=false}},'go'),form=el('div',{className:'pform'},text,send),note=el('p',{className:'dim',textContent:'Log in to write an idea.'});
+ text.dataset.raw=1;form.hidden=true;note.hidden=true;box.append(el('h3',{textContent:'IDEAS FROM PLAYERS'}),el('p',{className:'dim',textContent:'Your ideas help us make the game. Everybody can read them.'}),form,note,msg,list,more);load(0);return box}
 
 /* ---------- locked chapters. NOW ALL CHAPTERS ARE OPEN: no line in CHAPTERS has lock:true.
    A chapter with lock:true opens when any chapter without it is finished, in any mode ----------
@@ -291,4 +330,4 @@ function people(tab){if(parent!==self){parent.postMessage('pix-players-'+tab,'*'
 async function peopleLabels(box){const f=box.querySelector('[data-v=pfriends]'),c=box.querySelector('[data-v=pclans]');if(!f||!c)return; // js/lang.js translates the words, not the name of the clan
  try{if(typeof PIXSAVE==='undefined'||!PIXSAVE.token)return;const r=await PIXSAVE.api('mine');if(!box.isConnected)return;const n=(r.near||[]).filter(p=>p.rel==='friend').length;
   f.textContent='FRIENDS ('+n+')';const nm=el('span',{textContent:r.clan?r.clan.name:''});nm.dataset.raw=1;c.replaceChildren(el('span',{textContent:'CLAN'}),': ',r.clan?nm:el('span',{textContent:'NONE'}))}catch(e){}}
-return{people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
