@@ -4,7 +4,7 @@ const GAME={on:2};                                                         // wh
 const ROOT=document.getElementById('g2');                                   // this chapter only looks inside its own box
 const addEventListener=(t,f,o)=>window.addEventListener(t,e=>{if(GAME.on===2||t==='resize')f(e)},o);
 const requestAnimationFrame=f=>window.requestAnimationFrame(t=>GAME.on===2?f(t):requestAnimationFrame(f));
-const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32;let VW=480,VH=320;
+const $=i=>ROOT.querySelector('#'+i),C=$('c'),T=32;let g=PIXL(C,2),VW=480,VH=320;
 /* ---------- saved skin / settings (same save as chapter 1) ---------- */
 const SK={shirt:'#2f6fb0',backpack:'#255a92',pants:'#5c3a22',hair:'#4a3018',skin:'#f2c396',wing:'#ffffff',flame:0,bat:0,wings:0,horns:0},
  OWN={flame:0,bat:0,wings:0,horns:0},SET={light:1,zoom:1,music:.6,mute:0};
@@ -225,17 +225,20 @@ const cam={x:0,y:0};
 /* a new place (another level or a door): it comes out of black (PIXUI.fade) */
 let fadeAt=0,fadeL=null,fadeX=0,fadeY=0;
 function placeCheck(){if(L!==fadeL||Math.hypot(P.x-fadeX,P.y-fadeY)>3*T){fadeAt=performance.now();fadeL=L}fadeX=P.x;fadeY=P.y}
-function draw(){placeCheck();g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==='demo'){drawDemoScene();return}if(!L||scene==='menu'){return}
- cam.x=L.w*T<=VW?(L.w*T-VW)/2:Math.max(0,Math.min(L.w*T-VW,P.x-VW/2));cam.y=L.h*T<=VH?(L.h*T-VH)/2:Math.max(0,Math.min(L.h*T-VH,P.y-VH/2));
- g.save();cam.x=Math.round(cam.x/2)*2;cam.y=Math.round(cam.y/2)*2;g.translate(-cam.x,-cam.y);
- const gx=Math.max(0,Math.floor(cam.x/T)),gy=Math.max(0,Math.floor(cam.y/T));
- const kd=L.hub?TK.hub:L.city?TK.city:TK[L.id]||TK[3];
- for(let y=gy;y<Math.min(L.h,gy+Math.ceil(VH/T)+2);y++)for(let x=gx;x<Math.min(L.w,gx+Math.ceil(VW/T)+2);x++){const t=tile(L,x,y);
+/* the still part of a place: floor, walls, doors and the houses of the town */
+function paintGround(L){const kd=L.hub?TK.hub:L.city?TK.city:TK[L.id]||TK[3];
+ for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){const t=tile(L,x,y);
   if(t===1)tl(L.city&&x>0&&x<49&&y>0&&y<49?TK.house:TK.edge,x,y);
   else tl(kd,x,y);
   if(t===4){g.fillStyle='#0b0610';g.fillRect(x*T+4,y*T,T-8,T);g.fillStyle='#6b4226';g.fillRect(x*T+6,y*T+2,T-12,T-2);g.fillStyle='#4a2c18';for(let i=0;i<3;i++)g.fillRect(x*T+6,y*T+8+i*8,T-12,2);g.fillStyle='#f2d24a';g.fillRect(x*T+20,y*T+16,4,4)}}
  for(const h of L.houses||[]){const X=h.x*T,Y=h.y*T;g.fillStyle='#7a2a22';g.fillRect(X-4,Y-8,5*T+8,36);for(let r=0;r<4;r++){g.fillStyle='#551a15';g.fillRect(X-4,Y-2+r*8,5*T+8,2);g.fillStyle='#a84436';for(let i=0;i<10;i++)g.fillRect(X+i*16+(r%2?8:0),Y-8+r*8,8,2)}
   for(const q of[14,118]){g.fillStyle='#0b0610';g.fillRect(X+q,Y+48,28,24);g.fillStyle=(h.x+q)%3?'#1c2a3a':'#4a3a20';g.fillRect(X+q+2,Y+50,24,20);g.fillStyle='#8fb4c8';g.fillRect(X+q+4,Y+52,4,8);g.fillStyle='#0b0610';g.fillRect(X+q+12,Y+50,2,20)}}
+}
+function draw(){placeCheck();g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==='demo'){drawDemoScene();return}if(!L||scene==='menu'){return}
+ cam.x=L.w*T<=VW?(L.w*T-VW)/2:Math.max(0,Math.min(L.w*T-VW,P.x-VW/2));cam.y=L.h*T<=VH?(L.h*T-VH)/2:Math.max(0,Math.min(L.h*T-VH,P.y-VH/2));
+ g.save();cam.x=Math.round(cam.x/2)*2;cam.y=Math.round(cam.y/2)*2;g.translate(-cam.x,-cam.y);
+ if(!L.bg)L.bg=PIXL.layer(L.w*T,L.h*T,2,P=>{const m=g;g=P;try{paintGround(L)}finally{g=m}});   // the ground of this place: painted once, then only slid
+ g.drawImage(L.bg,0,0,L.w*T,L.h*T);
  for(const h of L.houses||[]){if(h.chest&&!h.done){g.outline(()=>{const X=h.door[0]*T+8,Y=h.door[1]*T-10+Math.round(Math.sin(now*3))*2;g.fillStyle='#8a5a24';g.fillRect(X,Y,16,12);g.fillStyle='#e8c04a';g.fillRect(X,Y+4,16,2);g.fillRect(X+6,Y+4,4,4)})}}
  for(const p of L.por||[]){const sw=(p.w||(p.big?3:2))*T,sh=(p.h||(p.big?3:2))*T;const lk=(p.to===2&&!done1)||(p.to===3&&!done2);g.fillStyle=lk?'#2b2b2b':'#000';g.fillRect(p.x*T,p.y*T,sw,sh);g.strokeStyle=lk?'#888':p.to===4?'#e63946':'#7f7';g.lineWidth=2;g.strokeRect(p.x*T+2,p.y*T+2,sw-4,sh-4);
   if(!lk)for(let i=0;i<14;i++){const a=now*1.4+i*.9,q=((i*.37+now*.25)%1);g.fillStyle=i%2?(p.to===4?'#e63946':'#7f7'):'#2c5a44';g.fillRect(p.x*T+sw/2+Math.cos(a)*(1-q)*sw*.42-1,p.y*T+sh/2+Math.sin(a)*(1-q)*sh*.42-1,q<.5?4:2,q<.5?4:2)}

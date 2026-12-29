@@ -434,27 +434,48 @@
     for(let y=0;y<WORLD_H;y++) for(let x=0;x<WORLD_W;x++) if(world[y][x]===T.SMITH || world[y][x]===T.FISHER){ if(!near(x,y)) return false; sellers++; }
     return sellers===2 && near(caveEntrancePos.x,caveEntrancePos.y) && near(doorOutside.x,doorOutside.y) && seen.has(merchantPos.x+','+(merchantPos.y+1));
   }
+  /* 9 kinds of island, one picked at random for each new game, each with its own random bumps.
+     A shape tells how far a point is inside the land (dx, dy from the middle, dy already stretched).
+     The tower is always in the middle, the cave west, the merchant on the east shore, as before.
+     Playing together, everybody gets the same island (PIXTEAM.seeded), and a saved game keeps its island */
+  function islandShape(){
+    const R = Math.random, p1 = R()*Math.PI*2, p2 = R()*Math.PI*2, D = Math.hypot, A = Math.atan2;
+    const kinds = [
+      (dx,dy)=>{ const a = A(dy,dx); return 10 + 2*Math.sin(3*a+p1) + 1.2*Math.cos(5*a+p2) - D(dx,dy); },                       // round
+      (dx,dy)=>{ const a = A(dy,dx); return 10.5 + 1.2*Math.sin(4*a+p1) - D(dx/1.55, dy*1.05); },                               // long, east to west
+      (dx,dy)=>{ const a = A(dy,dx); return Math.max(8.5 - D(dx+6, dy), 7.5 - D(dx-8, dy-1.5)) + 0.8*Math.sin(3*a+p1); },       // two hills, like a peanut
+      (()=>{ const b = 0.3 + R()*1.1, bx = 10*Math.cos(b), by = 10*Math.sin(b);                                                 // a big bay in the south
+        return (dx,dy)=>{ const a = A(dy,dx); return Math.min(12 + Math.sin(4*a+p1) - D(dx,dy), D(dx-bx, dy-by) - 6.5); }; })(),
+      (dx,dy)=>{ const a = A(dy,dx); return 9.5 + 3.2*Math.sin(5*a+p1) - D(dx,dy); },                                         // a star with five capes
+      (()=>{ const b = -0.4 + R()*0.8, lx = 7.5*Math.cos(b), ly = 7.5*Math.sin(b);                                              // a ring round a lagoon
+        return (dx,dy)=>{ const a = A(dy,dx); return Math.min(12.5 + 1.2*Math.sin(3*a+p1) - D(dx,dy), D(dx-lx, dy-ly) - 3.6); }; })(),
+      (()=>{ const oy = (R()-0.5)*4;                                                                                            // two islands and a sand bridge
+        return (dx,dy)=>Math.max(8.5 - D(dx+5, dy) + 0.6*Math.sin(3*A(dy,dx)+p1), 6.5 - D(dx-12, dy-oy), dx>-2 && dx<12 && Math.abs(dy-oy*dx/12)<1.8 ? 0.6 : -9); })(),
+      (dx,dy)=>{ const a = A(dy,dx); return 11 + 1.6*Math.sin(7*a+p1) + 1.8*Math.cos(2*a+p2) - D(dx,dy); },                     // ragged with little bays
+      (()=>{ const b = []; for(let i=0;i<6;i++){ const a = R()*Math.PI*2, r = 2 + R()*5; b.push([Math.cos(a)*r*1.3, Math.sin(a)*r, 5 + R()*2.5]); }   // lumps
+        return (dx,dy)=>{ let d = 8 - D(dx,dy); for(const [x,y,r] of b) d = Math.max(d, r - D(dx-x, dy-y)); return d; }; })()
+    ];
+    return kinds[Math.floor(R()*kinds.length)];
+  }
   function genIsland(){ for(let i=0;i<300;i++){ makeIsland(); if(islandOk()) return; } }
   function makeIsland(){
     world = makeGrid(WORLD_W, WORLD_H, T.WATER);
     cx = Math.floor(WORLD_W/2); cy = Math.floor(WORLD_H/2);
-    const ph1 = Math.random()*Math.PI*2, ph2 = Math.random()*Math.PI*2;
+    const shape = islandShape(), sandW = 1.8 + Math.random()*1.0;
     for(let y=0;y<WORLD_H;y++){
       for(let x=0;x<WORLD_W;x++){
-        const dx = x-cx, dy = (y-cy)*1.6;
-        const dist = Math.sqrt(dx*dx+dy*dy);
-        const ang = Math.atan2(dy,dx);
-        const r = 10 + 2*Math.sin(3*ang+ph1) + 1.2*Math.cos(5*ang+ph2);
-        if(dist < r-2.2) world[y][x] = T.GRASS;
-        else if(dist < r) world[y][x] = T.SAND;
+        const d = shape(x-cx, (y-cy)*1.6);                 // how far inside the land: more than sandW is grass, a little is beach
+        if(d > sandW) world[y][x] = T.GRASS;
+        else if(d > 0) world[y][x] = T.SAND;
       }
     }
+    const trees = 0.08 + Math.random()*0.07, rocks = trees + 0.03 + Math.random()*0.02;   // some islands are wooded, some are open
     for(let y=0;y<WORLD_H;y++){
       for(let x=0;x<WORLD_W;x++){
         if(world[y][x]===T.GRASS){
           const roll = Math.random();
-          if(roll < 0.11) world[y][x] = T.TREE;
-          else if(roll < 0.15) world[y][x] = T.ROCK;
+          if(roll < trees) world[y][x] = T.TREE;
+          else if(roll < rocks) world[y][x] = T.ROCK;
         }
       }
     }
@@ -1546,11 +1567,7 @@
     ctx.restore();
   }
   function drawVoidArenaBG(f, t){
-    for(let ty=0; ty<IH; ty++){
-      for(let tx=0; tx<IW; tx++){
-        drawTile(f.grid[ty][tx], tx*TILE, ty*TILE, tx, ty, t);
-      }
-    }
+    drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
     ctx.fillStyle = 'rgba(18,0,32,0.58)';
     ctx.fillRect(0, 0, CVW, CVH);
     for(let i=0;i<22;i++){
@@ -2965,17 +2982,26 @@
     ctx.drawImage(cv, px-4, py-8);
   }
   function drawTile(type, px, py, gx, gy, t){
+    if(tilePass==='static' && STILL_BASE[type]!==undefined) return drawTile(STILL_BASE[type], px, py, gx, gy, t);   // the moving part comes each frame
     switch(type){
       case T.WATER: {
         const wob = Math.sin(t*2 + gx*0.7 + gy*0.4), wx = (gx*5+gy*3)%8, wy = (gx*7+gy*11)%9, lv = wob>0.75 ? 2 : wob>0.1 ? 1 : 0;
-        stamp('w'+wx+','+wy+','+lv, px, py, (px, py)=>{          // one wave picture for each look, copied
-          ctx.fillStyle = '#145a86';
-          ctx.fillRect(px,py,TILE,TILE);
-          ctx.fillStyle = '#104c74';
-          ctx.fillRect(px+(wx+5)%12, py+(wy+8)%15, 4, 1); ctx.fillRect(px+(wx+1)%12, py+(wy+3)%15, 3, 1);
+        const sparkle = (px, py)=>{
           if(lv>0){ ctx.fillStyle = '#2b7bab'; ctx.fillRect(px+wx+1,py+wy+3,2,1); ctx.fillRect(px+wx+3,py+wy+2,3,1); ctx.fillRect(px+wx+6,py+wy+3,2,1); }
           if(lv>1){ ctx.fillStyle = '#9fd3ee'; ctx.fillRect(px+wx+3,py+wy+2,2,1); }
-        });
+        };
+        if(tilePass!=='water'){                                  // still water: one picture for each look, copied
+          const k = tilePass==='static' ? 0 : lv;
+          stamp('w'+wx+','+wy+','+k, px, py, (px, py)=>{
+            ctx.fillStyle = '#145a86';
+            ctx.fillRect(px,py,TILE,TILE);
+            ctx.fillStyle = '#104c74';
+            ctx.fillRect(px+(wx+5)%12, py+(wy+8)%15, 4, 1); ctx.fillRect(px+(wx+1)%12, py+(wy+3)%15, 3, 1);
+            if(k) sparkle(px, py);
+          });
+        }
+        if(tilePass==='static') break;                           // the dots and the foam move: they are painted on top
+        if(tilePass==='water' && lv>0) stamp('s'+wx+','+wy+','+lv, px, py, sparkle);
         if(scene==='outside'){                                       // pixel foam along the beach
           const dry = (x,y)=>world[y] && world[y][x]!==undefined && world[y][x]!==T.WATER, f = Math.sin(t*1.6 + gx + gy) > 0 ? 1 : 2;
           for(const [c0,w] of [['#4fa3cf',f+1],['#dff4ff',f]]){
@@ -3372,36 +3398,104 @@
     ctx.fillRect(0,0,SW,SH);
 
     if(scene==='title' || scene==='gameover') return;
+    prepareLayers();
     if(cutscene){ ctx.save(); ctx.translate(roomX(), roomY()); renderCutscene(); ctx.restore(); return; }
     if(scene!==fadeScene){ fadeScene = scene; fadeAt = performance.now(); }
     renderPlace();
     PIXUI.fade(ctx, SW, SH, fadeAt);
   }
-  /* the ground of the island is painted into a picture and only painted again when the screen moves one tile
-     or 10 times a second (the waves): far less work for the computer than all the tiles every frame */
-  const islandPic = { cv:null, P:null, key:'' };
-  function drawIslandTiles(startTx, startTy, offX, offY, tilesW, tilesH, t){
-    const w = (tilesW+2)*TILE, h = (tilesH+2)*TILE;
-    if(!islandPic.cv) islandPic.cv = document.createElement('canvas');
-    const cv = islandPic.cv;
-    if(cv.width!==w || cv.height!==h || !islandPic.P){ cv.width = w; cv.height = h; islandPic.P = PIXL(cv, 1); islandPic.key = ''; }
-    const step = Math.floor(t*10), key = startTx+','+startTy+','+step;
-    if(key!==islandPic.key){
-      islandPic.key = key;
-      const P = islandPic.P;
-      P.clearRect(0, 0, w, h);
-      ctx = P;
-      try{
-        for(let ty=startTy; ty<=startTy+tilesH+1; ty++){
-          for(let tx=startTx; tx<=startTx+tilesW+1; tx++){
-            if(tx<0||ty<0||tx>=WORLD_W||ty>=WORLD_H) continue;
-            drawTile(world[ty][tx], (tx-startTx)*TILE, (ty-startTy)*TILE, tx, ty, step/10);
-          }
-        }
-        P.end();
-      } finally { ctx = screenCtx; }
+  /* ================= LAYERS: the ground is painted once, in the background, and kept =================
+     like the layers of a phone's screen: the ground of the island (or a room) is one picture, painted when you
+     first get there. Moving only slides that picture. A tile that changes (a tree cut down, a chest opened)
+     is painted again alone, with the tiles round it. On top, each frame: the waves (a small picture, new
+     10 times a second), the few tiles that move (the merchant, the smith...), then the people and monsters */
+  let tilePass = 'all';                                          // 'static': the still part only, 'water': only the moving part of the waves
+  const STILL_BASE = { [T.SMITH]:T.GRASS, [T.STONE_O]:T.FLOOR, [T.FISHER]:T.GRASS, [T.MERCHANT]:T.GRASS, [T.VOID]:T.FLOOR, [T.QUESTGIVER]:T.CAVE_FLOOR };
+  function tileLayer(grid, gw, gh){
+    let L = grid.__layer;
+    if(L && L.gw===gw && L.gh===gh && L.scene===scene) return L;
+    const cv = document.createElement('canvas'); cv.width = gw*TILE; cv.height = gh*TILE;
+    L = grid.__layer = { grid, gw, gh, cv, scene, P:PIXL(cv, 1), seen:new Int16Array(gw*gh).fill(-1), built:false };
+    return L;
+  }
+  /* paints tiles x0..x1, y0..y1 (inclusive) of grid into P, with tile (x0, y0) at ox, oy */
+  function paintTiles(P, grid, gw, gh, x0, y0, x1, y1, ox, oy){
+    const main = ctx, was = tilePass; ctx = P; tilePass = 'static';
+    try{
+      for(let y=Math.max(0,y0); y<=Math.min(gh-1,y1); y++)
+        for(let x=Math.max(0,x0); x<=Math.min(gw-1,x1); x++)
+          drawTile(grid[y][x], ox+(x-x0)*TILE, oy+(y-y0)*TILE, x, y, 0);
+      P.end();
+    } finally { ctx = main; tilePass = was; }
+  }
+  let patchCv = null, patchP = null;
+  /* one tile changed: paint 5 x 5 tiles in a small picture and keep its middle 3 x 3, so trees that hang over the tile next to them stay whole */
+  function repaintTile(L, x, y){
+    if(!patchCv){ patchCv = document.createElement('canvas'); patchCv.width = patchCv.height = 5*TILE; patchP = PIXL(patchCv, 1); }
+    patchP.clearRect(0, 0, 5*TILE, 5*TILE);
+    paintTiles(patchP, L.grid, L.gw, L.gh, x-2, y-2, x+2, y+2, 0, 0);
+    const c = L.cv.getContext('2d'), sx = Math.max(0, x-1), sy = Math.max(0, y-1), ex = Math.min(L.gw-1, x+1), ey = Math.min(L.gh-1, y+1);
+    const w = (ex-sx+1)*TILE, h = (ey-sy+1)*TILE, px = (sx-(x-2))*TILE, py = (sy-(y-2))*TILE;
+    c.clearRect(sx*TILE, sy*TILE, w, h);
+    c.drawImage(patchCv, px, py, w, h, sx*TILE, sy*TILE, w, h);
+  }
+  function buildLayer(L){
+    const g = L.grid;
+    L.built = true; L.P.clearRect(0, 0, L.cv.width, L.cv.height);
+    paintTiles(L.P, g, L.gw, L.gh, 0, 0, L.gw-1, L.gh-1, 0, 0);
+    for(let y=0; y<L.gh; y++) for(let x=0; x<L.gw; x++) L.seen[y*L.gw+x] = g[y][x];
+  }
+  /* the next places are made ready while you play (when the computer has a moment), so going into the cave
+     or up the tower shows its floor at once */
+  let prepFor = null;
+  function prepareLayers(){
+    if(prepFor===world || !world) return;
+    prepFor = world;
+    const jobs = [[()=>world, WORLD_W, WORLD_H, 'outside'], [()=>caveGrid, IW, IH, 'cave'], ...[0,1,2].map(i=>[()=>floors && floors[i] && floors[i].grid, IW, IH, 'inside'])];
+    const idle = window.requestIdleCallback || (f=>setTimeout(f, 60));
+    const next = ()=>{
+      const j = jobs.shift(); if(!j) return;
+      const grid = j[0]();
+      if(grid && prepFor===world){
+        const was = scene; scene = j[3];                          // a chest stands on sand outside and on stone inside
+        try{ const L = tileLayer(grid, j[1], j[2]); if(!L.built) buildLayer(L); } finally { scene = was; }
+      }
+      idle(next);
+    };
+    idle(next);
+  }
+  const waves = { cv:null, P:null, key:'' };
+  /* draws layer L with the world point (cx, cy) at the top left of the screen (in a room: 0, 0) */
+  function drawTileLayer(L, cx, cy, vw, vh, t){
+    const g = L.grid, x0 = Math.max(0, Math.floor(cx/TILE)), y0 = Math.max(0, Math.floor(cy/TILE));
+    const x1 = Math.min(L.gw-1, Math.floor((cx+vw)/TILE)), y1 = Math.min(L.gh-1, Math.floor((cy+vh)/TILE));
+    if(!L.built) buildLayer(L);
+    const moving = []; let anyWater = false;
+    for(let y=y0; y<=y1; y++){
+      const row = g[y];
+      for(let x=x0; x<=x1; x++){
+        const v = row[x];
+        if(L.seen[y*L.gw+x]!==v){ L.seen[y*L.gw+x] = v; repaintTile(L, x, y); }
+        if(STILL_BASE[v]!==undefined) moving.push(x, y, v);
+        else if(v===T.WATER) anyWater = true;
+      }
     }
-    ctx.drawImage(cv, offX, offY);
+    ctx.drawImage(L.cv, -cx, -cy);
+    if(anyWater){                                                 // the waves: only the moving dots and the foam
+      const tw = x1-x0+1, th = y1-y0+1, step = Math.floor(t*10), key = L.gw+'x'+L.gh+':'+x0+','+y0+','+tw+','+th+','+step;
+      if(!waves.cv) waves.cv = document.createElement('canvas');
+      if(waves.cv.width!==tw*TILE || waves.cv.height!==th*TILE || !waves.P){ waves.cv.width = tw*TILE; waves.cv.height = th*TILE; waves.P = PIXL(waves.cv, 1); waves.key = ''; }
+      if(key!==waves.key){
+        waves.key = key; waves.P.clearRect(0, 0, waves.cv.width, waves.cv.height);
+        const main = ctx; ctx = waves.P; tilePass = 'water';
+        try{
+          for(let y=y0; y<=y1; y++) for(let x=x0; x<=x1; x++) if(g[y][x]===T.WATER) drawTile(T.WATER, (x-x0)*TILE, (y-y0)*TILE, x, y, step/10);
+          waves.P.end();
+        } finally { ctx = main; tilePass = 'all'; }
+      }
+      ctx.drawImage(waves.cv, x0*TILE-cx, y0*TILE-cy);
+    }
+    for(let i=0; i<moving.length; i+=3) drawTile(moving[i+2], moving[i]*TILE-cx, moving[i+1]*TILE-cy, moving[i], moving[i+1], t);
   }
   function renderPlace(){
 
@@ -3416,7 +3510,7 @@
       camX = Math.round(camX); camY = Math.round(camY);
       const startTx = Math.floor(camX/TILE), startTy = Math.floor(camY/TILE);
       const offX = -(camX - startTx*TILE), offY = -(camY - startTy*TILE);
-      drawIslandTiles(startTx, startTy, offX, offY, Math.ceil(SW/TILE), Math.ceil(SH/TILE), t);
+      drawTileLayer(tileLayer(world, WORLD_W, WORLD_H), camX, camY, SW, SH, t);
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x-camX, p.y-camY, 2, 2); });
       if(boat && !player.onBoat) drawBoat(boat.x-camX, boat.y-camY, t, true);
       if(merchantBoat){
@@ -3465,30 +3559,18 @@
       }
       if(slashEffect && slashEffect.space==='outside') drawSlash(slashEffect.x-camX, slashEffect.y-camY, slashEffect);
     } else if(scene==='cave'){
-      for(let ty=0; ty<IH; ty++){
-        for(let tx=0; tx<IW; tx++){
-          drawTile(caveGrid[ty][tx], tx*TILE, ty*TILE, tx, ty, t);
-        }
-      }
+      drawTileLayer(tileLayer(caveGrid, IW, IH), 0, 0, CVW, CVH, t);
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
       drawPet(); drawPlayer(player.x, player.y); drawMates();
     } else if(scene==='inside'){
       const f = floors[currentFloor];
-      for(let ty=0; ty<IH; ty++){
-        for(let tx=0; tx<IW; tx++){
-          drawTile(f.grid[ty][tx], tx*TILE, ty*TILE, tx, ty, t);
-        }
-      }
+      drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
       f.monsters.forEach(m=>drawMonster(m));
       drawPet(); drawPlayer(player.x, player.y); drawMates();
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
     } else if(scene==='merchantFight'){
       const f = merchantBossFloor;
-      for(let ty=0; ty<IH; ty++){
-        for(let tx=0; tx<IW; tx++){
-          drawTile(f.grid[ty][tx], tx*TILE, ty*TILE, tx, ty, t);
-        }
-      }
+      drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
       drawGasCloud(f);
       f.monsters.forEach(m=>drawMonster(m));
       drawMeteors(f);
@@ -3518,11 +3600,7 @@
       const f = hermitFloor;
       const shaking = f.nuke && f.nuke.state==='blast' && f.nuke.t<0.7;
       if(shaking){ ctx.save(); ctx.translate((Math.random()-0.5)*4, (Math.random()-0.5)*4); }
-      for(let ty=0; ty<IH; ty++){
-        for(let tx=0; tx<IW; tx++){
-          drawTile(f.grid[ty][tx], tx*TILE, ty*TILE, tx, ty, t);
-        }
-      }
+      drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
       drawFire(f);
       drawNukeGround(f);
       drawSwords(f, 'ground');

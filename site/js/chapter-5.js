@@ -1,6 +1,6 @@
 'use strict';
 /* ===== helpers ===== */
-const $=i=>document.getElementById(i),C=$('c'),g=PIXL(C,2),T=32,TAU=Math.PI*2;
+const $=i=>document.getElementById(i),C=$('c'),T=32,TAU=Math.PI*2;let g=PIXL(C,2);   // let: the floor of a room is painted once on its own layer (js/school.js floor)
 const R=(a,b)=>a+Math.random()*(b-a),RI=(a,b)=>Math.floor(R(a,b+1)),cl=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),hyp=Math.hypot,ease=k=>k*k*(3-2*k);
 const SECRET='1nqbzui',GGH='7qt',PHONE='0-PIXEL-8888';
 /* ===== data ===== */

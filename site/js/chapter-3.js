@@ -3,7 +3,7 @@
 const ROOT=document.getElementById('g3');                                   // this chapter only looks inside its own box
 const addEventListener=(t,f,o)=>window.addEventListener(t,e=>{if(GAME.on===3||t==='resize')f(e)},o);
 const requestAnimationFrame=f=>window.requestAnimationFrame(t=>GAME.on===3?f(t):requestAnimationFrame(f));
-const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32;let VW=480,VH=320;
+const $=i=>ROOT.querySelector('#'+i),C=$('c'),T=32;let g=PIXL(C,2),VW=480,VH=320;
 /* ---------- saved skin / settings (same save as chapter 1) ---------- */
 const {SK,OWN,SET}=GAME.share;                                              // same skin and settings as chapter 2
 const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,SET}))}catch(e){}};
@@ -175,7 +175,8 @@ function placeCheck(){if(arena!==fadeL||Math.hypot(P.x-fadeX,P.y-fadeY)>3*T){fad
 function draw(){placeCheck();g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu')return;
  cam.x=W*T<=VW?(W*T-VW)/2:Math.max(0,Math.min(W*T-VW,P.x-VW/2));cam.y=H*T<=VH?(H*T-VH)/2:Math.max(0,Math.min(H*T-VH,P.y-VH/2));
  g.save();cam.x=Math.round(cam.x/2)*2;cam.y=Math.round(cam.y/2)*2;g.translate(-cam.x,-cam.y);
- for(let y=0;y<H;y++)for(let x=Math.max(0,Math.floor(cam.x/T));x<Math.min(W,Math.floor(cam.x/T)+Math.ceil(VW/T)+2);x++){const t=tile(x,y);const k=t?TK[4]:TK[(x>37?2:0)+(x+y)%2];g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T)}
+ if(!map.bg)map.bg=PIXL.layer(W*T,H*T,2,P=>{const m=g;g=P;try{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=tile(x,y);const k=t?TK[4]:TK[(x>37?2:0)+(x+y)%2];g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T)}}finally{g=m}});   // the Under World floor: painted once
+ g.drawImage(map.bg,0,0,W*T,H*T);
  for(const f of fx){g.globalAlpha=now<f.b?.3:.75;g.fillStyle=f.col;g.fillRect(f.x,f.y,f.w,f.h);g.globalAlpha=1}
  if(cr)g.outline(()=>{g.fillStyle='#b05cff';g.beginPath();g.moveTo(cr.x,cr.y-30);g.lineTo(cr.x+10,cr.y-8);g.lineTo(cr.x+22,cr.y-2);g.lineTo(cr.x+6,cr.y+8);g.lineTo(cr.x+12,cr.y+30);g.lineTo(cr.x-8,cr.y+10);g.lineTo(cr.x-20,cr.y+2);g.lineTo(cr.x-6,cr.y-10);g.fill();g.fillStyle='#e9c8ff';g.fillRect(cr.x-2,cr.y-22,4,12);g.fillStyle='#0a0010';g.beginPath();g.arc(cr.x,cr.y,8,0,7);g.fill()},'#3a0f66');
  g.outline(()=>{for(const e of ents){if(e.x<cam.x-40||e.x>cam.x+VW+40)continue;for(let i=0;i<9;i++){const Y=e.y-18+i*4,X=Math.round((e.x+Math.sin(now*3+e.ph+i*.8)*5)/2)*2,H=e.h>0;g.fillStyle=H?'#fff':'#1d7a4a';g.fillRect(X-3,Y,6,4);g.fillStyle=H?'#fff':'#46d088';g.fillRect(X-3,Y,2,4);
