@@ -4,14 +4,18 @@ const GAME={on:2};                                                         // wh
 const ROOT=document.getElementById('g2');                                   // this chapter only looks inside its own box
 const addEventListener=(t,f,o)=>window.addEventListener(t,e=>{if(GAME.on===2||t==='resize')f(e)},o);
 const requestAnimationFrame=f=>window.requestAnimationFrame(t=>GAME.on===2?f(t):requestAnimationFrame(f));
-const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32,VW=480,VH=320;
+const $=i=>ROOT.querySelector('#'+i),C=$('c'),g=PIXL(C,2),T=32;let VW=480,VH=320;
 /* ---------- saved skin / settings (same save as chapter 1) ---------- */
 const SK={shirt:'#2f6fb0',backpack:'#255a92',pants:'#5c3a22',hair:'#4a3018',skin:'#f2c396',wing:'#ffffff',flame:0,bat:0,wings:0,horns:0},
  OWN={flame:0,bat:0,wings:0,horns:0},SET={light:1,zoom:1,music:.6,mute:0};
 try{const d=JSON.parse(localStorage.getItem('di_save')||'null');if(d){Object.assign(SK,d.SKIN);Object.assign(OWN,d.OWN);Object.assign(SET,d.SET)}}catch(e){}
 GAME.share={SK,OWN,SET};PIXUI.purse=SET;GAME.modes=D=>Object.fromEntries(Object.keys(D).map(k=>[k,D[k].l]));GAME.lives=(a,D)=>{if(!a)return null;const k=Object.keys(D)[a[1]];return[k,k==='normal'?a[2]:D[k].l]};
 const save=()=>{try{localStorage.setItem('di_save',JSON.stringify({SKIN:SK,OWN,SET}))}catch(e){}};
-function fit(){const q=2*(window.devicePixelRatio||1),s0=Math.min(innerWidth/VW,innerHeight/VH)*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;$('w').style.transform='scale('+s+')';C.style.filter='brightness('+SET.light+')'}
+/* the game fills the whole window: 15 x 10 tiles fit the short side (10 x 15 on a phone held upright), the long side shows more.
+   --k makes the joystick and the buttons smaller on a big screen, --u is one screen pixel */
+function fit(){const w=innerWidth,h=innerHeight,por=h>w*1.05,q=2*(window.devicePixelRatio||1),s0=Math.min(w/(por?320:480),h/(por?480:320))*SET.zoom,s1=Math.floor(s0*q)/q,s=s1<s0*.93?s0:s1;
+ VW=Math.max(64,Math.ceil(w/s/2)*2);VH=Math.max(64,Math.ceil(h/s/2)*2);if(C.width!==VW||C.height!==VH){C.width=VW;C.height=VH;g.size()}
+ const W0=$('w');W0.style.width=VW+'px';W0.style.height=VH+'px';W0.style.transform='scale('+s+')';W0.style.setProperty('--k',Math.min(1,1.3/s));W0.style.setProperty('--u',1/s);C.style.filter='brightness('+SET.light+')'}
 addEventListener('resize',fit);fit();
 /* ---------- game state ---------- */
 const DIFF={easy:{n:'EASY',c:'#9aa0a6',l:Infinity},normal:{n:'NORMAL',c:'#2ea043',l:PIXUI.LIFE.free},
@@ -95,9 +99,9 @@ function overlap(f,x,y){const r=7;
 /* ---------- ending: the Demogorgon covers the screen, then the screen collapses ---------- */
 let walk=false,demoT=0,demoDone=0,shards=null;
 function startDemo(){$('tb').style.display=$('js').style.display='none';scene='demo';demoT=0;demoDone=0;shards=null;fx=[];ents=[];hd=[];pr=[];bs=[];B=null}
-function drawDemo(c,t){const k=Math.min(1,t/4),e=k*k*(3-2*k),H=40+264*e,sh=t>4?(t-4)*1.4:0;
- c.save();const gr=c.createRadialGradient(240,160,20,240,160,300);gr.addColorStop(0,'#1d3a40');gr.addColorStop(1,'#05090c');c.fillStyle=gr;c.fillRect(0,0,VW,VH);
- c.translate(240+(t>4?R(-sh,sh):0),160+(t>4?R(-sh,sh):0));c.scale(H/100,H/100);
+function drawDemo(c,t){const k=Math.min(1,t/4),e=k*k*(3-2*k),H=(40+264*e)*Math.max(1,VW/480,VH/320),sh=t>4?(t-4)*1.4:0,cx=VW/2,cy=VH/2;
+ c.save();const gr=c.createRadialGradient(cx,cy,20,cx,cy,Math.max(300,VW*.62,VH*.62));gr.addColorStop(0,'#1d3a40');gr.addColorStop(1,'#05090c');c.fillStyle=gr;c.fillRect(0,0,VW,VH);
+ c.translate(cx+(t>4?R(-sh,sh):0),cy+(t>4?R(-sh,sh):0));c.scale(H/100,H/100);
  c.fillStyle='#3a2f2c';c.beginPath();c.moveTo(-6,5);c.lineTo(-16,50);c.lineTo(-8,50);c.lineTo(0,12);c.lineTo(8,50);c.lineTo(16,50);c.lineTo(6,5);c.fill();
  c.fillStyle='#5b4a45';c.fillRect(-9,-24,18,32);c.strokeStyle='#3a2a28';c.lineWidth=1;for(let i=0;i<4;i++){c.beginPath();c.moveTo(-8,-18+i*6);c.lineTo(8,-18+i*6);c.stroke()}
  c.strokeStyle='#5b4a45';c.lineWidth=5;c.lineCap='round';const ax=t>4?66:30,ay=t>4?-6:22;
@@ -105,11 +109,11 @@ function drawDemo(c,t){const k=Math.min(1,t/4),e=k*k*(3-2*k),H=40+264*e,sh=t>4?(
  c.save();c.translate(0,-36);for(let i=0;i<5;i++){c.save();c.rotate(i/5*Math.PI*2+.3);c.fillStyle='#a85a5a';c.beginPath();c.moveTo(0,0);c.lineTo(-9,-20);c.lineTo(0,-26);c.lineTo(9,-20);c.fill();c.fillStyle='#6e2f33';c.beginPath();c.moveTo(0,-4);c.lineTo(-4,-18);c.lineTo(4,-18);c.fill();c.restore()}
  c.fillStyle='#0a0405';c.beginPath();c.arc(0,0,7,0,7);c.fill();c.fillStyle='#e8d0c0';for(let i=0;i<10;i++){const a=i/10*6.283;c.fillRect(Math.cos(a)*6-.7,Math.sin(a)*6-.7,1.6,1.6)}c.restore();
  c.restore();
- if(t>4)for(const x of[38,VW-38]){c.fillStyle='#14100f';c.beginPath();c.arc(x,142,32,0,7);c.fill();for(let i=-2;i<=2;i++)c.fillRect(x+(x<240?16:-28),142+i*13-5,12,10)}}
+ if(t>4)for(const x of[38,VW-38]){c.fillStyle='#14100f';c.beginPath();c.arc(x,cy-18,32,0,7);c.fill();for(let i=-2;i<=2;i++)c.fillRect(x+(x<cx?16:-28),cy-18+i*13-5,12,10)}}
 function drawDemoScene(){
  if(demoT<6.5){drawDemo(g,demoT);return}
  if(!shards){const sn=document.createElement('canvas');sn.width=VW;sn.height=VH;const sq=PIXL(sn,2);drawDemo(sq,6.5);sq.end();
-  shards=[];for(let i=0;i<10;i++)for(let j=0;j<6;j++)shards.push({sn,sx:i*48,sy:j*VH/6,w:48,h:VH/6,vx:R(-60,60),vy:R(-90,20),vr:R(-3,3),d:R(0,.8)})}
+  shards=[];for(let i=0;i<10;i++)for(let j=0;j<6;j++)shards.push({sn,sx:i*VW/10,sy:j*VH/6,w:VW/10,h:VH/6,vx:R(-60,60),vy:R(-90,20),vr:R(-3,3),d:R(0,.8)})}
  g.fillStyle='#000';g.fillRect(0,0,VW,VH);const tau=demoT-6.5;
  for(const q of shards){const u=Math.max(0,tau-q.d),x=q.sx+q.vx*u,y=q.sy+q.vy*u+260*u*u;g.save();g.translate(x+q.w/2,y+q.h/2);g.rotate(q.vr*u);g.drawImage(q.sn,q.sx,q.sy,q.w,q.h,-q.w/2,-q.h/2,q.w,q.h);g.restore()}}
 /* ---------- Seek ---------- */
@@ -191,8 +195,8 @@ function update(dt){now+=dt;toastT-=dt;inv-=dt;att-=dt;skillCd-=dt;if(PIXTEAM.on
  fx=fx.filter(f=>{if(now>=f.b&&now<f.c&&!f.hit){const d=overlap(f,P.x,P.y);if(d){hurt(d);f.hit=1}}return now<f.c})}
 /* ---------- HUD in pixels: hearts, boss bar, message box ---------- */
 function heart(x,y,on){const F=(k,a,b,w,h)=>{g.fillStyle=k;g.fillRect(x+a*2,y+b*2,w*2,h*2)};g.outline(()=>{const k=on?'#e63946':'#4a1524';F(k,1,0,2,1);F(k,4,0,2,1);F(k,0,1,7,2);F(k,1,3,5,1);F(k,2,4,3,1);F(k,3,5,1,1);if(on){F('#ffb0b0',1,1,1,1);F('#a01f30',5,2,1,1);F('#a01f30',4,3,1,1);F('#a01f30',3,4,1,1)}})}
-function bossBar(b,i,name,k){const y=46+i*16;g.fillStyle='#0b0610';g.fillRect(234,y,240,14);g.fillStyle='#3a2030';g.fillRect(236,y+2,236,10);g.fillStyle=k;g.fillRect(236,y+2,Math.ceil(118*Math.max(0,b.hp)/b.mh)*2,10);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(236,y+2,Math.ceil(118*Math.max(0,b.hp)/b.mh)*2,2);g.font='8px "Press Start 2P"';g.fillStyle='#000';g.fillText(name,242,y+12);g.fillStyle='#fff';g.fillText(name,241,y+11)}
-function msgBox(s){const y=46+bs.length*18;const L=[''];for(const w of s.split(' ')){if((L[L.length-1]+' '+w).length>(PIXLANG.lang==='vi'?62:52))L.push(w);else L[L.length-1]+=(L[L.length-1]?' ':'')+w}const lh=PIXLANG.lang==='vi'?14:12,h=8+L.length*lh;g.fillStyle='#f2d24a';g.fillRect(20,y,440,h);g.fillStyle='#120b18';g.fillRect(22,y+2,436,h-4);g.fillStyle='#fff';g.font='8px "Press Start 2P"';L.forEach((l,i)=>g.fillText(l,30,y+14+i*lh))}
+function bossBar(b,i,name,k){const y=46+i*16,bw=Math.min(240,VW-16),x=VW-6-bw,f=Math.ceil((bw-4)/2*Math.max(0,b.hp)/b.mh)*2;g.fillStyle='#0b0610';g.fillRect(x,y,bw,14);g.fillStyle='#3a2030';g.fillRect(x+2,y+2,bw-4,10);g.fillStyle=k;g.fillRect(x+2,y+2,f,10);g.fillStyle='rgba(255,255,255,.35)';g.fillRect(x+2,y+2,f,2);g.font='8px "Press Start 2P"';g.fillStyle='#000';g.fillText(name,x+8,y+12);g.fillStyle='#fff';g.fillText(name,x+7,y+11)}
+function msgBox(s){const y=46+bs.length*18,bw=Math.min(440,VW-24),x=Math.round((VW-bw)/4)*2,n=Math.floor((bw-20)/(PIXLANG.lang==='vi'?6.8:8.1));const L=[''];for(const w of s.split(' ')){if((L[L.length-1]+' '+w).length>n)L.push(w);else L[L.length-1]+=(L[L.length-1]?' ':'')+w}const lh=PIXLANG.lang==='vi'?14:12,h=8+L.length*lh;g.fillStyle='#f2d24a';g.fillRect(x,y,bw,h);g.fillStyle='#120b18';g.fillRect(x+2,y+2,bw-4,h-4);g.fillStyle='#fff';g.font='8px "Press Start 2P"';L.forEach((l,i)=>g.fillText(l,x+10,y+14+i*lh))}
 /* ---------- pixel art ---------- */
 const TK={hub:['grass',['#1f6b3a','#185830','#2f8a4c','#e8d04a']],city:['road',['#555a60','#43474d','#6a7078']],2:['stone',['#2a1a44','#1c1030','#3a2660']],4:['road',['#0c0c14','#050508','#1a1420']],3:['stone',['#1b4a6b','#143a56','#256086']],house:['brick',['#8a5a3a','#5e3a24','#a87350']],edge:['brick',['#26262c','#141418','#383842']]},
  tl=(k,x,y)=>g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T);
@@ -226,7 +230,7 @@ function draw(){placeCheck();g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(scene==
  g.save();cam.x=Math.round(cam.x/2)*2;cam.y=Math.round(cam.y/2)*2;g.translate(-cam.x,-cam.y);
  const gx=Math.max(0,Math.floor(cam.x/T)),gy=Math.max(0,Math.floor(cam.y/T));
  const kd=L.hub?TK.hub:L.city?TK.city:TK[L.id]||TK[3];
- for(let y=gy;y<Math.min(L.h,gy+12);y++)for(let x=gx;x<Math.min(L.w,gx+17);x++){const t=tile(L,x,y);
+ for(let y=gy;y<Math.min(L.h,gy+Math.ceil(VH/T)+2);y++)for(let x=gx;x<Math.min(L.w,gx+Math.ceil(VW/T)+2);x++){const t=tile(L,x,y);
   if(t===1)tl(L.city&&x>0&&x<49&&y>0&&y<49?TK.house:TK.edge,x,y);
   else tl(kd,x,y);
   if(t===4){g.fillStyle='#0b0610';g.fillRect(x*T+4,y*T,T-8,T);g.fillStyle='#6b4226';g.fillRect(x*T+6,y*T+2,T-12,T-2);g.fillStyle='#4a2c18';for(let i=0;i<3;i++)g.fillRect(x*T+6,y*T+8+i*8,T-12,2);g.fillStyle='#f2d24a';g.fillRect(x*T+20,y*T+16,4,4)}}

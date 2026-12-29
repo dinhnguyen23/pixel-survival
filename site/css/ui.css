@@ -200,3 +200,9 @@ button.pposter{cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-c
 .pbox.room{gap:8px}.pbox.room h2{margin:0}.pbox.room h3{margin:0}.pbox.room .proomb{width:min(100%,calc((100vh - 250px)*320/208));min-width:min(100%,300px);margin:4px auto 0}.pbox.room .proomb .pb{flex:1 1 0}
 .pbox.room .phtip,.pbox.room .plast{margin:0;font-size:19px;line-height:1.2}.pbox.room .dim{font-size:18px}
 .pbox.room .proomb .pback{min-width:0;margin:0;align-self:auto}
+/* ---------- a small window or a phone: a slimmer bar at the top right, so the game shows more (2026-12-29) ---------- */
+@media (max-width:640px),(max-height:520px){
+ #pixbar{gap:4px;top:calc(env(safe-area-inset-top,0px) + 6px);right:calc(env(safe-area-inset-right,0px) + 6px)}
+ #pixbar .pb{width:36px;min-height:36px;height:36px;border-width:5px}#pixbar .pb svg{width:20px;height:20px}
+ #pixbar .pcount{height:36px;padding:0 6px;gap:4px;border-width:3px;font-size:21px}#pixbar .pcount svg{width:16px;height:16px}
+}

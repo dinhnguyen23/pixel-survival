@@ -4,7 +4,8 @@
   /* ================= CONFIG ================= */
   const TILE = 16;
   const VW = 20, VH = 12;
-  const CVW = TILE*VW, CVH = TILE*VH;
+  const CVW = TILE*VW, CVH = TILE*VH;   // a room, a fight and a cutscene are this big
+  let SW = CVW, SH = CVH;                // what the screen shows: at least one room, and more of the island on a big or tall screen
   const WORLD_W = 88, WORLD_H = 44;
   const IW = 20, IH = 12;
 
@@ -40,6 +41,7 @@
   const SKIN = { shirt:'#2f6fb0', backpack:'#255a92', pants:'#5c3a22', hair:'#4a3018', skin:'#f2c396', wing:'#ffffff', flame:false, bat:false, wings:false, horns:false };
   const OWN = { flame:false, bat:false, wings:false, horns:false };
   const SET = { light:1, zoom:1, music:0.6 };
+  let fitReady = false;                  // fitCanvas() can run once the canvas is set up
   let paused = false;
   function persist(){ try{ localStorage.setItem('di_save', JSON.stringify({SKIN, OWN, SET})); }catch(e){} }
   function restore(){
@@ -52,7 +54,7 @@
   function applySettings(){
     canvas.style.filter = 'brightness('+SET.light+')';
     PIXMUSIC.set(SET.music, audio.muted);
-    canvas.style.transform = 'scale('+SET.zoom+')';
+    if(fitReady) fitCanvas();                                 // ZOOM: bigger pixels and less of the island, or the other way
   }
   /* the same pause screen as in the other chapters (js/shared.js) */
   function pauseGame(quiet){
@@ -393,14 +395,21 @@
   const ctx = PIXL(canvas, 1);                                   // hard pixels only
   ctx.imageSmoothingEnabled = false;
 
+  /* the game fills the whole window. A room fits the short side, and the long side shows more of the island:
+     on a phone held upright you see far more of it up and down. Whole screen pixels when that is close enough */
   function fitCanvas(){
     const wrap = document.getElementById('canvasWrap');
-    const availW = wrap.clientWidth - 8, availH = wrap.clientHeight - 8;
-    const dpr = window.devicePixelRatio || 1;                  // every game pixel is a whole number of screen pixels
-    const scale = Math.max(1, Math.floor(Math.min(availW/CVW, availH/CVH)*dpr))/dpr;
-    canvas.style.width = (CVW*scale)+'px';
-    canvas.style.height = (CVH*scale)+'px';
+    const availW = Math.max(1, wrap.clientWidth), availH = Math.max(1, wrap.clientHeight);
+    const dpr = window.devicePixelRatio || 1;
+    const s0 = Math.min(availW/CVW, availH/CVH)*(SET.zoom||1), s1 = Math.floor(s0*dpr)/dpr;
+    const scale = s1 >= s0*0.86 && s1 > 0 ? s1 : s0;
+    const w = Math.max(CVW, Math.ceil(availW/scale)), h = Math.max(CVH, Math.ceil(availH/scale));
+    if(w!==SW || h!==SH || canvas.width!==w || canvas.height!==h){ SW = w; SH = h; canvas.width = w; canvas.height = h; ctx.size(); ctx.imageSmoothingEnabled = false; }
+    canvas.style.width = (SW*scale)+'px';
+    canvas.style.height = (SH*scale)+'px';
   }
+  fitReady = true;
+  const roomX = ()=>Math.floor((SW-CVW)/2), roomY = ()=>Math.floor((SH-CVH)/2);   // where a room sits on the screen
   window.addEventListener('resize', fitCanvas);
 
   /* ================= WORLD GEN ================= */
@@ -1987,14 +1996,15 @@
     const dist = Math.min(Math.hypot(dx,dy), max);
     const ang = Math.atan2(dy,dx);
     const kx = Math.cos(ang)*dist, ky = Math.sin(ang)*dist;
-    knobEl.style.left = (28+kx)+'px';
-    knobEl.style.top = (28+ky)+'px';
+    const c0 = (stickEl.clientWidth - knobEl.offsetWidth)/2;   // the middle, also when a phone shows a smaller joystick
+    knobEl.style.left = (c0+kx)+'px';
+    knobEl.style.top = (c0+ky)+'px';
     stickVec = { x: dist>6 ? Math.cos(ang) : 0, y: dist>6 ? Math.sin(ang) : 0 };
   }
   function stickPointerUp(e){
     if(e.pointerId!==stickId) return;
     stickActive=false; stickId=null; stickVec={x:0,y:0};
-    knobEl.style.left='28px'; knobEl.style.top='28px';
+    knobEl.style.left=''; knobEl.style.top='';
     stickEl.classList.remove('active');
   }
   stickEl.addEventListener('pointerdown', stickPointerDown);
@@ -2291,7 +2301,7 @@
     { const rb = document.getElementById('rodBadge'); rb.style.display = tools.secretRod ? 'flex' : 'none';
       if(tools.secretRod && (Math.random()<0.06 || !rb.dataset.on)){ rb.dataset.on = 1; document.getElementById('rodText').textContent = '🎣 '+glitchName(); } }
     document.getElementById('potionText').textContent = '🧪 '+potions+'/'+POTION_MAX;
-    document.getElementById('skillText').textContent = skillCd>0 ? '⚡ '+Math.ceil(skillCd)+'s' : '⚡ SKILL (Q)';
+    document.getElementById('skillText').textContent = skillCd>0 ? Math.ceil(skillCd)+'s' : 'SKILL';
     colaBadge.style.display = hasSpiderCola ? 'flex' : 'none';
     let h = '';
     for(let i=0;i<maxHp;i++) h += '<div class="heart">'+heartSVG(i<player.hp)+'</div>';
@@ -2767,7 +2777,7 @@
     if(!PIXTEAM.on) return;
     for(const o of PIXTEAM.here(placeOf())){
       const x = Math.round(o.x)-ox, y = Math.round(o.y)-oy;
-      if(x<-32 || y<-32 || x>CVW+32 || y>CVH+32) continue;
+      if(x<-32 || y<-32 || x>SW+32 || y>SH+32) continue;
       ctx.save(); if(o.h<=0) ctx.globalAlpha = 0.4;
       if(o.x2.b) drawBoat(x, y+3, performance.now()/1000, false);
       ctx.outline(()=>drawPlayerOn(ctx, x, y-(o.x2.b?3:0), o.m && Math.floor(o.ph)%2 ? 1 : 0, !!o.f, false, !!o.x2.ar, o.lk));
@@ -3336,29 +3346,33 @@
   let fadeAt = 0, fadeScene = '';
   function render(){
     ctx.fillStyle = '#000';
-    ctx.fillRect(0,0,CVW,CVH);
+    ctx.fillRect(0,0,SW,SH);
 
     if(scene==='title' || scene==='gameover') return;
-    if(cutscene){ renderCutscene(); return; }
+    if(cutscene){ ctx.save(); ctx.translate(roomX(), roomY()); renderCutscene(); ctx.restore(); return; }
     if(scene!==fadeScene){ fadeScene = scene; fadeAt = performance.now(); }
     renderPlace();
-    PIXUI.fade(ctx, CVW, CVH, fadeAt);
+    PIXUI.fade(ctx, SW, SH, fadeAt);
   }
   function renderPlace(){
 
     const t = performance.now()/1000;
 
+    const inRoom = scene!=='outside';
+    if(inRoom){ ctx.save(); ctx.translate(roomX(), roomY()); }
     if(scene==='outside'){
-      camX = Math.max(0, Math.min(player.x+8 - CVW/2, WORLD_W*TILE - CVW));
-      camY = Math.max(0, Math.min(player.y+8 - CVH/2, WORLD_H*TILE - CVH));
+      // a screen bigger than the island shows the whole island in the middle
+      camX = WORLD_W*TILE <= SW ? (WORLD_W*TILE - SW)/2 : Math.max(0, Math.min(player.x+8 - SW/2, WORLD_W*TILE - SW));
+      camY = WORLD_H*TILE <= SH ? (WORLD_H*TILE - SH)/2 : Math.max(0, Math.min(player.y+8 - SH/2, WORLD_H*TILE - SH));
       camX = Math.round(camX); camY = Math.round(camY);
       const startTx = Math.floor(camX/TILE), startTy = Math.floor(camY/TILE);
       const offX = -(camX - startTx*TILE), offY = -(camY - startTy*TILE);
-      for(let ty=startTy; ty<=startTy+VH+1; ty++){
-        for(let tx=startTx; tx<=startTx+VW+1; tx++){
+      const tilesW = Math.ceil(SW/TILE), tilesH = Math.ceil(SH/TILE);
+      for(let ty=startTy; ty<=startTy+tilesH+1; ty++){
+        for(let tx=startTx; tx<=startTx+tilesW+1; tx++){
           if(tx<0||ty<0||tx>=WORLD_W||ty>=WORLD_H) continue;
           const px = (tx-startTx)*TILE+offX, py = (ty-startTy)*TILE+offY;
-          if(px<-TILE||py<-TILE||px>CVW||py>CVH) continue;
+          if(px<-TILE||py<-TILE||px>SW||py>SH) continue;
           drawTile(world[ty][tx], px, py, tx, ty, t);
         }
       }
@@ -3481,15 +3495,17 @@
     }
 
     if(scene!=='outside' && scene!=='cave') PIXUI.drawDrops(ctx, 1);
+    if(inRoom) ctx.restore();
 
     if(stormActive){
       ctx.fillStyle = 'rgba(5,8,15,0.55)';
-      ctx.fillRect(0,0,CVW,CVH);
+      ctx.fillRect(0,0,SW,SH);
       ctx.strokeStyle = 'rgba(180,200,255,0.5)';
       ctx.lineWidth = 1;
-      for(let i=0;i<40;i++){
-        const rx = (i*37 + (t*260)%CVW) % CVW;
-        const ry = (i*53 + (t*400)%CVH) % CVH;
+      const drops = Math.round(40*SW*SH/(CVW*CVH));
+      for(let i=0;i<drops;i++){
+        const rx = (i*37 + (t*260)%SW) % SW;
+        const ry = (i*53 + (t*400)%SH) % SH;
         ctx.beginPath();
         ctx.moveTo(rx,ry);
         ctx.lineTo(rx-4,ry+10);
@@ -3497,7 +3513,7 @@
       }
       if(Math.sin(t*13) > 0.96){
         ctx.fillStyle = 'rgba(255,255,255,0.35)';
-        ctx.fillRect(0,0,CVW,CVH);
+        ctx.fillRect(0,0,SW,SH);
       }
     }
   }
