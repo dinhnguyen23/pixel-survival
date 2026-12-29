@@ -171,3 +171,6 @@ body:has(#pixui.over) #ui{visibility:hidden}
 #pixteamnote[hidden]{display:none}
 /* the waiting room (js/hall.js) */
 .phall{display:block;width:100%;height:auto;aspect-ratio:320/208;image-rendering:pixelated;border:4px solid #000;box-shadow:0 0 0 4px var(--ui-line,#5c3a22)}
+/* PVP in MULTIPLAYER: green when players can hurt each other, grey and faded when not */
+.ppvp[aria-pressed=true]{border-image-source:var(--ui-frame-g)}
+.ppvp[aria-pressed=false]{filter:grayscale(1);opacity:.6}
