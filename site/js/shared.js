@@ -150,6 +150,11 @@ function slash(g,x,y,a,r,p,c='#fff'){const e=k=>k*k*(3-2*k),s=a-1.15,end=s+2.3*e
  g.globalAlpha=A}
 /* fade: a new room or place comes out of black in 4 steps, like an old game. at: the time of the change (performance.now()) */
 function fade(g,w,h,at){const k=(performance.now()-at)/260;if(!(k>=0&&k<1))return;const A=g.globalAlpha;g.globalAlpha=Math.ceil((1-k)*4)/4*.9;g.fillStyle='#05020a';g.fillRect(0,0,w,h);g.globalAlpha=A}
+/* ---------- BUTTONS: when a word is too long for its button, the text gets smaller instead of going over the edge ---------- */
+function fitButtons(){for(const b of document.querySelectorAll('button,.pb')){if(b.offsetWidth===0||b.querySelector('canvas,svg,img'))continue;const t=b.textContent;
+ if(b.dataset.ft!==undefined&&b.dataset.ft!==t){b.style.fontSize='';delete b.dataset.ft}if(b.scrollWidth<=b.clientWidth+1)continue;
+ for(let n=0;n<8&&b.scrollWidth>b.clientWidth+1;n++){const z=parseFloat(getComputedStyle(b).fontSize);if(!(z>11))break;b.style.fontSize=(z*.9).toFixed(1)+'px'}b.dataset.ft=t}}
+setInterval(fitButtons,600);addEventListener('resize',()=>{for(const b of document.querySelectorAll('[data-ft]')){b.style.fontSize='';delete b.dataset.ft}fitButtons()});
 /* buy a pack of lives */
 function buy(n){const k=LIFE.packs.find(p=>p[0]===+n);if(!k||coins()<k[1])return false;put([0,k[1],k[0]]);return true}
 const poor=()=>coins()<LIFE.packs[0][1]&&!stock();
@@ -209,8 +214,19 @@ function settings(m,onBack){const line=(t,x)=>el('label',{className:'prow'},el('
  if(typeof PIXMUSIC!=='undefined')parts.push(el('p',{className:'dim mstat'}));
  {const b=button('',()=>{change(d=>{d.SET.notip=tipsOn()?1:0},'notip');p()},'ptick'),p=()=>{const on=tipsOn();b.textContent=on?'ON':'OFF';b.setAttribute('aria-pressed',on)};p();parts.push(line('TIPS',b))}
  if(m.more){if(m.home)parts.push(el('h3',{textContent:'Only in Chapters 4 and 5'}));parts.push(line('SCREEN SHAKE',tick('shake')),line('SOUND',tick('sound')))}
+ parts.push(el('h3',{textContent:'PET'}),...petBox(()=>{const y=layer&&layer.scrollTop;settings(m,onBack);if(layer&&y)layer.scrollTop=y}));
  parts.push(el('h3',{textContent:'MOVING'}),el('p',{textContent:'Use the joystick on the screen. On a computer, W A S D and the arrow keys work too, in every chapter.'}));screen('SETTING',parts,onBack)}
 function modeBox(){const box=el('div',{className:'pmodebox'}),paint=()=>{const now=mode();box.replaceChildren(el('h3',{textContent:'MODE FOR MULTIPLAYER'}),el('div',{className:'pmodes'},...Object.entries(MODES).map(([k,[n,c]])=>{const b=el('button',{type:'button',className:'pmode'+(k===now?' on':''),onclick:()=>{change(d=>{d.SET.mode=k},'mode');paint();box.querySelector('.on').focus({preventScroll:true})}},el('b',{textContent:n}));b.style.setProperty('--c',c);b.setAttribute('aria-pressed',k===now);return b})),el('p',{textContent:MODES[now][2]}),el('p',{className:'pcoins',textContent:rateText()}),el('p',{className:'pcoins',textContent:dropText()}),el('p',{className:'dim',textContent:'For all other games, you choose the mode when you start a new game.'}))};paint();return box}
+/* ---------- THE PET: does it follow me, and which one. In SETTING, and on its own screen from PAUSED ----------
+   It is the same as on the SKIN screen: the pet that is worn in the look. again(): draw the screen again */
+function petBox(again){const d=look(),own=Object.keys(PIXHERO.ITEMS).filter(i=>PIXHERO.ITEMS[i][1]==='pet'&&d.OWN[i]),now=own.includes(d.SKIN.eq.pet)?d.SKIN.eq.pet:'',row=(t,x)=>el('label',{className:'prow'},el('span',{textContent:t}),x);
+ if(!own.length)return[row('PET',el('span',{className:'dim',textContent:'No pet yet. Visit the SHOP.'}))];
+ const wear=id=>{change(x=>{x.SKIN.eq.pet=id;if(id)x.SET.lastpet=id},'who');if(live)four.wear(live);if(PIXSAVE.relook)PIXSAVE.relook();again()};
+ const t=button(now?'ON':'OFF',()=>wear(now?'':own.includes(d.SET.lastpet)?d.SET.lastpet:own[0]),'ptick');t.setAttribute('aria-pressed',!!now);
+ const parts=[row('PET FOLLOWS ME',t)];
+ if(own.length>1||!now)parts.push(el('div',{className:'pacc ppets'},...own.map(i=>{const b=button(PIXHERO.ITEMS[i][0],()=>wear(i),i===now?'go':'');b.prepend(PIXHERO.petPic(i,2));b.setAttribute('aria-pressed',i===now);return b})));
+ return parts}
+const petScreen=onBack=>{const again=()=>petScreen(onBack);screen('PET',petBox(again),onBack)};
 /* the settings of the Home screen: for every chapter */
 function homeSettings(onBack){settings({home:true,more:true,get:k=>({shake:true,sound:true,...look().SET})[k],set:(k,v)=>change(d=>{d.SET[k]=v;if(k==='music')d.SET.mute=0},k)},onBack)}
 /* the settings inside a chapter: 1 to 3 work on their own SET, 4 and 5 on their account */
@@ -348,7 +364,7 @@ function choose(n,{pick,onBack,note}){const cards=Object.entries(MODES).map(([k,
  if(!chapter(n).account)layer.style.background='linear-gradient(rgba(6,2,12,.6),rgba(6,2,12,.6)),url("'+new URL('assets/pics/'+chapter(n).pic,location.href)+'") center/cover'}
 /* chapters 1 to 3 while playing */
 function pause(n,{resume,SET,changed}){const again=()=>pause(n,{resume,SET,changed});
- screen('PAUSED',[button('RESUME',()=>{close();resume()},'go'),button('SETTING',()=>gameSettings(SET,changed,again)),button('HOW TO PLAY',()=>how(n,again)),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'The game saves by itself.'})]:guest())],null);layer.className='over';back=()=>{close();resume()}}
+ screen('PAUSED',[button('RESUME',()=>{close();resume()},'go'),button('SETTING',()=>gameSettings(SET,changed,again)),button('PET',()=>petScreen(again)),button('HOW TO PLAY',()=>how(n,again)),button('HOME',home),...(PIXSAVE.name?[el('p',{className:'dim',textContent:'The game saves by itself.'})]:guest())],null);layer.className='over';back=()=>{close();resume()}}
 /* the HOME and SETTING buttons while playing. o: on() = the game is running, stop(), go() = play on, set(back) = the settings of that chapter, lives() = [mode, lives] of the game */
 let games=null;
 function bar(o){if(games)return void games.push(o);games=[o];const b=el('div',{id:'pixbar',hidden:true}),game=()=>games.find(g=>g.on());
@@ -367,4 +383,4 @@ function people(tab){if(parent!==self){parent.postMessage('pix-players-'+tab,'*'
 async function peopleLabels(box){const f=box.querySelector('[data-v=pfriends]'),c=box.querySelector('[data-v=pclans]');if(!f||!c)return; // js/lang.js translates the words, not the name of the clan
  try{if(typeof PIXSAVE==='undefined'||!PIXSAVE.token)return;const r=await PIXSAVE.api('mine');if(!box.isConnected)return;const n=(r.near||[]).filter(p=>p.rel==='friend').length;
   f.textContent='FRIENDS ('+n+')';const nm=el('span',{textContent:r.clan?r.clan.name:''});nm.dataset.raw=1;c.replaceChildren(el('span',{textContent:'CLAN'}),': ',r.clan?nm:el('span',{textContent:'NONE'}))}catch(e){}}
-return{slash,fade,tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{petScreen,slash,fade,tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();

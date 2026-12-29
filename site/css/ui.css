@@ -195,3 +195,5 @@ button.pposter{cursor:pointer;font:inherit;color:inherit;-webkit-tap-highlight-c
 #pixtip p{margin:6px 0 8px}#pixtip label{display:flex;align-items:center;gap:8px;font-size:19px;color:var(--ui-dim);cursor:pointer}#pixtip input{width:20px;height:20px;accent-color:#f2d24a;margin:0}
 #pixtip .ptipx{all:unset;cursor:pointer;font:26px/1 VT323,monospace;padding:0 6px;color:#fff}#pixtip .ptipx:focus-visible{outline:3px solid #fff}
 @keyframes ptipin{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translate(-50%,0)}}
+/* buttons side by side may get narrower than their words: js/shared.js (fitButtons) makes the text smaller */
+.pwb button,.pwb .pb{min-width:0}.ppets{margin-top:6px}

@@ -1564,5 +1564,8 @@ window.PIXVI={
 "Play with friends: MULTIPLAYER is on the Home screen.": "Chơi cùng bạn bè: nút CHƠI NHIỀU NGƯỜI ở màn hình chính.",
 "Got an idea for the game? Write it under CREDITS.": "Có ý tưởng cho game? Viết ở mục NHÓM LÀM GAME.",
 "Your account keeps your games, so you can go on from another device.": "Tài khoản lưu game của bạn, nên bạn chơi tiếp được trên máy khác.",
-"Share your achievements on Facebook, Teams or Zalo.": "Chia sẻ thành tích của bạn qua Facebook, Teams hoặc Zalo."
+"Share your achievements on Facebook, Teams or Zalo.": "Chia sẻ thành tích của bạn qua Facebook, Teams hoặc Zalo.",
+"PET": "THÚ CƯNG",
+"PET FOLLOWS ME": "THÚ CƯNG ĐI THEO",
+"No pet yet. Visit the SHOP.": "Chưa có thú cưng. Hãy ghé CỬA HÀNG."
 };
