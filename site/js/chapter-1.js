@@ -20,10 +20,13 @@
     FLOOR:8, IWALL:9, CHEST:10, CHEST_OPEN:11,
     STAIRS_UP:12, STAIRS_DOWN:13,
     CAVE_ENTRANCE:14, CAVE_FLOOR:15, CAVE_WALL:16, CAVE_ORE:17,
-    MERCHANT:18, QUESTGIVER:19, VOID:20, SMITH:21, FISHER:22, STONE_O:23, HOLE:24
+    MERCHANT:18, QUESTGIVER:19, VOID:20, SMITH:21, FISHER:22, STONE_O:23, HOLE:24,
+    // landmarks (2026-12-30): a different mix on every island
+    MOUNTAIN:25, HIGHLAND:26, RUIN_FLOOR:27, COLUMN:28, COLUMN_BROKEN:29, STATUE:30, FOUNTAIN:31
   };
   const SOLID = new Set([T.WATER, T.TREE, T.ROCK, T.WALL, T.ROOF, T.IWALL,
-                          T.CHEST, T.CHEST_OPEN, T.CAVE_WALL, T.CAVE_ORE, T.MERCHANT, T.QUESTGIVER, T.SMITH, T.FISHER, T.STONE_O, T.HOLE]);
+                          T.CHEST, T.CHEST_OPEN, T.CAVE_WALL, T.CAVE_ORE, T.MERCHANT, T.QUESTGIVER, T.SMITH, T.FISHER, T.STONE_O, T.HOLE,
+                          T.MOUNTAIN, T.COLUMN, T.COLUMN_BROKEN, T.STATUE, T.FOUNTAIN]);
 
   let maxHp = 5;
   const TREE_HITS = 3, ROCK_HITS = 4, ORE_HITS = 3;
@@ -574,6 +577,43 @@
         if(d>5 && d<pd){ pd=d; pb=[x,y]; }
       }
       if(pb) [[0,0],[1,0],[-1,0],[0,1],[1,1],[0,-1]].forEach(o=>{ world[pb[1]+o[1]][pb[0]+o[0]] = T.WATER; });
+    }
+
+    // --- landmarks: mountains with highland round them, a high plateau, a spring, a Greek fountain, statues and old ruins.
+    //     Each island gets 3 or 4 of them, in random places away from the tower, the cave, the merchant and the paths
+    {
+      const R = Math.random, keep = [doorOutside, playerStartOutside, caveEntrancePos, merchantPos, {x:cx, y:cy+1}, {x:caveEntrancePos.x, y:caveEntrancePos.y+2}];
+      const land = v=>v===T.GRASS || v===T.TREE || v===T.ROCK;
+      const pick = r=>{
+        for(let i=0;i<300;i++){
+          const x = 3+Math.floor(R()*(WORLD_W-6)), y = 3+Math.floor(R()*(WORLD_H-6));
+          if(keep.some(k=>Math.hypot(k.x-x, k.y-y) < r+2.5)) continue;
+          let ok = true;
+          const q = Math.max(1, r-1);                            // the middle must be land; the edge may touch the beach (only land is changed)
+          for(let dy=-q; dy<=q && ok; dy++) for(let dx=-q; dx<=q; dx++){ const v = world[y+dy] && world[y+dy][x+dx]; if(!land(v)){ ok = false; break; } }
+          if(ok) return [x, y];
+        }
+        return null;
+      };
+      const put = (x,y,v)=>{ if(world[y] && land(world[y][x])) world[y][x] = v; };
+      const plaza = (x,y,r)=>{ for(let dy=-r;dy<=r;dy++) for(let dx=-r;dx<=r;dx++) put(x+dx, y+dy, T.RUIN_FLOOR); };
+      const make = {
+        mount(){ const c = pick(3); if(!c) return; const rx = 2.4+R()*1.2, ry = 2.4+R()*1.6;
+          for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++){ const d = Math.hypot(dx/rx, dy/ry); if(d<1.15) put(c[0]+dx, c[1]+dy, d<0.62 ? T.MOUNTAIN : T.HIGHLAND); } },
+        high(){ const c = pick(3); if(!c) return; const rx = 2.6+R()*1.4, ry = 2.6+R()*1.4;
+          for(let dy=-4;dy<=4;dy++) for(let dx=-4;dx<=4;dx++) if(Math.hypot(dx/rx, dy/ry)<1) put(c[0]+dx, c[1]+dy, T.HIGHLAND);
+          if(R()<0.5){ world[c[1]][c[0]] = T.STATUE; } },
+        spring(){ const c = pick(2); if(!c) return; const r = 1.3+R()*0.6;
+          for(let dy=-2;dy<=2;dy++) for(let dx=-2;dx<=2;dx++) if(Math.hypot(dx,dy)<r) world[c[1]+dy][c[0]+dx] = T.WATER; },
+        fountain(){ const c = pick(2); if(!c) return; plaza(c[0], c[1], 1); world[c[1]][c[0]] = T.FOUNTAIN; },
+        statue(){ for(let k=0;k<1+Math.floor(R()*2);k++){ const c = pick(1); if(!c) return; plaza(c[0], c[1], 1); world[c[1]][c[0]] = T.STATUE; } },
+        ruins(){ const c = pick(3); if(!c) return;
+          for(let dy=-2;dy<=2;dy++) for(let dx=-3;dx<=3;dx++) if(R()<0.85) put(c[0]+dx, c[1]+dy, T.RUIN_FLOOR);
+          for(const dy of [-2, 2]) for(let dx=-3;dx<=3;dx+=2){ const r = R(); if(r<0.2) continue; const x = c[0]+dx, y = c[1]+dy; if(world[y][x]===T.RUIN_FLOOR || land(world[y][x])) world[y][x] = r<0.55 ? T.COLUMN_BROKEN : T.COLUMN; }
+          if(R()<0.5) world[c[1]][c[0]] = T.STATUE; }
+      };
+      const kinds = Object.keys(make).sort(()=>R()-0.5).slice(0, 3+Math.floor(R()*2));
+      for(const k of kinds) make[k]();
     }
 
     // --- Boat dock: nearest water tile (touching land) to the merchant ---
@@ -3160,6 +3200,76 @@
         });
         break;
       }
+      case T.MOUNTAIN: {                                         // a rocky peak with snow, the range is made of many
+        drawTile(T.HIGHLAND, px, py, gx, gy, t);
+        const v = (gx*7+gy*3)%3;
+        stamp('mtn'+v, px, py, (px, py)=>ctx.outline(()=>{
+          const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); }, o = v-1;
+          R('#57545d',0,5,16,11); R('#6d6a73',1,2,14,12); R('#6d6a73',3+o,-3,10,6); R('#7f7c86',5+o,-6,6,6); R('#7f7c86',6+o,-8,4,3);
+          R('#4b4850',10+o,-2,5,16); R('#9a97a1',3,4,2,7); R('#9a97a1',6+o,-4,2,4);
+          R('#eef3f7',6+o,-8,4,2); R('#eef3f7',5+o,-6,2,1); R('#eef3f7',9+o,-6,2,2); R('#d5dde6',10+o,-5,1,2);
+        }, '#2e2b33'));
+        break;
+      }
+      case T.HIGHLAND: {                                         // raised grass: a lighter green, with a small cliff where it ends
+        ctx.tile(PIXL.tile('grass', (gx*7+gy*13)%23, ['#6aa84f','#5a9443','#86c46a','#f6dc6a']), px, py);
+        if(scene==='outside' && world){
+          const up = (x,y)=>{ const v = world[y] && world[y][x]; return v===T.HIGHLAND || v===T.MOUNTAIN || v===T.STATUE; };
+          if(!up(gx, gy+1)){ ctx.fillStyle = '#93704a'; ctx.fillRect(px, py+11, TILE, 1); ctx.fillStyle = '#7a5a3a'; ctx.fillRect(px, py+12, TILE, 3); ctx.fillStyle = '#5c4129'; ctx.fillRect(px, py+15, TILE, 1);
+            ctx.fillStyle = '#6a4c30'; ctx.fillRect(px+3, py+12, 1, 3); ctx.fillRect(px+10, py+13, 1, 2); }
+          ctx.fillStyle = '#4f8a3a';
+          if(!up(gx-1, gy)) ctx.fillRect(px, py, 1, 11);
+          if(!up(gx+1, gy)) ctx.fillRect(px+TILE-1, py, 1, 11);
+        }
+        break;
+      }
+      case T.RUIN_FLOOR: {                                       // old marble slabs with moss in the cracks
+        ctx.tile(PIXL.tile('stone', (gx*7+gy*13)%23, ['#d6d0c2','#b3ab9a','#ece7dc']), px, py);
+        if((gx*5+gy*3)%4===0){ ctx.fillStyle = '#7fae5a'; ctx.fillRect(px+3, py+12, 3, 1); ctx.fillRect(px+4, py+11, 1, 1); }
+        if((gx*3+gy*7)%5===1){ ctx.fillStyle = '#9c9482'; ctx.fillRect(px+9, py+4, 1, 3); ctx.fillRect(px+10, py+7, 2, 1); }
+        break;
+      }
+      case T.COLUMN: {                                           // a Greek column, still standing
+        drawTile(T.RUIN_FLOOR, px, py, gx, gy, t);
+        stamp('col', px, py, (px, py)=>ctx.outline(()=>{
+          const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); };
+          R('#f2eee4',2,-8,12,2); R('#e3ddd0',3,-6,10,2); R('#e3ddd0',5,-4,6,17); R('#c9c2b2',6,-4,1,17); R('#c9c2b2',9,-4,1,17); R('#fbf9f3',7,-4,1,17);
+          R('#bdb5a4',10,-4,1,17); R('#e3ddd0',3,13,10,1); R('#f2eee4',2,14,12,2);
+        }, '#6b6355'));
+        break;
+      }
+      case T.COLUMN_BROKEN: {                                    // a broken column and its pieces
+        drawTile(T.RUIN_FLOOR, px, py, gx, gy, t);
+        stamp('colb'+((gx+gy)%2), px, py, (px, py)=>ctx.outline(()=>{
+          const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); }, f = (gx+gy)%2;
+          R('#e3ddd0',5,4,6,9); R('#e3ddd0',5,2,3,2); R('#e3ddd0',9,3,2,1); R('#c9c2b2',6,4,1,9); R('#c9c2b2',9,4,1,9); R('#bdb5a4',10,4,1,9);
+          R('#f2eee4',3,13,10,3); R('#d6d0c2',f?1:11,11,4,3); R('#d6d0c2',f?12:1,13,3,2);
+        }, '#6b6355'));
+        break;
+      }
+      case T.STATUE: {                                           // a marble statue on its stand
+        drawTile(scene==='outside' && world && world[gy+1] && world[gy+1][gx]===T.HIGHLAND ? T.HIGHLAND : T.RUIN_FLOOR, px, py, gx, gy, t);
+        stamp('statue', px, py, (px, py)=>ctx.outline(()=>{
+          const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); };
+          R('#bdb6a6',3,10,10,6); R('#d9d3c6',2,9,12,2); R('#a59d8c',3,15,10,1);
+          R('#ece7dc',7,-8,3,3); R('#d6d0c2',7,-6,3,1); R('#e3ddd0',6,-5,5,8); R('#cfc8b9',9,-5,2,8); R('#e3ddd0',11,-9,2,6); R('#e3ddd0',4,-4,2,4);
+          R('#d6d0c2',6,3,2,6); R('#d6d0c2',9,3,2,6); R('#f6f3ec',7,-4,1,6);
+        }, '#5e574a'));
+        break;
+      }
+      case T.FOUNTAIN: {                                         // a marble fountain: the water jumps and falls (painted every frame)
+        drawTile(T.RUIN_FLOOR, px, py, gx, gy, t);
+        stamp('fountain', px, py, (px, py)=>ctx.outline(()=>{
+          const R = (c,x,y,w,h)=>{ ctx.fillStyle = c; ctx.fillRect(px+x,py+y,w,h); };
+          R('#cfc8b9',1,8,14,7); R('#ece7dc',0,7,16,2); R('#a59d8c',1,14,14,1); R('#3f9fd6',2,9,12,4); R('#7cc6f0',3,9,6,1);
+          R('#e3ddd0',7,0,2,8); R('#ece7dc',4,-1,8,2); R('#3f9fd6',5,-2,6,1);
+        }, '#5e574a'));
+        const k = (t*6)%1;
+        ctx.fillStyle = '#bfe8ff';
+        for(let i=0;i<4;i++){ const a = (i+k)/4, x = px+8+Math.round((i%2?1:-1)*(1+a*5)), y = py-3-Math.round(Math.sin(a*Math.PI)*5)+Math.round(a*8); ctx.fillRect(x, y, 1, 2); }
+        ctx.fillRect(px+7, py-5-((t*8|0)%2), 2, 3);
+        break;
+      }
       case T.HOLE: {
         drawTile(T.SAND, px, py, gx, gy, t);
         ctx.fillStyle = '#2a1f14'; ctx.fillRect(px+3, py+5, 10, 7); ctx.fillRect(px+5, py+3, 6, 11);
@@ -3425,7 +3535,7 @@
      is painted again alone, with the tiles round it. On top, each frame: the waves (a small picture, new
      10 times a second), the few tiles that move (the merchant, the smith...), then the people and monsters */
   let tilePass = 'all';                                          // 'static': the still part only, 'water': only the moving part of the waves
-  const STILL_BASE = { [T.SMITH]:T.GRASS, [T.STONE_O]:T.FLOOR, [T.FISHER]:T.GRASS, [T.MERCHANT]:T.GRASS, [T.VOID]:T.FLOOR, [T.QUESTGIVER]:T.CAVE_FLOOR };
+  const STILL_BASE = { [T.FOUNTAIN]:T.RUIN_FLOOR, [T.SMITH]:T.GRASS, [T.STONE_O]:T.FLOOR, [T.FISHER]:T.GRASS, [T.MERCHANT]:T.GRASS, [T.VOID]:T.FLOOR, [T.QUESTGIVER]:T.CAVE_FLOOR };
   function tileLayer(grid, gw, gh){
     let L = grid.__layer;
     if(L && L.gw===gw && L.gh===gh && L.scene===scene) return L;

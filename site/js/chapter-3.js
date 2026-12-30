@@ -175,7 +175,13 @@ function placeCheck(){if(arena!==fadeL||Math.hypot(P.x-fadeX,P.y-fadeY)>3*T){fad
 function draw(){placeCheck();g.fillStyle='#000';g.fillRect(0,0,VW,VH);if(!map||scene==='menu')return;
  cam.x=W*T<=VW?(W*T-VW)/2:Math.max(0,Math.min(W*T-VW,P.x-VW/2));cam.y=H*T<=VH?(H*T-VH)/2:Math.max(0,Math.min(H*T-VH,P.y-VH/2));
  g.save();cam.x=Math.round(cam.x/2)*2;cam.y=Math.round(cam.y/2)*2;g.translate(-cam.x,-cam.y);
- if(!map.bg)map.bg=PIXL.layer(W*T,H*T,2,P=>{const m=g;g=P;try{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=tile(x,y);const k=t?TK[4]:TK[(x>37?2:0)+(x+y)%2];g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T)}}finally{g=m}});   // the Under World floor: painted once
+ if(!map.bg)map.bg=PIXL.layer(W*T,H*T,2,P=>{const m=g;g=P;try{for(let y=0;y<H;y++)for(let x=0;x<W;x++){const t=tile(x,y);const k=t?TK[4]:TK[(x>37?2:0)+(x+y)%2];g.tile(PIXL.tile(k[0],(x*7+y*13)%23,k[1]),x*T,y*T)}
+  /* broken columns and old statues stand in the walls along the way, dark with the Under World (only on walls, so they are never in your way) */
+  const P=(k,x,y,w,h)=>{g.fillStyle=k;g.fillRect(x,y,w,h)};
+  for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){if(!tile(x,y)||tile(x,y+1))continue;const h=((x*73856093)^(y*19349663))>>>0;if(h%5)continue;const X=x*T,Y=y*T;
+   if(h%3===0){P('#1a1424',X+6,Y-2,20,34);P('#4b4458',X+8,Y,16,4);P('#3a3446',X+10,Y+4,12,24);P('#2a2434',X+12,Y+4,2,24);P('#2a2434',X+18,Y+4,2,24);P('#4b4458',X+8,Y+28,16,4)}
+   else if(h%3===1){P('#1a1424',X+6,Y+10,20,22);P('#3a3446',X+10,Y+12,12,16);P('#3a3446',X+10,Y+8,6,4);P('#2a2434',X+12,Y+12,2,16);P('#4b4458',X+8,Y+28,16,4);P('#3a3446',X+22,Y+26,6,4)}
+   else{P('#1a1424',X+6,Y-4,20,36);P('#4b4458',X+8,Y+22,16,8);P('#5a5368',X+10,Y+20,12,4);P('#3a3446',X+12,Y+4,8,16);P('#4b4458',X+13,Y-2,6,6);P('#3a3446',X+20,Y-4,3,10);P('#6b2a4a',X+14,Y,2,2)}}}finally{g=m}});   // the Under World floor: painted once
  g.drawImage(map.bg,0,0,W*T,H*T);
  for(const f of fx){g.globalAlpha=now<f.b?.3:.75;g.fillStyle=f.col;g.fillRect(f.x,f.y,f.w,f.h);g.globalAlpha=1}
  if(cr)g.outline(()=>{g.fillStyle='#b05cff';g.beginPath();g.moveTo(cr.x,cr.y-30);g.lineTo(cr.x+10,cr.y-8);g.lineTo(cr.x+22,cr.y-2);g.lineTo(cr.x+6,cr.y+8);g.lineTo(cr.x+12,cr.y+30);g.lineTo(cr.x-8,cr.y+10);g.lineTo(cr.x-20,cr.y+2);g.lineTo(cr.x-6,cr.y-10);g.fill();g.fillStyle='#e9c8ff';g.fillRect(cr.x-2,cr.y-22,4,12);g.fillStyle='#0a0010';g.beginPath();g.arc(cr.x,cr.y,8,0,7);g.fill()},'#3a0f66');
