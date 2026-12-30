@@ -106,6 +106,11 @@ function genCheck(A,others){if(!A||!A.ach)return false;const d=progress(true).do
  if(d.length)mark('g_ch');for(const n of[1,2,3])if(d.includes(n))mark('g_ch'+n);if(d.length>=CHAPTERS.length)mark('g_all5');
  if(own.some(i=>PIXHERO.ITEMS[i]&&PIXHERO.ITEMS[i][1]==='pet'))mark('g_pet');if(bought()>0)mark('g_life');if(Math.max(coins(),+A.coins||0)>=100)mark('g_c100');
  const n=others+Object.keys(GEN).filter(k=>!TITLE_ACH[k]&&have(k)).length;for(const k in TITLE_ACH)if(n>=TITLE_ACH[k])mark(k);return fresh}
+/* the coins and the title of the player who is logged in, for the line under the name on the Home screen. The achievements for every chapter
+   that are done but not marked yet count too, on a copy, so the title is the same as in ACHIEVEMENTS */
+function standing(){const A={...purse(true).A};A.ach={...A.ach};let five={};try{five=JSON.parse(PIXSAVE.data('ch5')).a||{}}catch(e){}
+ const done=(L,own)=>Object.keys(L).filter(k=>(L[k]===1||L[k]===2)&&(!own||!k.startsWith('g_'))).length,n5=done(five);genCheck(A,done(A.ach,true)+n5);
+ return{coins:many(coins(),'coin','coins'),title:titleOf(done(A.ach)+n5)[1]}}
 /* SHARE. The game page never leaves: Facebook, Teams and Zalo open in a new window. That window is opened at the tap (later a browser blocks it),
    then it gets its address. window.open with 'noopener' gives back nothing, so that is not used: the new window only loses its opener here.
    card: {url: the page of the picture or the game, blob: the picture}. Gives back the text to show under the buttons */
@@ -398,7 +403,7 @@ function people(tab){if(parent!==self){parent.postMessage('pix-players-'+tab,'*'
 async function peopleLabels(box){const f=box.querySelector('[data-v=pfriends]'),c=box.querySelector('[data-v=pclans]');if(!f||!c)return; // js/lang.js translates the words, not the name of the clan
  try{if(typeof PIXSAVE==='undefined'||!PIXSAVE.token)return;const r=await PIXSAVE.api('mine');if(!box.isConnected)return;const n=(r.near||[]).filter(p=>p.rel==='friend').length;
   f.textContent='FRIENDS ('+n+')';const nm=el('span',{textContent:r.clan?r.clan.name:''});nm.dataset.raw=1;c.replaceChildren(el('span',{textContent:'CLAN'}),': ',r.clan?nm:el('span',{textContent:'NONE'}))}catch(e){}}
-return{petScreen,slash,fade,tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
+return{petScreen,slash,fade,tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,standing,share,bought,people,peopleLabels,key,dir,LOCK,set purse(S){mem=S},get coins(){return coins()},get stock(){return stock()},drop,drawDrops,buy,life,total,poor,many,packText,newLives,lives,out,LIVES_NOTE,EARN,progress,finish,starts,locked,gate,el,button,screen,row,CHAPTERS,RULES,LIFE,look,four,mode,choose,OLD,corner,earn,worth,tabs,set nav(f){nav=f},settings:homeSettings,fourSettings,how,howAll,credits,skin,online,start,pause,gameSettings,bar,home,close,get open(){return!!layer}}})();
 /* holding the joystick or a button on a phone must never select the text of the page (on an iPhone it selected everything
    and the game stopped listening), open the long-press menu or the magnifier. Fields where you type still work */
 (()=>{const typing=t=>!!(t&&t.closest&&t.closest('input,textarea,select,[contenteditable]'));

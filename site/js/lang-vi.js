@@ -111,7 +111,6 @@ window.PIXVI={
 "This is not a player file.": "Đây không phải là file người chơi.",
 "File opened. Type the password and press LOG IN.": "Đã mở file. Nhập mật khẩu rồi bấm ĐĂNG NHẬP.",
 "HELLO {}": "XIN CHÀO {=}",
-"Last time: {}": "Lần trước: {}",
 "This save can not be opened.": "Không mở được bản lưu này.",
 "BACK TO THE MENU": "VỀ MENU",
 "If you start a new game, it takes the place of your old one.": "Nếu bạn bắt đầu game mới, nó sẽ thay thế game cũ.",
