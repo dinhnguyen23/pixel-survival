@@ -1328,6 +1328,8 @@ window.PIXVI={
 "this week": "tuần này",
 "this month": "tháng này",
 "long ago": "lâu rồi",
+"Log in or register to play on. Your game goes on from here, and it is saved.": "Đăng nhập hoặc đăng ký để chơi tiếp. Game tiếp tục từ chỗ này và được lưu lại.",
+"You need an account to play. Try it for a few seconds, then log in or register.": "Cần có tài khoản để chơi. Bạn được chơi thử vài giây, rồi đăng nhập hoặc đăng ký.",
 "PLAY WITHOUT SAVING": "CHƠI KHÔNG LƯU",
 "Log in or register to save your game. Then you play on from here.": "Đăng nhập hoặc đăng ký để lưu game. Xong là chơi tiếp luôn.",
 "You are not logged in, so this game is not saved.": "Bạn chưa đăng nhập nên game này không được lưu.",

@@ -36,7 +36,8 @@ const ok4=(a,p)=>a.px?okPass(a.px,p):H4(a.salt+p)===a.h;
 const find4=n=>{const u=n.trim().toLowerCase();const all=db4();return Object.hasOwn(all,u)?all[u]:null};
 const from4=(a,name,pass)=>({name,pass,playing:'Chapter 4: menu, '+(a.coins|0)+' coins',saved:time(),ch4:code4(a)});
 /* only this chapter's own line changes, the other chapters keep theirs. Chapter 5 also changes the line of Chapter 4 (more: coins, friends and looks are the same account) */
-async function store(now){if(!me||!game||busy||loading||leaving)return;let g=null;try{g=game.get()}catch(e){}if(!g){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return}const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
+let held=false; // hold(): save nothing more from this page (it is about to load again)
+async function store(now){if(!me||!game||busy||loading||leaving||held)return;let g=null;try{g=game.get()}catch(e){}if(!g){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return}const more=g.more||{},key=g.data+'|'+(g.look||'')+Object.keys(more).map(k=>core(k,more[k])).join('|');if(key===last){const m=now&&SRV&&meta(me.name);if(m&&Object.keys(m.d).length)sync();return} // saved here already, but maybe not sent yet
  if(!now&&Date.now()-lastAt<15000)return;busy=true;
  try{const d=read(me.name)||me;if(g.look)g.look=carry(d.look,g.look);mark(d,g);d[game.id]=g.data;Object.assign(d,more);if(g.look)d.look=g.look;if(!g.quiet)d.playing=g.status;d.saved=time();write(d);me=d;last=key;bad=false}catch(e){bad=true}lastAt=Date.now();busy=false;badge();if(now)sync()}
 const badge=()=>{if(!btn)return;btn.style.display=bad?'block':'none';PIXLANG.show(!!(game&&(game.lang||game.menu)()))};
@@ -197,7 +198,7 @@ const say=t=>{msg=t;const m=(box||spot)&&q('.pm');if(m)m.textContent=t};
 const B=(t,f,c='')=>el('button',{textContent:t,className:c,type:'button',onclick:async()=>{try{await f()}catch(e){say('It did not work: '+(e.message||e.name))}}});
 const field=(label,p)=>el('label',{},label,el('input',Object.assign({spellcheck:false,autocapitalize:'none'},p)));
 const small=t=>el('p',{className:'s',textContent:t});
-let opt={};  // open(name,{word,then}): word = the text of CLOSE, then = what happens after a log in in this window
+let opt={};  // open(name,{word,no,then,soft}): word = the text of CLOSE, no = what it does instead of closing, then = what happens after a log in in this window
 const close=()=>{if(box)box.remove();box=null;msg='';ask=null;opt={}};
 /* after a log in inside a chapter, the window closes */
 const done=()=>{if(box){const t=opt.then;close();if(t)t()}else draw()};
@@ -212,7 +213,7 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
    field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
    B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));
-  if(box)w.append(B(opt.word||'CLOSE',close));
+  if(box)w.append(B(opt.word||'CLOSE',opt.no||close));
   if(SRV)w.append(small('Make up a new password, not one you use somewhere else, and remember it. A lost password can not be brought back.'));
   else w.append(small('Make up a new password, not one you use somewhere else. Your account stays in this browser on this device.'))}
  w.append(el('p',{className:'pm',textContent:msg,role:'status'}))}
@@ -235,4 +236,4 @@ const api=(path,body={})=>{const m=me&&SRV&&meta(me.name);return m&&m.t?call(pat
 const oldFriends=()=>{const a=me&&acc4(read(me.name)||me);return[...new Set((a&&Array.isArray(a.fr)?a.fr:[]).map(f=>clean(f&&f.u)).filter(Boolean))]};
 /* the look was changed on this page (the pet in SETTING): the chapter that is open takes it at once, before it saves its own copy again */
 function relook(){try{if(game&&game.look)game.look(JSON.parse(LS.get('di_save')||'{}'))}catch(e){}}
-return{relook,start,mount,open,out,look,saved,past,claims,four:()=>me&&acc4(read(me.name)||me)||null,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
+return{hold:()=>{held=true},relook,start,mount,open,out,look,saved,past,claims,four:()=>me&&acc4(read(me.name)||me)||null,api,oldFriends,reset,items:()=>((acc4(me&&(read(me.name)||me)||{})||{}).items||[]).length,say,data:k=>me&&(read(me.name)||me)[k]||'',check,rename,repass,erase,isGone,now:()=>store(true),online:!!SRV,get token(){const m=me&&SRV&&meta(me.name);return m&&m.t||''},get pass(){return me?me.pass:''},get name(){return me?me.name:''}}})();
