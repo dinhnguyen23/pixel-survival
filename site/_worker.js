@@ -110,11 +110,13 @@ const BAD=/(fuck|shit|bitch|asshole|cunt|nigg|faggot|retard|slut|whore|porn|\bse
 const like=q=>'%'+cleanName(q).toLowerCase().replace(/[\\%_]/g,'\\$&')+'%',skipOf=n=>Number.isSafeInteger(n)&&n>0?Math.min(n,1e5):0;
 /* near: friends and clan members also see who is here right now */
 const ago=(at,near)=>{const d=Date.now()-at;return near&&d<6*6e4?'now':d<DAY?'today':d<2*DAY?'yesterday':d<7*DAY?'week':d<30*DAY?'month':'long'};
+/* for a visit in the last 3 days also the hour (rounded down), so the list can say this morning, yesterday afternoon and so on in the viewer's own time */
+const hour=at=>{const d=Date.now()-at;return d>=0&&d<3*DAY?Math.floor(at/36e5)*36e5:0};
 const link=(a,b,k)=>`EXISTS(SELECT 1 FROM links WHERE a=${a} AND b=${b} AND kind='${k}')`;
 /* a list of players the way player ?1 (in clan ?2) sees them */
 const SEE=`SELECT p.uid,u.name,p.seen,p.clan,c.name clanName,c.owner,(SELECT CASE WHEN json_valid(data) THEN json_extract(data,'$.SKIN.who') END FROM saves WHERE uid=p.uid AND slot='look') who,
  ${link('?1','p.uid','f')} f,${link('?1','p.uid','q')} qo,${link('p.uid','?1','q')} qi,${link('?2','p.uid','i')} ci FROM people p JOIN users u ON u.id=p.uid LEFT JOIN clans c ON c.id=p.clan`;
-const person=(r,me)=>({name:r.name,who:typeof r.who==='string'&&/^[a-z]{1,12}$/.test(r.who)?r.who:'',seen:ago(r.seen,r.f||r.clan&&r.clan===me.clan),clan:r.clanName||'',rel:r.f?'friend':r.qi?'asks':r.qo?'asked':'',mate:!!r.clan&&r.clan===me.clan,lead:!!r.clan&&r.owner===r.uid,invited:!!(me.clan&&r.ci)});
+const person=(r,me)=>({name:r.name,who:typeof r.who==='string'&&/^[a-z]{1,12}$/.test(r.who)?r.who:'',seen:ago(r.seen,r.f||r.clan&&r.clan===me.clan),at:hour(r.seen),clan:r.clanName||'',rel:r.f?'friend':r.qi?'asks':r.qo?'asked':'',mate:!!r.clan&&r.clan===me.clan,lead:!!r.clan&&r.owner===r.uid,invited:!!(me.clan&&r.ci)});
 const other=async(db,me,name)=>{const o=await db.prepare(SEE+` WHERE u.low=?3 AND p.uid<>?1 AND NOT ${link('p.uid','?1','x')}`).bind(me.id,me.clan,cleanName(name).toLowerCase()).first();if(!o)throw new Stop('nobody',404);return o};
 const often=async(db,...limit)=>{await blocked(db,[limit]);await count(db,[limit])};
 const many=async(db,sql,...v)=>(await db.prepare(sql).bind(...v).first()).n;

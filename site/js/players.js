@@ -16,7 +16,13 @@ const act=(path,o,done='',then)=>async b=>{b.disabled=true;try{const r=await PIX
 /* things that can't be undone need a second tap */
 const sure=(t,f)=>button(t,b=>{if(b.dataset.sure)return f(b);b.dataset.sure=1;b.textContent='SURE?';setTimeout(()=>{if(b.isConnected&&!b.disabled){delete b.dataset.sure;b.textContent=t}},4000)});
 const face=(who,k)=>PIXHERO.picture({...PIXHERO.colours(PIXHERO.get(who)?who:'explorer'),who:PIXHERO.get(who)?who:'explorer',eq:{}},k);
-const seen=p=>el('span',{className:'dim'+(p.seen==='now'?' now':''),textContent:p.seen==='now'?SEEN.now:'Last login: '+SEEN[p.seen]});
+/* the part of the day, the usual way, in the viewer's own time: morning 5-11, noon 11-13, afternoon 13-18, evening 18-22, night 22-5 */
+const PART=[['this morning','noon today','this aft.','this evening','tonight','last night'],['yest. morning','yest. noon','yest. aft.','yest. evening','last night','2 nights ago']];
+const when=p=>{if(!(p.at>0))return SEEN[p.seen];const t=new Date(p.at),d0=new Date();d0.setHours(0,0,0,0);
+ const day=Math.round((new Date(t.getFullYear(),t.getMonth(),t.getDate())-d0)/864e5),h=t.getHours();
+ if(day>0||day<-2)return SEEN[p.seen];if(day===-2)return h>=22?'2 nights ago':'2 days ago';
+ const i=h<5?5:h<11?0:h<13?1:h<18?2:h<22?3:4;return PART[-day][i]};
+const seen=p=>el('span',{className:'dim'+(p.seen==='now'?' now':''),textContent:p.seen==='now'?SEEN.now:'Last login: '+when(p)});
 /* one player in a list. The left part opens the profile */
 const line=(p,...right)=>{const b=el('button',{type:'button',className:'pwho',onclick:()=>person(p)},face(p.who,2),el('span',{},raw('b',{textContent:p.name}),p.clan?raw('span',{className:'pclan',textContent:'['+p.clan+']'}):'',seen(p)));return el('div',{className:'pman'},b,...right)};
 /* the player who looks at the list: first in it, no buttons */
