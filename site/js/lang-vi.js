@@ -1517,6 +1517,7 @@ window.PIXVI={
 "When one player finishes a chapter, the whole team goes on to the next one.": "Khi một người hoàn thành chương, cả đội cùng sang chương tiếp theo.",
 "More players: more monsters and more to collect, and monsters have more health.": "Càng đông người: càng nhiều quái và tài nguyên, quái cũng nhiều máu hơn.",
 "More players: more monsters and more to collect, and monsters have more health. It changes by itself when somebody comes in or leaves.": "Càng đông người: càng nhiều quái và tài nguyên, quái cũng nhiều máu hơn. Tự thay đổi khi có người vào hoặc rời trận.",
+"Write ideas for a new game": "Viết ý tưởng cho game mới",
 "CONTACT THE DEVELOPERS": "LIÊN HỆ NHÓM LÀM GAME",
 "Write your idea for the game": "Viết góp ý của bạn cho game",
 "Write a little more.": "Viết thêm một chút nhé.",
