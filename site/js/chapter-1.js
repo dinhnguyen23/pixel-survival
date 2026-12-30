@@ -6,8 +6,14 @@
   const VW = 20, VH = 12;
   const CVW = TILE*VW, CVH = TILE*VH;   // a room, a fight and a cutscene are this big
   let SW = CVW, SH = CVH;                // what the screen shows: at least one room, and more of the island on a big or tall screen
-  const WORLD_W = 88, WORLD_H = 44;
-  const IW = 20, IH = 12;
+  // the island is taller than wide, for a phone held upright (2026-12-30; before: 88 x 44). A saved game keeps the size it was made with
+  const WORLD_W0 = 60, WORLD_H0 = 76;
+  let WORLD_W = WORLD_W0, WORLD_H = WORLD_H0;
+  const IW = 20, IH = 12;                // a fight (merchant, hermit, void) and its cutscenes
+  const RW = 13, RH = 20;                // the cave and the floors of the tower: upright too
+  const gW = g=>g[0].length, gH = g=>g.length;
+  /* a place drawn for the old 20 x 12 rooms (x 1..18, y 1..10), moved into room g of any size */
+  const rp = (g, x, y)=>[Math.round(1+(x-1)*(gW(g)-3)/17), Math.round(1+(y-1)*(gH(g)-3)/9)];
 
   const T = {
     WATER:0, SAND:1, GRASS:2, TREE:3, ROCK:4, WALL:5, ROOF:6, DOOR:7,
@@ -97,7 +103,7 @@
   }
   function placeSpecials(){                                // the orange stone sits at the edge of the tower's second floor
     const g = floors[1].grid;
-    for(let y=1;y<IH-1;y++) for(let x=IW-2;x>0;x--) if(g[y][x]===T.FLOOR){ g[y][x] = T.STONE_O; return; }
+    for(let y=1;y<gH(g)-1;y++) for(let x=gW(g)-2;x>0;x--) if(g[y][x]===T.FLOOR){ g[y][x] = T.STONE_O; return; }
   }
   function useHole(){
     if(vault.stage==='locked'){
@@ -281,7 +287,7 @@
     else if(scene==='voidFight'){ f = voidFloor; }
     else if(scene==='inside'){ f = floors[currentFloor]; }
     else return;
-    if(f){ grid = f.grid; gw = IW; gh = IH; }
+    if(f){ grid = f.grid; gw = gW(grid); gh = gH(grid); }
     const [fx,fy] = facingVector(player.facing), hit = new Set();
     let moved = 0;
     while(moved < 48){
@@ -403,15 +409,24 @@
     const wrap = document.getElementById('canvasWrap');
     const availW = Math.max(1, wrap.clientWidth), availH = Math.max(1, wrap.clientHeight);
     const dpr = window.devicePixelRatio || 1;
-    const s0 = Math.min(availW/CVW, availH/CVH)*(SET.zoom||1), s1 = Math.floor(s0*dpr)/dpr;
+    const [RWp, RHp] = fitReady ? roomPx() : [CVW, CVH];        // the room you are in fits the screen, and the island shows round it
+    const s0 = Math.min(availW/RWp, availH/RHp)*(SET.zoom||1), s1 = Math.floor(s0*dpr)/dpr;
     const scale = s1 >= s0*0.86 && s1 > 0 ? s1 : s0;
-    const w = Math.max(CVW, Math.ceil(availW/scale)), h = Math.max(CVH, Math.ceil(availH/scale));
+    const w = Math.max(RWp, Math.ceil(availW/scale)), h = Math.max(RHp, Math.ceil(availH/scale));
     if(w!==SW || h!==SH || canvas.width!==w || canvas.height!==h){ SW = w; SH = h; canvas.width = w; canvas.height = h; ctx.size(); ctx.imageSmoothingEnabled = false; }
     canvas.style.width = (SW*scale)+'px';
     canvas.style.height = (SH*scale)+'px';
   }
   fitReady = true;
-  const roomX = ()=>Math.floor((SW-CVW)/2), roomY = ()=>Math.floor((SH-CVH)/2);   // where a room sits on the screen
+  /* the size of the place you are in: the cave and the tower are upright, a fight is 20 x 12 tiles */
+  function roomPx(){
+    try{
+      const g = scene==='cave' ? caveGrid : scene==='inside' && floors ? floors[currentFloor].grid : null;
+      return g ? [gW(g)*TILE, gH(g)*TILE] : [CVW, CVH];
+    }catch(e){ return [CVW, CVH]; }                              // before the game is set up
+  }
+  const roomX = ()=>Math.floor((SW-roomPx()[0])/2), roomY = ()=>Math.floor((SH-roomPx()[1])/2);   // where a room sits on the screen
+  let fitKey = '';
   window.addEventListener('resize', fitCanvas);
 
   /* ================= WORLD GEN ================= */
@@ -459,12 +474,13 @@
   }
   function genIsland(){ for(let i=0;i<300;i++){ makeIsland(); if(islandOk()) return; } }
   function makeIsland(){
+    WORLD_W = WORLD_W0; WORLD_H = WORLD_H0;
     world = makeGrid(WORLD_W, WORLD_H, T.WATER);
     cx = Math.floor(WORLD_W/2); cy = Math.floor(WORLD_H/2);
     const shape = islandShape(), sandW = 1.8 + Math.random()*1.0;
     for(let y=0;y<WORLD_H;y++){
       for(let x=0;x<WORLD_W;x++){
-        const d = shape(x-cx, (y-cy)*1.6);                 // how far inside the land: more than sandW is grass, a little is beach
+        const d = shape((y-cy)*0.62, x-cx);                // turned upright: the long side runs north to south. How far inside the land: more than sandW is grass, a little is beach
         if(d > sandW) world[y][x] = T.GRASS;
         else if(d > 0) world[y][x] = T.SAND;
       }
@@ -503,7 +519,7 @@
     }
 
     // --- Cave entrance ---
-    const caveX = cx-9, caveY = cy+3;
+    const caveX = cx-4, caveY = cy+9;                    // south west of the tower
     for(let y=caveY-4;y<=caveY+5;y++){
       for(let x=caveX-5;x<=caveX+5;x++){
         if(y<1||y>=WORLD_H-1||x<1||x>=WORLD_W-1) continue;
@@ -579,7 +595,7 @@
     boatDock = bestDock;
 
     // --- Far-away treasure island (only reachable by boat) ---
-    const reefX = cx+36, reefY = cy;
+    const reefX = cx+16, reefY = cy+29;                  // far to the south east, only by boat
     for(let dy=-2; dy<=2; dy++){
       for(let dx=-2; dx<=2; dx++){
         if(Math.abs(dx)+Math.abs(dy) > 3) continue;
@@ -595,14 +611,14 @@
   /* ================= CAVE ================= */
   let caveGrid;
   function genCave(){
-    caveGrid = makeGrid(IW, IH, T.CAVE_FLOOR);
-    for(let x=0;x<IW;x++){ caveGrid[0][x]=T.CAVE_WALL; caveGrid[IH-1][x]=T.CAVE_WALL; }
-    for(let y=0;y<IH;y++){ caveGrid[y][0]=T.CAVE_WALL; caveGrid[y][IW-1]=T.CAVE_WALL; }
-    const midX = Math.floor(IW/2);
-    caveGrid[IH-1][midX] = T.DOOR;
+    caveGrid = makeGrid(RW, RH, T.CAVE_FLOOR);
+    for(let x=0;x<RW;x++){ caveGrid[0][x]=T.CAVE_WALL; caveGrid[RH-1][x]=T.CAVE_WALL; }
+    for(let y=0;y<RH;y++){ caveGrid[y][0]=T.CAVE_WALL; caveGrid[y][RW-1]=T.CAVE_WALL; }
+    const midX = Math.floor(RW/2);
+    caveGrid[RH-1][midX] = T.DOOR;
     const spots = [[4,3],[6,7],[9,4],[12,7],[15,3],[16,8],[8,9],[3,6],[12,3]];
-    spots.forEach(s=>{ caveGrid[s[1]][s[0]] = T.CAVE_ORE; });
-    caveGrid[4][16] = T.QUESTGIVER;
+    spots.forEach(s=>{ const [x,y] = rp(caveGrid, s[0], s[1]); caveGrid[y][x] = T.CAVE_ORE; });
+    { const [x,y] = rp(caveGrid, 16, 4); caveGrid[y][x] = T.QUESTGIVER; }
   }
 
   /* ================= BUILDING FLOORS ================= */
@@ -619,24 +635,26 @@
   }
 
   function genFloor(idx){
-    const grid = makeGrid(IW, IH, T.FLOOR);
-    for(let x=0;x<IW;x++){ grid[0][x]=T.IWALL; grid[IH-1][x]=T.IWALL; }
-    for(let y=0;y<IH;y++){ grid[y][0]=T.IWALL; grid[y][IW-1]=T.IWALL; }
-    const midX = Math.floor(IW/2);
-    grid[IH-1][midX] = (idx===0) ? T.DOOR : T.STAIRS_DOWN;
+    const grid = makeGrid(RW, RH, T.FLOOR);
+    for(let x=0;x<RW;x++){ grid[0][x]=T.IWALL; grid[RH-1][x]=T.IWALL; }
+    for(let y=0;y<RH;y++){ grid[y][0]=T.IWALL; grid[y][RW-1]=T.IWALL; }
+    const midX = Math.floor(RW/2);
+    grid[RH-1][midX] = (idx===0) ? T.DOOR : T.STAIRS_DOWN;
     if(idx<2) grid[0][midX] = T.STAIRS_UP;
 
+    const at = (x,y)=>rp(grid, x, y), mon = (x,y,hp,boss,dmg)=>{ const [a,b] = at(x,y); return makeMonster(a,b,hp,boss,dmg); };
+    const spot = (x,y)=>{ const [a,b] = at(x,y); return {x:a, y:b}; };
     let monsters = [];
-    let chestPos = {x:10, y:6};
+    let chestPos = spot(10, 6);
     let isBoss = false;
     if(idx===0){
-      monsters = [makeMonster(4,4,3,false,1), makeMonster(15,4,3,false,1)];
+      monsters = [mon(4,4,3,false,1), mon(15,4,3,false,1)];
     } else if(idx===1){
-      monsters = [makeMonster(4,4,4,false,1), makeMonster(15,4,4,false,1), makeMonster(10,6,4,false,1)];
-      chestPos = {x:5, y:8};
+      monsters = [mon(4,4,4,false,1), mon(15,4,4,false,1), mon(10,6,4,false,1)];
+      chestPos = spot(5, 8);
     } else {
       monsters = [makeMonster(midX-1, 3, 12, true, 2)];
-      chestPos = {x:15, y:8};
+      chestPos = spot(15, 8);
       isBoss = true;
     }
     return { grid, monsters, chestPos, chestSpawned:false, isBoss, respawnTag: 'floor'+idx };
@@ -1567,7 +1585,7 @@
     ctx.restore();
   }
   function drawVoidArenaBG(f, t){
-    drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
+    drawTileLayer(tileLayer(f.grid, gW(f.grid), gH(f.grid)), 0, 0, gW(f.grid)*TILE, gH(f.grid)*TILE, t);
     ctx.fillStyle = 'rgba(18,0,32,0.58)';
     ctx.fillRect(0, 0, CVW, CVH);
     for(let i=0;i<22;i++){
@@ -1948,8 +1966,8 @@
   }
   function enterCave(){
     scene = 'cave';
-    const midX = Math.floor(IW/2);
-    player.x = midX*TILE; player.y = (IH-2)*TILE;
+    const midX = Math.floor(gW(caveGrid)/2);
+    player.x = midX*TILE; player.y = (gH(caveGrid)-2)*TILE;
     updateActionIcon();
   }
   function exitCaveToOutside(){
@@ -1961,9 +1979,9 @@
   function enterBuildingFloor(idx, spawnBottom){
     scene = 'inside';
     currentFloor = idx;
-    const midX = Math.floor(IW/2);
+    const fg = floors[idx].grid, midX = Math.floor(gW(fg)/2);
     player.x = midX*TILE;
-    player.y = spawnBottom ? (IH-2)*TILE : 1*TILE;
+    player.y = spawnBottom ? (gH(fg)-2)*TILE : 1*TILE;
     updateActionIcon();
   }
 
@@ -2066,7 +2084,7 @@
   function closeHermitVictory(){
     hermitVictoryOpen = false;
     document.getElementById('hermitVictoryOverlay').classList.add('hidden');
-    for(let y=0;y<IH;y++) for(let x=0;x<IW;x++){
+    for(let y=0;y<gH(caveGrid);y++) for(let x=0;x<gW(caveGrid);x++){
       if(caveGrid[y][x]===T.QUESTGIVER) caveGrid[y][x] = T.CAVE_FLOOR;
     }
     scene = 'cave';
@@ -2475,7 +2493,7 @@
     const [fx,fy] = facingVector(player.facing);
     const px = player.x+8+fx*TILE, py = player.y+8+fy*TILE;
     const tx = Math.floor(px/TILE), ty = Math.floor(py/TILE);
-    if(tx<0||ty<0||tx>=IW||ty>=IH) return;
+    if(tx<0||ty<0||tx>=gW(caveGrid)||ty>=gH(caveGrid)) return;
     if(caveGrid[ty][tx] === T.QUESTGIVER){
       talkToHermit();
       return;
@@ -2782,7 +2800,7 @@
       const want = Math.min(f.base*4, Math.round(f.base*PIXTEAM.more()));
       for(let i=f.monsters.length; i<want; i++){
         const o = f.monsters[i % f.base], k = Math.floor(i / f.base);
-        const m = makeMonster(Math.min(IW-3, Math.max(2, Math.round(o.spawnX/TILE) + (k%2 ? k : -k))), Math.min(IH-3, Math.max(2, Math.round(o.spawnY/TILE) + (k%3 ? 1 : -1))), o._base||o.maxHp, false, o.dmg);
+        const m = makeMonster(Math.min(gW(f.grid)-3, Math.max(2, Math.round(o.spawnX/TILE) + (k%2 ? k : -k))), Math.min(gH(f.grid)-3, Math.max(2, Math.round(o.spawnY/TILE) + (k%3 ? 1 : -1))), o._base||o.maxHp, false, o.dmg);
         f.monsters.push(m);
       }
       for(let i=f.base; i<f.monsters.length; i++){       // fewer players now: the extra monsters beyond want stay away
@@ -2892,11 +2910,7 @@
 
     let grid, gw, gh;
     if(scene==='outside'){ grid=world; gw=WORLD_W; gh=WORLD_H; }
-    else if(scene==='cave'){ grid=caveGrid; gw=IW; gh=IH; }
-    else if(scene==='merchantFight'){ grid=merchantBossFloor.grid; gw=IW; gh=IH; }
-    else if(scene==='hermitFight'){ grid=hermitFloor.grid; gw=IW; gh=IH; }
-    else if(scene==='voidFight'){ grid=voidFloor.grid; gw=IW; gh=IH; }
-    else { grid=floors[currentFloor].grid; gw=IW; gh=IH; }
+    else { grid = scene==='cave' ? caveGrid : scene==='merchantFight' ? merchantBossFloor.grid : scene==='hermitFight' ? hermitFloor.grid : scene==='voidFight' ? voidFloor.grid : floors[currentFloor].grid; gw = gW(grid); gh = gH(grid); }
     moveEntity(grid, gw, gh, player, ix*speed*dt, iy*speed*dt, scene==='outside' && player.onBoat);
     if(player.onBoat && boat){ boat.x = player.x; boat.y = player.y; }
     if(player.onBoat && player.moving){
@@ -3399,6 +3413,7 @@
 
     if(scene==='title' || scene==='gameover') return;
     prepareLayers();
+    { const k = scene+':'+roomPx().join(); if(k!==fitKey){ fitKey = k; fitCanvas(); } }   // another place: maybe another size
     if(cutscene){ ctx.save(); ctx.translate(roomX(), roomY()); renderCutscene(); ctx.restore(); return; }
     if(scene!==fadeScene){ fadeScene = scene; fadeAt = performance.now(); }
     renderPlace();
@@ -3451,14 +3466,14 @@
   function prepareLayers(){
     if(prepFor===world || !world) return;
     prepFor = world;
-    const jobs = [[()=>world, WORLD_W, WORLD_H, 'outside'], [()=>caveGrid, IW, IH, 'cave'], ...[0,1,2].map(i=>[()=>floors && floors[i] && floors[i].grid, IW, IH, 'inside'])];
+    const jobs = [[()=>world, 'outside'], [()=>caveGrid, 'cave'], ...[0,1,2].map(i=>[()=>floors && floors[i] && floors[i].grid, 'inside'])];
     const idle = window.requestIdleCallback || (f=>setTimeout(f, 60));
     const next = ()=>{
       const j = jobs.shift(); if(!j) return;
       const grid = j[0]();
       if(grid && prepFor===world){
-        const was = scene; scene = j[3];                          // a chest stands on sand outside and on stone inside
-        try{ const L = tileLayer(grid, j[1], j[2]); if(!L.built) buildLayer(L); } finally { scene = was; }
+        const was = scene; scene = j[1];                          // a chest stands on sand outside and on stone inside
+        try{ const L = tileLayer(grid, gW(grid), gH(grid)); if(!L.built) buildLayer(L); } finally { scene = was; }
       }
       idle(next);
     };
@@ -3510,7 +3525,7 @@
       camX = Math.round(camX); camY = Math.round(camY);
       const startTx = Math.floor(camX/TILE), startTy = Math.floor(camY/TILE);
       const offX = -(camX - startTx*TILE), offY = -(camY - startTy*TILE);
-      drawTileLayer(tileLayer(world, WORLD_W, WORLD_H), camX, camY, SW, SH, t);
+      drawTileLayer(tileLayer(world, gW(world), gH(world)), camX, camY, SW, SH, t);
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x-camX, p.y-camY, 2, 2); });
       if(boat && !player.onBoat) drawBoat(boat.x-camX, boat.y-camY, t, true);
       if(merchantBoat){
@@ -3559,18 +3574,18 @@
       }
       if(slashEffect && slashEffect.space==='outside') drawSlash(slashEffect.x-camX, slashEffect.y-camY, slashEffect);
     } else if(scene==='cave'){
-      drawTileLayer(tileLayer(caveGrid, IW, IH), 0, 0, CVW, CVH, t);
+      drawTileLayer(tileLayer(caveGrid, gW(caveGrid), gH(caveGrid)), 0, 0, gW(caveGrid)*TILE, gH(caveGrid)*TILE, t);
       particles.forEach(p=>{ ctx.fillStyle = p.color; ctx.fillRect(p.x, p.y, 2, 2); });
       drawPet(); drawPlayer(player.x, player.y); drawMates();
     } else if(scene==='inside'){
       const f = floors[currentFloor];
-      drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
+      drawTileLayer(tileLayer(f.grid, gW(f.grid), gH(f.grid)), 0, 0, gW(f.grid)*TILE, gH(f.grid)*TILE, t);
       f.monsters.forEach(m=>drawMonster(m));
       drawPet(); drawPlayer(player.x, player.y); drawMates();
       if(slashEffect && slashEffect.space==='inside') drawSlash(slashEffect.x, slashEffect.y, slashEffect);
     } else if(scene==='merchantFight'){
       const f = merchantBossFloor;
-      drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
+      drawTileLayer(tileLayer(f.grid, gW(f.grid), gH(f.grid)), 0, 0, gW(f.grid)*TILE, gH(f.grid)*TILE, t);
       drawGasCloud(f);
       f.monsters.forEach(m=>drawMonster(m));
       drawMeteors(f);
@@ -3600,7 +3615,7 @@
       const f = hermitFloor;
       const shaking = f.nuke && f.nuke.state==='blast' && f.nuke.t<0.7;
       if(shaking){ ctx.save(); ctx.translate((Math.random()-0.5)*4, (Math.random()-0.5)*4); }
-      drawTileLayer(tileLayer(f.grid, IW, IH), 0, 0, CVW, CVH, t);
+      drawTileLayer(tileLayer(f.grid, gW(f.grid), gH(f.grid)), 0, 0, gW(f.grid)*TILE, gH(f.grid)*TILE, t);
       drawFire(f);
       drawNukeGround(f);
       drawSwords(f, 'ground');
@@ -3806,7 +3821,7 @@
     Object.assign(inv.fish, s.inv.fish); inv.fangs = s.inv.fangs;
     hasKey=s.hasKey; keyFound=s.keyFound; blueFound=s.blueFound; potions=s.potions; rocksMined=s.rocksMined; questState=s.questState; hasSpiderCola=s.hasSpiderCola;
     merchantBossState=s.merchantBossState; merchantGone=s.merchantGone; hermitFightState=s.hermitFightState; voidFightState=s.voidFightState; voidPhase2Reached=s.voidPhase2Reached;
-    world=s.world; cx=s.cx; cy=s.cy; doorOutside=s.doorOutside; playerStartOutside=s.playerStartOutside; caveEntrancePos=s.caveEntrancePos; merchantPos=s.merchantPos; reefChestPos=s.reefChestPos; boatDock=s.boatDock; boat=s.boat;
+    world=s.world; WORLD_H=world.length; WORLD_W=world[0].length; cx=s.cx; cy=s.cy; doorOutside=s.doorOutside; playerStartOutside=s.playerStartOutside; caveEntrancePos=s.caveEntrancePos; merchantPos=s.merchantPos; reefChestPos=s.reefChestPos; boatDock=s.boatDock; boat=s.boat;
     caveGrid=s.caveGrid; floors=s.floors; pendingRespawns=s.respawns||[]; hitsMap.clear();
     merchantPresent=!!s.merchantPresent; merchantPhase=merchantPresent?'present':'away'; merchantBoat=null; merchantTimer=s.merchantTimer; merchantStock=s.merchantStock||[];
     computeWaterDist();
