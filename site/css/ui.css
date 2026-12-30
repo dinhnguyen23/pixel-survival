@@ -101,7 +101,7 @@ body:has(#pixui.over) #ui{visibility:hidden}
 .pw{box-sizing:border-box;padding:16px 18px;background:var(--ui-panel);border:4px solid var(--ui-line);display:flex;flex-direction:column;gap:10px;font:22px/1.15 VT323,monospace;color:#fff;text-align:center;user-select:text;-webkit-user-select:text}
 .pw h3{margin:0;font:400 15px/1.4 var(--pf),monospace;color:var(--ui-gold);overflow-wrap:anywhere}.pw p{margin:0;color:#fff}.pw p.s{font-size:20px;color:var(--ui-dim)}.pw p.pm{color:var(--ui-gold);min-height:25px}
 .pw label{margin:0;display:flex;align-items:center;gap:12px;text-align:left;color:#fff}.pw label input{flex:1;min-width:0;width:200px;margin-left:auto;max-width:250px}
-#pixsave{position:fixed;inset:0;z-index:9999;background:rgba(4,6,10,.88);display:flex;overflow:auto;touch-action:auto;padding:14px}#pixsave .pw{margin:auto;width:min(420px,100%)}
+#pixsave{position:fixed;inset:0;z-index:9999;background:rgba(4,6,10,.88);display:flex;overflow:auto;touch-action:auto;padding:14px}#pixsave .pw{margin:auto;width:min(420px,100%)}#pixsave.soft{background:rgba(4,6,10,.55)}
 
 /* ---------- the language buttons ---------- */
 #pixlang{border:4px solid var(--ui-line);background:var(--ui-line);gap:4px}#pixlang button{background:var(--ui-panel);font-size:20px}#pixlang button[aria-pressed=true]{background:var(--ui-gold);color:#14100a}

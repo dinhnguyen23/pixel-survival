@@ -348,11 +348,17 @@ const dir=(keys,wasd)=>{const on=(a,b)=>keys[a]||(!wasd&&keys[b])?1:0;return[on(
 async function home(){try{await PIXSAVE.now()}catch(e){}if(parent!==self)parent.postMessage('pix-home','*');else location.href='./'}
 const title=c=>el('div',{className:'ptitle'},el('small',{textContent:'PIXEL SURVIVAL'}),el('h1',{textContent:'CHAPTER '+c.n}),el('p',{textContent:c.name}));
 const guest=()=>PIXSAVE.name?[]:[el('p',{className:'dim',textContent:'You are not logged in, so this game is not saved. Log in on the Home screen to save it.'})];
+/* a player who is not logged in opens Chapter 1, 2 or 3: the chapter shows, and on top of it a window to log in or register. After that they play on, with the save.
+   PLAY WITHOUT SAVING closes it, and LOG IN / REGISTER on the chapter screen opens it again (2026-12-30) */
+let asked=false;
+const askLogin=again=>{if(PIXSAVE.name||typeof PIXTEAM!=='undefined'&&PIXTEAM.code)return;
+ PIXSAVE.open('',{soft:true,word:'PLAY WITHOUT SAVING',then:()=>{if(layer&&layer.isConnected&&layer.querySelector('.ptitle'))again()}});PIXSAVE.say('Log in or register to save your game. Then you play on from here.')};
+const guestLogin=again=>PIXSAVE.name?[]:[button('LOG IN / REGISTER',()=>askLogin(again))];
 /* chapters 1 to 3. load(): play the save. saved(): [mode, lives] of the save. modes: {mode: lives of a new game}, pick(k): a new game */
 function start(n,{load,saved,modes,pick}){const c=chapter(n),s=PIXSAVE.saved(n),again=()=>start(n,{load,saved,modes,pick}),pic=el('img',{src:'assets/pics/'+c.pic,alt:'',className:'ppic',width:800,height:450});
  const fresh=()=>choose(n,{pick:k=>{close();pick(k);tipSoon()},onBack:again,note:s.any&&(s.any==='here'?OLD:'Chapters 2 and 3 share one save. A new game here takes the place of your game in Chapter '+s.any+'.')});
  const shop=[el('div',{className:'pbank'},purseText(),button('BUY LIVES',()=>lives(again)))];
- if(!s.here)return void screen('',[title(c),pic,...guest(),button('START',fresh,'go'),...shop],home,'HOME');
+ if(!s.here){screen('',[title(c),pic,...(PIXSAVE.name?[]:[el('p',{className:'dim',textContent:'You are not logged in, so this game is not saved.'})]),button('START',fresh,'go'),...guestLogin(again),...shop],home,'HOME');if(!asked&&!PIXSAVE.name){asked=true;askLogin(again)}return}
  screen('',[title(c),pic,el('p',{className:'plast',textContent:s.status.replace(/, (\d+|Infinity) lives/,'')}),button('CONTINUE',()=>{close();if(load()===false){again();layer.querySelector('.plast').textContent='This save can not be opened.'}else tipSoon()},'go'),button('NEW GAME',fresh),...shop],home,'HOME');const own=saved();if(own)layer.append(corner(...own))}
 /* CHOOSE MODE: every new game in every chapter starts here. note: a warning about the old game, pick(mode), onBack: what BACK does.
    RULE: where a chapter has other rules than MODES says */

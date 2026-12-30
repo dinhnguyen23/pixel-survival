@@ -197,9 +197,10 @@ const say=t=>{msg=t;const m=(box||spot)&&q('.pm');if(m)m.textContent=t};
 const B=(t,f,c='')=>el('button',{textContent:t,className:c,type:'button',onclick:async()=>{try{await f()}catch(e){say('It did not work: '+(e.message||e.name))}}});
 const field=(label,p)=>el('label',{},label,el('input',Object.assign({spellcheck:false,autocapitalize:'none'},p)));
 const small=t=>el('p',{className:'s',textContent:t});
-const close=()=>{if(box)box.remove();box=null;msg='';ask=null};
+let opt={};  // open(name,{word,then}): word = the text of CLOSE, then = what happens after a log in in this window
+const close=()=>{if(box)box.remove();box=null;msg='';ask=null;opt={}};
 /* after a log in inside a chapter, the window closes */
-const done=()=>{if(box)close();else draw()};
+const done=()=>{if(box){const t=opt.then;close();if(t)t()}else draw()};
 function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren();w.dataset.view=ask?'ask':me?'in':'out'; // css/menu.css puts 'in' and 'out' in one row on a wide screen
  if(ask&&ask.pick){const a=ask,part=(t,[what,at],f,b)=>[el('p',{className:'s',textContent:t}),el('p',{textContent:what}),...(at?[small(time(new Date(at)))]:[]),B(b,f,'go')];w.append(el('h3',{textContent:'WHICH SAVE DO YOU WANT?'}),el('p',{textContent:'You played this chapter on two devices. Choose the one to keep. The other one is deleted.'}),...part('This device',a.here,()=>a.use(false),'KEEP THIS DEVICE'),...part('Other device',a.there,()=>a.use(true),'USE THE OTHER DEVICE'));msg=''}
  else if(ask&&ask.name){const a=ask,go=()=>a.yes(q('.pn').value);w.append(el('h3',{textContent:a.title}),el('p',{textContent:a.text}),field('Username',{className:'pn',maxLength:20,autocomplete:'off'}),B(a.go,go,'go'),B('NOT NOW',()=>a.no()));msg=''}
@@ -211,12 +212,12 @@ function draw(){const w=box?box.firstChild:spot;if(!w)return;w.replaceChildren()
  else{w.append(el('h3',{textContent:'LOG IN / REGISTER'}),small('One account for all chapters. A new username makes a new account.'),
    field('Username',{className:'pn',maxLength:20,value:LS.get('pixlast')||'',autocomplete:'username'}),field('Password',{className:'pp',type:'password',maxLength:40,autocomplete:'current-password'}),
    B('LOG IN / REGISTER',()=>enter(q('.pn').value,q('.pp').value),'go'));
-  if(box)w.append(B('CLOSE',close));
+  if(box)w.append(B(opt.word||'CLOSE',close));
   if(SRV)w.append(small('Make up a new password, not one you use somewhere else, and remember it. A lost password can not be brought back.'));
   else w.append(small('Make up a new password, not one you use somewhere else. Your account stays in this browser on this device.'))}
  w.append(el('p',{className:'pm',textContent:msg,role:'status'}))}
 function keys(b){for(const t of['keydown','keyup','keypress','pointerdown','pointerup','pointermove','touchstart','touchmove','mousedown','click'])b.addEventListener(t,e=>{e.stopPropagation();if(t==='keydown'&&e.key==='Enter'&&e.target.tagName==='INPUT'){const g=b.querySelector('.go');if(g)g.click()}})}
-function open(name){const m=msg;close();msg=m;box=el('div',{id:'pixsave'},el('div',{className:'pw'}));keys(box);document.body.append(box);draw();if(name&&q('.pn'))q('.pn').value=name}
+function open(name,o){const m=msg;close();msg=m;opt=o||{};box=el('div',{id:'pixsave',className:opt.soft?'soft':''},el('div',{className:'pw'}));keys(box);document.body.append(box);draw();if(name&&q('.pn'))q('.pn').value=name}
 /* the menu page */
 function mount(place,f,buttons){spot=place;joined=f;beside=buttons||beside;place.classList.add('pw');keys(place);const look=()=>{const d=found();me=null;msg=d?'':bye();ask=null;if(bye())copy4(gone().k.at(-1)); // again, because a chapter that closes may not finish it
 if(d){me=d;LS.set('pixon',d.name);dress()}draw();if(!askClash())sync()};look();if(SRV)care();addEventListener('storage',e=>{if(e.key==='pixon'||e.key==='pixgone')look()});return look}
