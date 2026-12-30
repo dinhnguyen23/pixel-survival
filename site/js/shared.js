@@ -398,3 +398,24 @@ return{petScreen,slash,fade,tip,tipSoon,GEN,TITLES,titleOf,nextTitle,genCheck,sh
  document.addEventListener('touchstart',e=>{if(typing(e.target))return;clear();if(stick(e.target))e.preventDefault()},{passive:false});
  document.addEventListener('touchmove',e=>{if(stick(e.target))e.preventDefault()},{passive:false});
  document.addEventListener('selectionchange',()=>{const s=getSelection();if(s&&s.rangeCount&&!s.isCollapsed&&!typing(document.activeElement)&&!typing(s.anchorNode&&s.anchorNode.parentElement))s.removeAllRanges()})})();
+/* on a phone: slide a finger in from the left edge to go BACK, and in from the right edge to go forward again
+   (to the screen you just left with BACK), so nobody has to look for the BACK button at the bottom (2026-12-30) */
+(()=>{const shown=b=>!!(b&&b.isConnected&&!b.disabled&&(b.getClientRects().length>0||window.__swipeTest));
+ const backBtn=()=>{const l=[...document.querySelectorAll('#pixui .pback,[data-a=back]')].filter(shown);return l[l.length-1]||null};
+ const isBack=b=>b.classList.contains('pback')||b.dataset.a==='back';
+ let open=[],fwd=[],going=false;                                  // open: the buttons that opened the screens now open, fwd: the screens left with BACK
+ const find=o=>{if(shown(o.b))return o.b;return[...document.querySelectorAll('button,a.pcard')].find(b=>shown(b)&&!isBack(b)&&b.textContent.trim()===o.t)||null};
+ document.addEventListener('click',e=>{const b=e.target.closest&&e.target.closest('button,a.pcard');if(!b)return;
+  if(isBack(b)){const o=open.pop();if(o)fwd.push(o);return}
+  const before=backBtn(),again=going;going=false;
+  setTimeout(()=>{const now=backBtn();if(now&&now!==before){open.push({b,t:b.textContent.trim()});if(!again)fwd=[]}},90)},true);
+ const goBack=()=>{const b=backBtn();if(b){b.click();return true}return false};
+ const goOn=()=>{while(fwd.length){const o=fwd.pop();if(o.h){going=true;location.hash=o.h;return true}const b=find(o);if(b){going=true;b.click();return true}}return false};
+ if(parent===self){let was=location.hash;addEventListener('hashchange',()=>{const now=location.hash,hub=/^#hub-\w+$/;
+  if(hub.test(was)&&!now.replace('#',''))fwd.push({h:was});else if(hub.test(now)){if(!going)fwd=[];going=false}was=now})}
+ let sx=0,sy=0,st=0,side=0;const EDGE=28;
+ document.addEventListener('touchstart',e=>{if(e.touches.length!==1){side=0;return}const t=e.touches[0];sx=t.clientX;sy=t.clientY;st=Date.now();side=sx<EDGE?1:sx>innerWidth-EDGE?-1:0;if(side&&e.target.closest&&e.target.closest('#stick,#js,input,textarea,select,[contenteditable]'))side=0},{passive:true});
+ document.addEventListener('touchend',e=>{if(!side)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy,s=side;side=0;
+  if(Date.now()-st>900||Math.abs(dy)>60||Math.abs(dx)<70||Math.sign(dx)!==s)return;
+  if(s>0)goBack();else goOn()},{passive:true});
+ window.PIXSWIPE={back:goBack,forward:goOn}})();
