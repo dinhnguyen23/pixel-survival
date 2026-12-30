@@ -476,6 +476,7 @@
     return kinds[Math.floor(R()*kinds.length)];
   }
   function genIsland(){ for(let i=0;i<300;i++){ makeIsland(); if(islandOk()) return; } }
+  const ISLE_K = 1.3;
   function makeIsland(){
     WORLD_W = WORLD_W0; WORLD_H = WORLD_H0;
     world = makeGrid(WORLD_W, WORLD_H, T.WATER);
@@ -483,12 +484,12 @@
     const shape = islandShape(), sandW = 1.8 + Math.random()*1.0;
     for(let y=0;y<WORLD_H;y++){
       for(let x=0;x<WORLD_W;x++){
-        const d = shape((y-cy)*0.62, x-cx);                // turned upright: the long side runs north to south. How far inside the land: more than sandW is grass, a little is beach
+        const d = shape((y-cy)*0.62*ISLE_K, (x-cx)*ISLE_K);   // turned upright: the long side runs north to south; ISLE_K makes it a bit smaller (2026-12-30: it was too big). How far inside the land: more than sandW is grass, a little is beach
         if(d > sandW) world[y][x] = T.GRASS;
         else if(d > 0) world[y][x] = T.SAND;
       }
     }
-    const trees = 0.08 + Math.random()*0.07, rocks = trees + 0.03 + Math.random()*0.02;   // some islands are wooded, some are open
+    const trees = 0.055 + Math.random()*0.035, rocks = trees + 0.025 + Math.random()*0.01;   // some islands are wooded, some are open (2026-12-30: about half as many trees and rocks as before)
     for(let y=0;y<WORLD_H;y++){
       for(let x=0;x<WORLD_W;x++){
         if(world[y][x]===T.GRASS){
